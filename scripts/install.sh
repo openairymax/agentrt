@@ -1817,6 +1817,59 @@ verify_daemons() {
     fi
 }
 
+# 0.1.21 D-13 权限路径门禁：chmod 只是设置，不证明结果——安装收尾对
+# 凭据与配置目录做复验。组/其他位存在时先尝试收紧，仍不合格即中止，
+# 避免 world-readable 的 secrets.env 静默留在磁盘上。
+_path_mode() {
+    if stat -c %a "$1" >/dev/null 2>&1; then
+        stat -c %a "$1"
+    else
+        stat -f %Lp "$1" 2>/dev/null
+    fi
+}
+
+check_private_path() {
+    local path="$1" want="$2" mode
+    [ -e "$path" ] || return 0
+    mode="$(_path_mode "$path")"
+    # 平台无 stat 时不做误判；有效性由目标平台自己的 ACL 语义兜底。
+    [ -n "$mode" ] || return 0
+    case "$mode" in
+    [0-7]00) return 0 ;;
+    esac
+    chmod "$want" "$path" 2>/dev/null || true
+    mode="$(_path_mode "$path")"
+    case "$mode" in
+    [0-7]00) log_ok "权限已收紧: $path (${want})" ;;
+    *)
+        log_err "权限自检失败：$path 期望属主独占，实测 ${mode:-未知}——已中止安装"
+        exit 1
+        ;;
+    esac
+}
+
+verify_private_paths() {
+    local p
+    check_private_path "${AIRY_HOME}/config" 700
+    for p in secrets.env profile.env install.env cupolas/permission_rules.yaml; do
+        check_private_path "${AIRY_HOME}/config/$p" 600
+    done
+    check_private_path "${AIRY_HOME}/bin/agentrt-env.sh" 700
+    # 可写目录是凭据之外的第二条注入路径：bin/ 被组/其他写等同可替换二进制。
+    if [ -d "${AIRY_HOME}/bin" ]; then
+        local bmode
+        bmode="$(_path_mode "${AIRY_HOME}/bin")"
+        [ -n "$bmode" ] || return 0
+        case "$bmode" in
+        *[2367]) chmod go-w "${AIRY_HOME}/bin" 2>/dev/null || true;
+                 bmode="$(_path_mode "${AIRY_HOME}/bin")"
+                 case "$bmode" in
+                 *[2367]) log_err "权限自检失败：${AIRY_HOME}/bin 可被组/其他用户写入——已中止安装"; exit 1 ;;
+                 esac ;;
+        esac
+    fi
+}
+
 post_install_selfcheck() {
     local ver_installed=""
     if [ -f "${AIRY_HOME}/config/install.env" ]; then
@@ -1861,6 +1914,8 @@ post_install_selfcheck() {
     else
         log_ok "运行时依赖校验通过（全部二进制动态库解析正常）"
     fi
+    verify_private_paths
+    log_ok "权限路径自检通过（config/ 与凭据属主独占）"
 }
 
 # 0.1.19 A1 安装后自检：安装末尾以 airymaxrt status --json 做机器可读

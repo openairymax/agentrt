@@ -235,6 +235,111 @@ static int cmp_bin(const void *a, const void *b)
     return strcmp(((const status_bin_t *)a)->name, ((const status_bin_t *)b)->name);
 }
 
+static int parse_status_args(int argc, char *argv[], int *json)
+{
+    for (int i = 0; i < argc; i++) {
+        if (strcmp(argv[i], "--json") == 0) {
+            *json = 1;
+            continue;
+        }
+        cli_outf("airy_cli: status 不认识参数 %s\n", argv[i]);
+        return -1;
+    }
+    return 0;
+}
+
+/* 扫描 bin 目录，只收“可读文件”为二进制（目录/不可读项跳过）。 */
+static void collect_bins(const airy_paths_view_t *v, status_bin_t *bins, size_t *nbin)
+{
+    DIR *dir = opendir(v->bin);
+    if (!dir)
+        return;
+    struct dirent *ent;
+    while ((ent = readdir(dir)) != NULL && *nbin < STATUS_BIN_MAX) {
+        status_bin_t *b;
+        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0)
+            continue;
+        b = &bins[*nbin];
+        snprintf(b->path, sizeof(b->path), "%s%c%s", v->bin, AIRY_PATH_SEP, ent->d_name);
+        if (file_sha256(b->path, b->sha, &b->size) != 0)
+            continue;
+        snprintf(b->name, sizeof(b->name), "%s", ent->d_name);
+        (*nbin)++;
+    }
+    closedir(dir);
+    qsort(bins, *nbin, sizeof(bins[0]), cmp_bin);
+}
+
+static int bin_found(const status_bin_t *bins, size_t nbin, const char *name)
+{
+    for (size_t j = 0; j < nbin; j++) {
+        if (strcmp(bins[j].name, name) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+static int count_missing(const status_bin_t *bins, size_t nbin)
+{
+    int missing = 0;
+    for (size_t i = 0; i < AIRY_ARRAY_SIZE(k_core_bins); i++) {
+        if (!bin_found(bins, nbin, k_core_bins[i]))
+            missing++;
+    }
+    return missing;
+}
+
+static void emit_json_status(const airy_paths_view_t *v, const char *version,
+                             const status_bin_t *bins, size_t nbin, int ok)
+{
+    char esc[AIRY_PATH_MAX * 2 + 8];
+    int first = 1;
+
+    cli_outf("{\"ok\":%s,\"version\":\"", ok ? "true" : "false");
+    cli_json_esc(esc, sizeof(esc), version);
+    cli_outf("%s\",\"home\":\"", esc);
+    cli_json_esc(esc, sizeof(esc), v->home);
+    cli_outf("%s\",\"bin\":\"", esc);
+    cli_json_esc(esc, sizeof(esc), v->bin);
+    cli_outf("%s\",\"binaries\":[", esc);
+    for (size_t i = 0; i < nbin; i++) {
+        cli_outf("%s{\"name\":\"", i ? "," : "");
+        cli_json_esc(esc, sizeof(esc), bins[i].name);
+        cli_outf("%s\",\"path\":\"", esc);
+        cli_json_esc(esc, sizeof(esc), bins[i].path);
+        cli_outf("%s\",\"version\":\"", esc);
+        cli_json_esc(esc, sizeof(esc), version);
+        cli_outf("%s\",\"size\":%lld,\"sha256\":\"%s\"}", esc, bins[i].size, bins[i].sha);
+    }
+    cli_outf("],\"missing\":[");
+    for (size_t i = 0; i < AIRY_ARRAY_SIZE(k_core_bins); i++) {
+        if (bin_found(bins, nbin, k_core_bins[i]))
+            continue;
+        cli_outf("%s\"%s\"", first ? "" : ",", k_core_bins[i]);
+        first = 0;
+    }
+    cli_outf("]}\n");
+}
+
+static void emit_text_status(const airy_paths_view_t *v, const char *version,
+                             const status_bin_t *bins, size_t nbin, int ok)
+{
+    cli_outf("airy_cli status: %s\n", ok ? "ok" : "INCOMPLETE");
+    cli_outf("  version  %s\n", version);
+    cli_outf("  home     %s\n", v->home);
+    cli_outf("  bin      %s（%zu 个文件）\n", v->bin, nbin);
+    for (size_t i = 0; i < nbin; i++)
+        cli_outf("    %-16s %10lld  %s\n", bins[i].name, bins[i].size, bins[i].sha);
+    if (ok)
+        return;
+    cli_outf("  missing:");
+    for (size_t i = 0; i < AIRY_ARRAY_SIZE(k_core_bins); i++) {
+        if (!bin_found(bins, nbin, k_core_bins[i]))
+            cli_outf(" %s", k_core_bins[i]);
+    }
+    cli_outf("\n");
+}
+
 int cli_cmd_status(int argc, char *argv[])
 {
     int json = g_cli_json_mode;
@@ -242,16 +347,10 @@ int cli_cmd_status(int argc, char *argv[])
     char version[64];
     status_bin_t *bins;
     size_t nbin = 0;
-    int missing = 0;
+    int ok;
 
-    for (int i = 0; i < argc; i++) {
-        if (strcmp(argv[i], "--json") == 0) {
-            json = 1;
-            continue;
-        }
-        cli_outf("airy_cli: status 不认识参数 %s\n", argv[i]);
+    if (parse_status_args(argc, argv, &json) != 0)
         return 2;
-    }
     if (airy_paths_query(&v) != AIRY_SUCCESS) {
         cli_outf("airy_cli: 路径解析失败\n");
         return 2;
@@ -263,95 +362,14 @@ int cli_cmd_status(int argc, char *argv[])
         cli_outf("airy_cli: 内存不足\n");
         return 2;
     }
-    DIR *dir = opendir(v.bin);
-    if (dir) {
-        struct dirent *ent;
-        while ((ent = readdir(dir)) != NULL && nbin < STATUS_BIN_MAX) {
-            if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0)
-                continue;
-            status_bin_t *b = &bins[nbin];
-            snprintf(b->path, sizeof(b->path), "%s%c%s", v.bin, AIRY_PATH_SEP,
-                     ent->d_name);
-            if (file_sha256(b->path, b->sha, &b->size) != 0)
-                continue; /* 目录或不可读项：不算二进制 */
-            snprintf(b->name, sizeof(b->name), "%s", ent->d_name);
-            nbin++;
-        }
-        closedir(dir);
-    }
-    qsort(bins, nbin, sizeof(bins[0]), cmp_bin);
+    collect_bins(&v, bins, &nbin);
+    ok = (count_missing(bins, nbin) == 0);
 
-    int ok = 1;
-    for (size_t i = 0; i < AIRY_ARRAY_SIZE(k_core_bins); i++) {
-        int found = 0;
-        for (size_t j = 0; j < nbin; j++) {
-            if (strcmp(bins[j].name, k_core_bins[i]) == 0) {
-                found = 1;
-                break;
-            }
-        }
-        if (!found)
-            missing++;
-    }
-    ok = (missing == 0);
+    if (json)
+        emit_json_status(&v, version, bins, nbin, ok);
+    else
+        emit_text_status(&v, version, bins, nbin, ok);
 
-    if (json) {
-        char esc[AIRY_PATH_MAX * 2 + 8];
-        cli_outf("{\"ok\":%s,\"version\":\"", ok ? "true" : "false");
-        cli_json_esc(esc, sizeof(esc), version);
-        cli_outf("%s\",\"home\":\"", esc);
-        cli_json_esc(esc, sizeof(esc), v.home);
-        cli_outf("%s\",\"bin\":\"", esc);
-        cli_json_esc(esc, sizeof(esc), v.bin);
-        cli_outf("%s\",\"binaries\":[", esc);
-        for (size_t i = 0; i < nbin; i++) {
-            cli_outf("%s{\"name\":\"", i ? "," : "");
-            cli_json_esc(esc, sizeof(esc), bins[i].name);
-            cli_outf("%s\",\"path\":\"", esc);
-            cli_json_esc(esc, sizeof(esc), bins[i].path);
-            cli_outf("%s\",\"version\":\"", esc);
-            cli_json_esc(esc, sizeof(esc), version);
-            cli_outf("%s\",\"size\":%lld,\"sha256\":\"%s\"}", esc, bins[i].size, bins[i].sha);
-        }
-        cli_outf("],\"missing\":[");
-        int first = 1;
-        for (size_t i = 0; i < AIRY_ARRAY_SIZE(k_core_bins); i++) {
-            int found = 0;
-            for (size_t j = 0; j < nbin; j++) {
-                if (strcmp(bins[j].name, k_core_bins[i]) == 0) {
-                    found = 1;
-                    break;
-                }
-            }
-            if (!found) {
-                cli_outf("%s\"%s\"", first ? "" : ",", k_core_bins[i]);
-                first = 0;
-            }
-        }
-        cli_outf("]}\n");
-    } else {
-        cli_outf("airy_cli status: %s\n", ok ? "ok" : "INCOMPLETE");
-        cli_outf("  version  %s\n", version);
-        cli_outf("  home     %s\n", v.home);
-        cli_outf("  bin      %s（%zu 个文件）\n", v.bin, nbin);
-        for (size_t i = 0; i < nbin; i++)
-            cli_outf("    %-16s %10lld  %s\n", bins[i].name, bins[i].size, bins[i].sha);
-        if (!ok) {
-            cli_outf("  missing:");
-            for (size_t i = 0; i < AIRY_ARRAY_SIZE(k_core_bins); i++) {
-                int found = 0;
-                for (size_t j = 0; j < nbin; j++) {
-                    if (strcmp(bins[j].name, k_core_bins[i]) == 0) {
-                        found = 1;
-                        break;
-                    }
-                }
-                if (!found)
-                    cli_outf(" %s", k_core_bins[i]);
-            }
-            cli_outf("\n");
-        }
-    }
     AIRY_FREE(bins);
     return ok ? 0 : 1;
 }

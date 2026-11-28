@@ -134,6 +134,25 @@ static int cli_session_owned(cJSON *md)
     return 1;
 }
 
+/* metadata.role；无该字段或类型不符返回 NULL。 */
+static const char *cli_session_meta_role(cJSON *md)
+{
+    cJSON *rj = cJSON_GetObjectItem(md, "role");
+    return (cJSON_IsString(rj) && rj->valuestring) ? rj->valuestring : NULL;
+}
+
+/* 轮次标注链：写入侧在 metadata.tags 标注 turn:N，恢复时回填计数，
+ * 使 --continue 后的续写轮次与历史单调衔接。 */
+static void cli_session_meta_turn(cJSON *md)
+{
+    cJSON *tags = cJSON_GetObjectItem(md, "tags");
+    if (!cJSON_IsString(tags) || !tags->valuestring)
+        return;
+    const char *t = strstr(tags->valuestring, "turn:");
+    if (t)
+        cli_chat_mem_turn_note(strtoul(t + 5, NULL, 10));
+}
+
 /* 单条记录还原。无 metadata / 无法解析即按 CLI 整轮线格式拆分。 */
 static void cli_session_add_record(cJSON *item)
 {
@@ -152,19 +171,10 @@ static void cli_session_add_record(cJSON *item)
 
     const char *role = NULL;
     if (md) {
-        cJSON *rj = cJSON_GetObjectItem(md, "role");
-        if (cJSON_IsString(rj) && rj->valuestring)
-            role = rj->valuestring;
+        role = cli_session_meta_role(md);
         /* metadata.reasoning 有意不读：0.1.18 B4 禁止恢复时回灌思考链
          * （§12.4 步 4）。旧记录中该字段仍存在，忽略即可。 */
-        /* 轮次标注链：写入侧在 metadata.tags 标注 turn:N，恢复时回填
-         * 计数，使 --continue 后的续写轮次与历史单调衔接。 */
-        cJSON *tags = cJSON_GetObjectItem(md, "tags");
-        if (cJSON_IsString(tags) && tags->valuestring) {
-            const char *t = strstr(tags->valuestring, "turn:");
-            if (t)
-                cli_chat_mem_turn_note(strtoul(t + 5, NULL, 10));
-        }
+        cli_session_meta_turn(md);
     }
 
     if (role) {
