@@ -112,7 +112,6 @@ enum {
 
 /* 主循环运行态：一次装配，逐轮复用（输入缓冲随结构体常驻，不逐轮分配）。 */
 typedef struct {
-    cli_tui_t *tui;
     cli_runtime_ctx_t rt;
     cli_cmd_ctx_t cmd;
     const char *prompt;
@@ -182,18 +181,25 @@ static int cli_read_print(cli_loop_t *l, size_t *len)
     return cli_blank(l->input, *len) ? CLI_LOOP_SKIP : CLI_LOOP_NEXT;
 }
 
-/* 交互取行：行式 readline → 提交 → 续接提示；EOF 与空行分别收敛。 */
+/* 交互取行：标准输入逐行读取 → 提交 → 续接提示；EOF 与空行分别收敛。
+ *
+ * P1-6 / IS-14（0.1.21）：C 侧行式 readline 引擎（src/tui 目录）已退役，
+ * 默认交互宿主是 Rust TUI（main() 中 cli_run_tui_frontend），此处仅服务
+ * `--legacy-tui` 与无 TUI 产物的降级路径，改用终端 canonical 模式 fgets，
+ * 不再提供行内编辑/补全/输入法。 */
 static int cli_read_tty(cli_loop_t *l, size_t *len)
 {
-    if (!cli_term_input_begin() && !cli_term_is_tty())
+    int footer = cli_term_input_begin();
+    if (footer || cli_term_is_tty())
+        cli_outf("%sairy>%s ", cli_c(CLR_CYAN), cli_c(CLR_RESET));
+    else
         cli_outf("\n\n%sairy>%s ", cli_c(CLR_CYAN), cli_c(CLR_RESET));
     fflush(stdout);
-    if (cli_tui_readline(l->tui, l->input, sizeof(l->input), len) == 0) {
+    if (!fgets(l->input, sizeof(l->input), stdin)) {
         cli_term_input_submit();
         return CLI_LOOP_EOF;
     }
-    /* 0.1.17 R5-G2：行式是 CLI 唯一交互形态，readline 只返回 0/1；
-     * 全屏切换（原 rl==2 / rl==3）随 C 侧全屏套件冻结退役。 */
+    *len = cli_strip_eol(l->input, strlen(l->input));
     cli_term_input_submit();
     if (*len > 0 && cli_term_input_on()) {
         cli_term_input_begin();
@@ -393,7 +399,7 @@ static void cli_boot_term(void)
 }
 
 /* 模型面：三档模型名装载到页头与系统横幅（空串归一为 NULL）。 */
-static void cli_boot_models(cli_tui_t *tui)
+static void cli_boot_models(void)
 {
     char s2[128], verify[128], expert[128];
     const char *p_s2, *p_vf, *p_ex;
@@ -403,7 +409,6 @@ static void cli_boot_models(cli_tui_t *tui)
     p_s2 = s2[0] ? s2 : NULL;
     p_vf = verify[0] ? verify : NULL;
     p_ex = expert[0] ? expert : NULL;
-    cli_tui_set_header_models(tui, p_s2, p_vf, p_ex);
     cli_print_system_header(p_s2, p_vf, p_ex);
 }
 
@@ -438,7 +443,6 @@ static void cli_shutdown(cli_loop_t *l)
     if (g_chat_adapter)
         llm_svc_adapter_destroy(g_chat_adapter);
     cli_teardown_runtime(&l->rt);
-    cli_tui_destroy(l->tui);
     if (!g_cli_print_mode) {
         if (cli_term_input_on())
             cli_term_input_submit();
@@ -511,9 +515,7 @@ int main(int argc, char *argv[])
             return tui_rc;
     }
     cli_boot_term();
-    if (!g_cli_print_mode)
-        cli_tui_create(&loop.tui);
-    cli_boot_models(loop.tui);
+    cli_boot_models();
     cli_boot_probe();
     if (cli_setup_runtime(&loop.rt) != AIRY_EOK)
         return 1;

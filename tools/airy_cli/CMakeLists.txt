@@ -113,20 +113,10 @@ add_executable(airy_cli
     # cli_display/cli_banner/airy_cli_output 活代码收编于此，全部清退）
     src/render/cli_render.c
     src/core/cli_term.c
-    # TUI 引擎（2026-08-27 域拆分：cli_tui.c 3988 行 → 7 文件）
-    src/tui/cli_tui.c
-    src/tui/tui_keys.c
-    src/tui/tui_input.c
-    src/tui/tui_ime.c
-    # 0.1.21 迁出：terminal 输入法属纯体验面，随 TUI 宿主落在 CLI
-    src/tui/ime/airy_ime.c
-    src/tui/tui_history.c
-    src/tui/tui_render.c
-    # cli_tui.c 二轮拆分（2026-08-27：1102 行 → 3 个职责模块）
-    src/tui/tui_readline.c
-    # tui_input.c 二轮拆分（2026-08-27：835 行 → 3 个职责模块）
-    src/tui/tui_complete.c
-    src/tui/tui_line_readline.c
+    # P1-6 / IS-14（0.1.21）：C 侧行式 TUI 套件（src/tui/*）已退役，交互
+    # 宿主统一为 Rust TUI（agentrt-tui）。删去的 9 个 .c 覆盖旧全屏引擎、
+    # 键解析、输入/补全/历史/输入法与行式 readline；降级路径改用终端
+    # canonical 模式 fgets（见 main.c cli_read_tty）。
     # S-5 编排管线：/orch 命令（orchestrator 七阶段流程编排）
     src/core/cli_orch.c
     # 架构约束（2026-08-25）：统一网关客户端（所有客户端必须经 gateway 派发）
@@ -196,7 +186,6 @@ set(CLI_INC_DIRS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core
     ${CMAKE_CURRENT_SOURCE_DIR}/src/cmd
     ${CMAKE_CURRENT_SOURCE_DIR}/src/chat
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/tui
     ${CMAKE_CURRENT_SOURCE_DIR}/src/render
     ${CMAKE_CURRENT_SOURCE_DIR}/src/net
     ${CMAKE_CURRENT_SOURCE_DIR}/src/model
@@ -218,7 +207,6 @@ set(CLI_INC_DIRS
     ${CMAKE_CURRENT_SOURCE_DIR}/../../commons/utils/compat
     ${CMAKE_CURRENT_SOURCE_DIR}/../../commons/utils/config_unified
     ${CMAKE_CURRENT_SOURCE_DIR}/../../commons/platform/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/tui/ime
     ${CMAKE_CURRENT_SOURCE_DIR}/../../daemons/llm_d/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../../daemons/tool_d/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../../daemons/common/include
@@ -234,8 +222,9 @@ if(WIN32)
 endif()
 
 install(TARGETS airy_cli RUNTIME DESTINATION bin)
-# 0.1.21 迁出：内置拼音词典随 TUI 宿主安装（磁盘只读，运行期查找路径不变）
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/tui/ime/data/airy_ime.dat
+# P1-6：内置拼音词典随 Rust TUI 共享（磁盘只读，运行期查找路径不变）。
+# 词典原置于 src/tui/ime/data，随旧 C TUI 退役迁至 data/。
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/airy_ime.dat
         DESTINATION share/agentrt/ime)
 
 # 2.5.x 意图分辨启发式单测（纯函数，独立于 LLM/daemon）
@@ -257,12 +246,8 @@ if(BUILD_TESTS)
              COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:airy_cli>
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_bin_events.cmake)
 
-    # 0.1.21 迁出：内置拼音词典加载/查询（词典路径由 CTest 显式传入）
-    add_executable(test_cli_ime tests/test_ime.c src/tui/ime/airy_ime.c)
-    target_include_directories(test_cli_ime PRIVATE ${CLI_INC_DIRS})
-    target_link_libraries(test_cli_ime PRIVATE airy_common)
-    add_test(NAME cli_ime_dict
-             COMMAND test_cli_ime ${CMAKE_CURRENT_SOURCE_DIR}/src/tui/ime/data/airy_ime.dat)
+    # P1-6：内置拼音词典加载/查询的 C 侧实现随旧 TUI 退役；词典格式与
+    # 查询语义由 sdk/tui（Rust）的 ime 模块单测承接（ime_loads_dict_from_source_tree）。
 
     add_executable(test_cli_classify tests/test_cli_classify.c src/cmd/cli_classify.c)
     target_include_directories(test_cli_classify PRIVATE ${CLI_INC_DIRS})

@@ -30,7 +30,8 @@
 #include "daemon_rpc_client.h"
 #include "daemon_cmds.h"
 #include "cli_render.h"
-#include "cli_tui.h"
+/* P1-6 / IS-14（0.1.21）：C 侧行式 TUI 套件已退役，公共头不再暴露
+ * cli_tui.h；交互宿主统一为 Rust TUI（cli_run_tui_frontend）。 */
 
 #include <signal.h>
 #include <stddef.h>
