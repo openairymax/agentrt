@@ -819,8 +819,11 @@ jobs:
           # 与 release 制品同形（平台标记 + VERSION）；安装器不读，仅为包布局一致
           Set-Content -Path (Join-Path $pkgDir "platform-x86-64") -Value ""
           Compress-Archive -Path $pkgDir -DestinationPath $zip -Force
+          # smoke 包装自 cmake --install，不含 Rust 侧 bin\agentrt-tui.exe；
+          # 安装器 r49 起缺 TUI 即 fail-closed，故此处显式 -WithoutTui。
+          # TUI 随发行包分发由 release-build 的 Rust 腿单独保证。
           & pwsh -NoProfile -File scripts/install.ps1 -Mode binary `
-            -FromFile $zip -Prefix $prefix -BinDir $binDir -Yes
+            -FromFile $zip -Prefix $prefix -BinDir $binDir -Yes -WithoutTui
           if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited $LASTEXITCODE" }
           foreach ($rel in @("config\install.env", "config\profile.env", "bin\airy_cli.exe")) {
             if (-not (Test-Path (Join-Path $prefix $rel))) {
