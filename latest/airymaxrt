@@ -77,6 +77,10 @@ _pget() { printf '%s' "$_PJ" | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }
 LOG_DIR="$(_pget log)"
 RUNTIME_DIR="$(_pget run)"
 AIRY_CFG_DIR="$(_pget config)"
+# AIRY_RUNTIME_DIR 显式设置时拥有最高优先级（与 platform_paths.c 一致）：
+# paths --json 的 run 由 AIRY_HOME 派生，若直接采用会让用户/CI 指定的
+# 运行目录失效——客户端读不到 gateway.port 而误判离线，甚至双起网关。
+[ -n "${AIRY_RUNTIME_DIR:-}" ] && RUNTIME_DIR="$AIRY_RUNTIME_DIR"
 LOG_DIR="${LOG_DIR:-$AIRY_HOME/data/agentrt/logs}"
 RUNTIME_DIR="${RUNTIME_DIR:-${AIRY_RUNTIME_DIR:-$AIRY_HOME/run}}"
 AIRY_CFG_DIR="${AIRY_CFG_DIR:-$AIRY_HOME/config}"
@@ -2340,7 +2344,7 @@ if [ -f "$AIRY_HOME/bin/agentrt-env.sh" ]; then
     safe_source "$AIRY_HOME/bin/agentrt-env.sh" || log warn "运行环境脚本异常，已忽略注入失败部分"
     AIRY_HOME="$_AIRY_HOME_RESOLVED"
     export AIRY_HOME
-    RUNTIME_DIR="${AIRY_HOME}/run"
+    RUNTIME_DIR="${AIRY_RUNTIME_DIR:-${AIRY_HOME}/run}"
     log debug "agentrt-env.sh 注入后恢复 AIRY_HOME=$AIRY_HOME RUNTIME_DIR=$RUNTIME_DIR"
 fi
 # 无安装面（源码树直接运行）时 cupolas_d 无口令可读，显式声明开发口径；
