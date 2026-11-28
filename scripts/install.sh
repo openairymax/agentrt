@@ -1528,7 +1528,7 @@ AIRY_AGENT_EOF
 AIRY_HOME="${AIRY_HOME:-__AIRY_HOME__}"
 export AIRY_HOME
 export AIRY_RUNTIME_DIR="$AIRY_HOME/run"
-export AIRY_LOG_DIR="$AIRY_HOME/data/agentrt/logs"
+export AIRY_LOG_DIR="${AIRY_LOG_DIR:-$AIRY_HOME/data/agentrt/logs}"
 export AIRY_CONFIG_DIR="$AIRY_HOME/config"
 export AIRY_BIN_DIR="$AIRY_HOME/bin"
 export AIRY_LIB_DIR="$AIRY_HOME/lib"
@@ -1906,6 +1906,7 @@ print_summary() {
 可执行文件: ${AIRY_HOME}/bin/
 配置文件:   ${AIRY_HOME}/config/
 安装固化:   ${AIRY_HOME}/config/install.env
+日志目录:   ${AIRY_LOG_DIR:-${AIRY_HOME}/data/agentrt/logs}（AIRY_LOG_DIR 可覆盖）
 运行环境:   . ${AIRY_HOME}/bin/agentrt-env.sh
 启动器:     ${BIN_DIR}/airymaxrt（任意路径输入 airymaxrt 即启动）
 

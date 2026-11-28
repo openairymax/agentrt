@@ -1082,6 +1082,7 @@ if ($installed) { Verify-Daemons -Strict } else { Verify-Daemons }
 Write-Host ""
 Write-Host "安装位置:   $AIRY_HOME" -ForegroundColor Green
 Write-Host "可执行文件: $AIRY_HOME\bin\" -ForegroundColor Green
+Write-Host "日志目录:   $(if ($env:AIRY_LOG_DIR) { $env:AIRY_LOG_DIR } else { Join-Path $AIRY_HOME 'data\agentrt\logs' })（AIRY_LOG_DIR 可覆盖）" -ForegroundColor Green
 Write-Host "启动器:     $BIN_DIR\airymaxrt.cmd（已加入用户 PATH，新开终端后输入 airymaxrt 即启动）" -ForegroundColor Green
 Write-Host "卸载:       install.ps1 -Uninstall 或 airymaxrt.cmd uninstall" -ForegroundColor Green
 Write-OK "安装完成"
