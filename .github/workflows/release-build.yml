@@ -98,6 +98,13 @@ jobs:
                 || { echo "::error::python 运行时四子树拷贝失败（lib/ 完整性必需）"; exit 1; }
               # 完全体 finalize：容器内收集运行时 .so + fail-closed 校验
               bash /src/.github/scripts/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
+          # D-18 RISC-V 口径裁决（0.1.21 P1-11 结项）：保留「硬门禁 + 发制品」，
+          # 不改为 canary。理由三条：① 本腿是零 QEMU 依赖的确定性交叉构建，
+          # 末尾 qemu-user 冒烟对最终 ELF 做可执行验证，失败必为真回归；
+          # ② linux-riscv-64 已进入 9 平台 manifest / install.sh 的平台矩阵，
+          # 改为不发制品会造成厂商契约（31 件规范集、9 个 .sha256）断档；
+          # ③ 「canary 不入 needs」的原判据要求在制品外另立旁路，与 release
+          # 单 run 的原子性冲突。故本条以裁决结项，行为保持不变。
           - leg: riscv64-cross
             runner: ubuntu-latest
             image: ubuntu:20.04

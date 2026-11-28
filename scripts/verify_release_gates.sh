@@ -84,8 +84,6 @@ BIZ_FACE() { # <相对路径> → 业务面文件绝对路径（探测基点内�
 _missing=0
 for _f in "$INSTALL" "$INSTALL_PS1" "$LATEST_RT" \
           "$CLI/src/chat/cli_chat.c" \
-          "$CLI/src/tui/cli_tui_internal.h" \
-          "$CLI/src/tui/tui_history.c" \
           "$CLI/src/cmd/cli_gw.c" \
           "$CLI/include/cli_internal.h" \
           "$CLI/src/chat/cli_chat_usage.c" \
@@ -378,16 +376,15 @@ fi
 
 section "E" "9.6/S-01 TUI 命令历史环形裁剪（长对话问题：无界增长拖垮 TUI）"
 
-if grep -Fq '#define TUI_CMD_HIST_MAX 500' "$CLI/src/tui/cli_tui_internal.h"; then
-    ok "E1 TUI_CMD_HIST_MAX=500 上限常量在位"
+# IS-14（P1-6）：旧 C 侧 src/tui 已退役，命令历史唯一的实现迁至 Rust TUI。
+# 判据改为命中 Rust 侧 successor：input_history 上限 50 + 超限丢最老行。
+_HIST_SRC="$TUI_SRC/src/app/input.rs"
+if [ -n "$TUI_SRC" ] \
+   && grep -Fq 'self.input_history.len() > 50 {' "$_HIST_SRC" 2>/dev/null \
+   && grep -Fq 'self.input_history.remove(0);' "$_HIST_SRC" 2>/dev/null; then
+    ok "E1 Rust TUI 命令历史上限 50 + 丢最老行在位（IS-14 后旧 C TUI 已退役）"
 else
-    bad "E1 TUI_CMD_HIST_MAX 常量缺失或数值漂移"
-fi
-
-if grep -Fq 'if (t->cmd_hist.count >= TUI_CMD_HIST_MAX) {' "$CLI/src/tui/tui_history.c"; then
-    ok "E2 命令历史超限裁剪分支在位（丢最老行环形窗口）"
-else
-    bad "E2 命令历史超限裁剪分支缺失（无界增长回归）"
+    bad "E1 命令历史无界增长回归（Rust TUI input_history 上限/裁剪判据未命中）"
 fi
 
 section "F" "9.7/S-02 长任务可取消 + 超时可诊断（稳定问题：Ctrl+C 假死/超时黑箱）"
@@ -1212,7 +1209,6 @@ fi
 
 CMDL="$CLI/src/core/airy_cli_cmdline.c"
 HELP_SRC="$CLI/src/cmd/cli_cmds.c"
-COMP_SRC="$CLI/src/tui/tui_complete.c"
 FE_SRC="$CLI/src/core/airy_cli_frontend.c"
 MAIN_SRC="$CLI/src/core/main.c"
 
@@ -1239,7 +1235,12 @@ else
     _t6_bad="$_t6_bad 命令面契约源缺失:$CMDL"
 fi
 grep -q 'cli_commands_count' "$HELP_SRC" 2>/dev/null || _t6_bad="$_t6_bad /help 未遍历 SSoT"
-grep -q 'CLI_COMMANDS' "$COMP_SRC" 2>/dev/null || _t6_bad="$_t6_bad Tab 补全未遍历 SSoT"
+# IS-14（P1-6）：C 侧 Tab 补全源已退役，补全唯一实现迁至 Rust TUI（app/input.rs tab_complete）。
+if [ -n "$TUI_SRC" ] && grep -rq 'fn tab_complete' "$TUI_SRC/src" 2>/dev/null; then
+    :
+else
+    _t6_bad="$_t6_bad Tab 补全实现缺失（Rust TUI tab_complete 未命中）"
+fi
 grep -q 'cli_run_tui_frontend' "$MAIN_SRC" 2>/dev/null || _t6_bad="$_t6_bad /tui 未收敛至唯一实现"
 if [ -n "$SDK_CONSOLE" ]; then
     grep -qE '^\[\[bin\]\]' "$SDK_CONSOLE/Cargo.toml" 2>/dev/null \
@@ -1250,7 +1251,7 @@ else
     skip "T6 判据6 console 仓未检出，第二用户面防复活降级"
 fi
 if [ -z "$_t6_bad" ]; then
-    ok "T6 判据6 用户命令面唯一（CLI_COMMANDS $_t6_n 项 = cmd_* 实现；/help 与补全共用 SSoT；console 零可执行面）"
+    ok "T6 判据6 用户命令面唯一（CLI_COMMANDS $_t6_n 项 = cmd_* 实现；/help 遍历 SSoT；补全唯一实现在 Rust TUI；console 零可执行面）"
 else
     bad "T6 判据6 命令面一致性异常:$_t6_bad"
 fi
