@@ -117,7 +117,10 @@ inputs:
     # 改名后的独立谱系，console 由库 crate 变回 agentrt-cli 二进制，第二
     # 用户面复活（T6 判红）；本笔保留 tui 6c4146f，其余七腿恢复为 53e9f19
     # 实测通过的取值。tui 未变，AF1 双面判据不因本前推而变。
-    default: '839711cc78ea3e1efe0e8d22636286fa62aca875'
+    # cf8d8c0：tui gitlink 前推至 08322a8（启动器尊重 AIRY_RUNTIME_DIR，
+    # latest 发布面同笔同步、scripts/airymaxrt 逐字节一致）。旧 pin 839711c
+    # 的 tui 停在 c29b2c3，AF1 双面判据取到旧启动器即报分叉。
+    default: 'cf8d8c09c438c686d8264a8b732bb88554f7b65b'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
