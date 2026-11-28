@@ -377,7 +377,9 @@ rm -f "$gm"
 # 自动镜像通道，消除人工快进依赖。sdk 的嵌套子模块（tui/sdk-python，相对
 # URL ../tui.git）由 sync_repo 的 HEAD:.gitmodules BFS 自动入队，无需列名；
 # §254a 起 cupolas 挂点迁出至 products，随其 .gitmodules 自动入队。
-QUEUE+=(tools sdk ecosystem products)
+# 0.1.21 P1-11：docs（公开顶层文档仓）纳入镜像白名单——此前仅靠人工
+# 推 Gitee，镜像长期落后；closed-docs 仍由 SKIP_LIST 关闭源豁免。
+QUEUE+=(docs tools sdk ecosystem products)
 
 # 2) BFS 全子模块树（agentrt 叶子 → 若有嵌套则继续，深度 ≤3）
 while [ "${#QUEUE[@]}" -gt 0 ]; do
