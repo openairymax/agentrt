@@ -147,3 +147,12 @@ int cli_cmd_key(int argc, char *argv[])
     (void)argv;
     return 0;
 }
+
+/* 非交互 status（P0-4）：真身在 cli_status.c，带守护件枚举与 SHA-256 依赖；
+ * 分发测试只关心路由，以桩承接。 */
+int cli_cmd_status(int argc, char *argv[])
+{
+    (void)argc;
+    (void)argv;
+    return 0;
+}
