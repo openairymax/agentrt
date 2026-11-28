@@ -163,6 +163,10 @@ int cli_cmd_models(int argc, char *argv[]);
  */
 int cli_cmd_model(int argc, char *argv[]);
 
+/* 0.1.21 P0-4：安装完整性自证（`status [--json]`）。bin 目录逐文件实测
+ * sha256，输出绝对路径/版本/sha256；六个核心件任一缺失 → 退出码非 0。 */
+int cli_cmd_status(int argc, char *argv[]);
+
 /* 0.1.21 B-3：加速器能力快照（单行 JSON）。doctor GPU 段据此区分
  * 无 GPU / GPU 在但驱动不可用 / GPU 可用，并打印降级原因。 */
 int cli_cmd_gpu(int argc, char *argv[]);

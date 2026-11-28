@@ -107,6 +107,8 @@ add_executable(airy_cli
     src/core/cli_timeout.c
     src/core/cli_dag.c
     src/cmd/cli_cmds.c
+    # 0.1.21 P0-4：status 自证面（bin 绝对路径/版本/实测 sha256）
+    src/cmd/cli_status.c
     # cli_render.c：渲染域唯一机制件（0.1.19 M5-3：直印化后体验渲染三件
     # cli_display/cli_banner/airy_cli_output 活代码收编于此，全部清退）
     src/render/cli_render.c
