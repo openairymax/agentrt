@@ -133,6 +133,7 @@ BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
 UNINSTALL=0; REINSTALL=0; KEEP_DATA=0; YES=0
 DRY_RUN=0; PURGE=0
 WITH_MATHS=1
+WITH_TUI=1
 AIRY_PROFILE="${AIRY_PROFILE:-auto}"
 AIRY_CHANNEL="${AIRY_CHANNEL:-stable}"
 AIRY_FROM_FILE="${AIRY_FROM_FILE:-}"
@@ -335,6 +336,7 @@ AirymaxRT 安装器
   --dry-run          仅打印待删除集合，零副作用（需配合 --uninstall）
   --with-maths       安装数学计算模块（默认开启）
   --without-maths    跳过数学计算模块
+  --without-tui      明确跳过交互 TUI（缺 TUI 时安装默认判失败）
   --yes              跳过交互确认
   -h, --help         显示本帮助
 USAGE_EOF
@@ -357,6 +359,7 @@ while [ $# -gt 0 ]; do
         --yes)       YES=1; shift ;;
         --with-maths)    WITH_MATHS=1; shift ;;
         --without-maths) WITH_MATHS=0; shift ;;
+        --without-tui)   WITH_TUI=0; shift ;;
         --help|-h)   show_usage; exit 0 ;;
         *) log_err "未知参数: $1（--help 查看用法）"; exit 1 ;;
     esac
@@ -605,7 +608,18 @@ do_uninstall() {
     fi
     if [ "${DRY_RUN}" != "1" ]; then
         stop_daemons "${home}/bin"
-        if command -v pgrep >/dev/null 2>&1; then
+        # 监视器优先按 pid 文件停止（启动器写在 $RUNTIME_DIR/airymaxrt-monitor.pid）。
+        # 旧实现只按 /proc/<pid>/environ 反查归属，macOS 根本没有 /proc，
+        # 卸载后 monitor 仍在跑。pid 文件跨平台；Linux 再保留 environ 兜底。
+        _mon_pid_file="${AIRY_RUNTIME_DIR:-${home}/run}/airymaxrt-monitor.pid"
+        if [ -r "$_mon_pid_file" ]; then
+            _mp="$(cat "$_mon_pid_file" 2>/dev/null || true)"
+            case "$_mp" in
+                ''|*[!0-9]*) ;;
+                *) kill "$_mp" 2>/dev/null || true ;;
+            esac
+        fi
+        if command -v pgrep >/dev/null 2>&1 && [ -r /proc/self/environ ]; then
             for _mp in $(pgrep -f "airymaxrt monitor" 2>/dev/null || true); do
                 if tr '\0' '\n' < "/proc/${_mp}/environ" 2>/dev/null | grep -q "^AIRY_HOME=${home}$"; then
                     kill "$_mp" 2>/dev/null || true
@@ -1471,6 +1485,16 @@ finalize_install() {
         echo "INSTALLED_AT=$(date -Is 2>/dev/null || date '+%Y-%m-%dT%H:%M:%S%z')"
         echo "AIRY_VAULT_PASSWORD=${vault_password}"
         # 交互宿主能力缺口：doctor 读此键告警，避免「装了但 /tui 不可用」静默。
+        # 0.1.21 r49：TUI 是短命令的默认前端，缺失即安装不可用。旧实现
+        # 把它降级为「可选能力件 + 警告」，用户看到安装成功却敲不出界面。
+        # 规范口径：缺 TUI 判失败，除非显式 --without-tui。
+        if [ "${WITH_TUI}" = "0" ]; then
+            AIRY_TUI_STATE="absent:disabled"
+        elif [ "${DRY_RUN}" = "0" ] && [ ! -x "${AIRY_HOME}/bin/agentrt-tui" ]; then
+            log_err "安装失败：缺少交互前端 ${AIRY_HOME}/bin/agentrt-tui。"
+            log_err "  请重新下载完整发行包；确实不需要 TUI 时用 --without-tui 显式跳过。"
+            exit 1
+        fi
         # 二进制发行包已随包附带 agentrt-tui、不跑源码构建时 AIRY_TUI_STATE
         # 从未赋值，旧实现直接回落 absent:not-built 造成假告警；以落地产物
         # 为准判定。

@@ -8,6 +8,7 @@ param(
     [string]$FromFile,
     [switch]$Uninstall,
     [switch]$KeepData,
+    [switch]$WithoutTui,
     [switch]$Yes,
     [switch]$Help
 )
@@ -655,6 +656,16 @@ function Finalize-Install {
         $tuiState = "present"
     } elseif (-not $tuiState) {
         $tuiState = "absent:not-built"
+    }
+    # 0.1.21 r49：TUI 是短命令的默认前端，缺失即安装不可用。旧实现只
+    # Write-Warn 后照常报成功，用户敲 airymaxrt 看不到界面。缺 TUI 判失败，
+    # 除非显式 -WithoutTui。
+    if ($WithoutTui) {
+        $tuiState = "absent:disabled"
+    } elseif ($tuiState -ne "present") {
+        Write-Err "安装失败：缺少交互前端 bin\agentrt-tui.exe（状态 $tuiState）。"
+        Write-Err "  请重新下载完整发行包；确实不需要 TUI 时用 -WithoutTui 显式跳过。"
+        throw "TUI missing: $tuiState"
     }
     @(
         "# AirymaxRT 安装信息（由 install.ps1 生成，勿手改）",
