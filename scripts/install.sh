@@ -1821,10 +1821,14 @@ verify_daemons() {
 # 凭据与配置目录做复验。组/其他位存在时先尝试收紧，仍不合格即中止，
 # 避免 world-readable 的 secrets.env 静默留在磁盘上。
 _path_mode() {
-    if stat -c %a "$1" >/dev/null 2>&1; then
-        stat -c %a "$1"
+    # 版本化布局下 bin/lib/include/share 均为符号链接（-> current/<d>）：
+    # stat 默认不跟随链接，读到的是链接自身的 0777，chmod 却作用于目标，
+    # 复查永远「仍可写」而误判失败（run 46219831981 e2e 实证）。权限
+    # 判据必须落在真实目标上，故两分支均显式解引用。
+    if stat -Lc %a "$1" >/dev/null 2>&1; then
+        stat -Lc %a "$1"
     else
-        stat -f %Lp "$1" 2>/dev/null
+        stat -Lf %Lp "$1" 2>/dev/null
     fi
 }
 
