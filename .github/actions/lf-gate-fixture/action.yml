@@ -125,7 +125,12 @@ inputs:
     # 门禁）。只改 src 与 scripts/gate，scripts/airymaxrt 两 pin 零差异，
     # AF1 双面判据不因本前推而变；不 bump 则发行包仍带无引导线与无抖动的
     # TUI，X3-14b/X1-19b/X6-03b 的判据面在装配快照里读不到。
-    default: 'ce0bc96636c0464b9b19de2c2135d53088d6c9a0'
+    # 6ceb776：tui gitlink 前推至 2fc0160（仅修 a1624d1 的 clippy 判红：
+    # tree 组件/多选变体非测试构建豁免 dead_code、log_dirs 文档补空行；
+    # linux+macos 两腿已转绿）。scripts/airymaxrt 两 pin 逐字节一致，
+    # AF1 双面判据不因本前推而变；不 bump 则装配快照仍钉在 CI 判红的
+    # a1624d1 上。
+    default: '6ceb77614da7932445e5a4593b65f848663e43ea'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
