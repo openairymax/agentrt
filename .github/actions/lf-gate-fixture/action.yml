@@ -120,7 +120,12 @@ inputs:
     # cf8d8c0：tui gitlink 前推至 08322a8（启动器尊重 AIRY_RUNTIME_DIR，
     # latest 发布面同笔同步、scripts/airymaxrt 逐字节一致）。旧 pin 839711c
     # 的 tui 停在 c29b2c3，AF1 双面判据取到旧启动器即报分叉。
-    default: 'cf8d8c09c438c686d8264a8b732bb88554f7b65b'
+    # ce0bc96：tui gitlink 前推至 a1624d1（r62 卡级缺口：tree 引导线/深 10
+    # 层、退避抖动+断网恢复用例、未知工具不隐藏用例与 unknown-tool-hidden
+    # 门禁）。只改 src 与 scripts/gate，scripts/airymaxrt 两 pin 零差异，
+    # AF1 双面判据不因本前推而变；不 bump 则发行包仍带无引导线与无抖动的
+    # TUI，X3-14b/X1-19b/X6-03b 的判据面在装配快照里读不到。
+    default: 'ce0bc96636c0464b9b19de2c2135d53088d6c9a0'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
