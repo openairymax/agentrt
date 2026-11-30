@@ -339,7 +339,12 @@ inputs:
     # d641297：cupolas 前进至 397663e（口令生成改拒绝采样并按字符类保底）。
     # 旧实现对随机字节取模 66，特殊字符区永不出现，cupolas_security_tests
     # 的 password_has_special 恒红；新快照保证四类字符各至少一位。
-    default: 'd641297e3d9ddcd40e25880cfdd5ace29cf7fac4'
+    # eaf0e09：gateway_biz 的业务入口上下文新增 service 句柄（O-69 状态/健康
+    # 查询接线），gw_boot.c 的 entry->service 在旧 pin 下无此成员，四腿
+    # 同一编译错误（linux/macos: no member named 'service'；MSVC C2039）。
+    # 同批带入 ml_planner 模型文件校验与 cupolas 指针前推至 dee0424，
+    # 仅装配输入与业务面增量，判据消费路径不触。
+    default: 'eaf0e09e02a32703aa0bc2c018f269d8e58f87c7'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
