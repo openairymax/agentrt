@@ -154,26 +154,14 @@ jobs:
 
   # B12（0.1.18，N-5）：npm 薄壳通道 publish。needs publish-atomgit——数据
   # 权威面（含阶段 4.6 的 download/latest/ 附件刷新）成功后才允许动 npm，
-  # 防"附件新、npm 旧 / npm 新、附件旧"漂移。0.1.19 决策（台账 §349）：npm
-  # registry 组织面未开通期间该 job 为非阻断观察面（continue-on-error），
-  # 失败仍以红步 + 告警留痕；NPM_TOKEN 就绪后删除 continue-on-error 即恢复
-  # fail-closed。dist-tag 按通道分层：stable 占 latest（恒新），rc/beta 挂
-  # 各自通道标、不污染 latest。
-
-
-  # B12（0.1.18，N-5）：npm 薄壳通道 publish。needs publish-atomgit——数据
-  # 权威面（含阶段 4.6 的 download/latest/ 附件刷新）成功后才允许动 npm，
-  # 防"附件新、npm 旧 / npm 新、附件旧"漂移。0.1.19 决策（台账 §349）：npm
-  # registry 组织面未开通期间该 job 为非阻断观察面（continue-on-error），
-  # 失败仍以红步 + 告警留痕；NPM_TOKEN 就绪后删除 continue-on-error 即恢复
-  # fail-closed。dist-tag 按通道分层：stable 占 latest（恒新），rc/beta 挂
-  # 各自通道标、不污染 latest。
+  # 防"附件新、npm 旧 / npm 新、附件旧"漂移。0.1.21 起为 fail-closed：
+  # npm 发布失败即 job 失败（已删除 continue-on-error）。dist-tag 按通道分层：
+  # stable 占 latest（恒新），rc/beta 挂各自通道标、不污染 latest。
   publish-npm:
     needs: [publish-atomgit]
     if: success() && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    continue-on-error: true
     environment: release
     permissions:
       contents: read
