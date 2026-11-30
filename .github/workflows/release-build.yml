@@ -48,7 +48,7 @@ jobs:
       # 检出子仓用的也是它。
       - name: Assert submodule pins are published
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/check-submodule-pins.sh
 
   # Linux x86-64：container ubuntu:20.04 保证 glibc 2.31 基线（覆盖
@@ -355,7 +355,7 @@ jobs:
 
       - name: Init submodules (agent-workload, tools)
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
       # 32 位腿的 TUI 交叉构建（64 位腿为空矩阵值，本步跳过）
@@ -421,7 +421,7 @@ jobs:
 
       - name: Init submodules (agent-workload, tools)
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
       - name: Install build dependencies
@@ -533,7 +533,7 @@ jobs:
       - name: Init submodules (agent-workload, tools)
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
       # vcpkg 二进制缓存恢复（key 随本 workflow 内容失效并回退前缀 key；
@@ -700,7 +700,7 @@ jobs:
       - name: Init submodules (agent-workload, tools)
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
       # vcpkg 二进制缓存与 x64 腿分离（triplet 不同，产物不互通）

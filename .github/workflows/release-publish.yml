@@ -50,7 +50,7 @@ jobs:
 
       - name: Init submodules (tools)
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh tools
 
       - name: Download publish-dist
@@ -108,7 +108,11 @@ jobs:
       # manifest commit 双端同步所需（publish-release.sh 阶段 5 向 GitHub
       # main 补推，fail-soft；无 PAT 时跳过并告警）。
       GITHUB_REPO: ${{ github.repository }}
-      GITHUB_PAT: ${{ secrets.GH_TOKEN }}
+      # O-98：写权与读权分离。跨仓只读检出用 GH_PULL_TOKEN（上文的
+      # init-submodules），此处 manifest 补推是唯一写权，独立取
+      # GH_PUSH_TOKEN；两个新 secret 未配置时回落既有 GH_TOKEN，行为
+      # 不变，运维补齐后即完成最小权限拆分。
+      GITHUB_PAT: ${{ secrets.GH_PUSH_TOKEN || secrets.GH_TOKEN }}
       # 快照提交署名（R2 / COMMIT-AUDIT §4 / .mailmap）：发布自动化账号不得
       # 出现在 Signed-off-by 中，快照以发布操作者（.mailmap 规范自然人身份）
       # 提交并 -s 落署名；出现多操作者后改 repo variables 下发。
@@ -132,7 +136,7 @@ jobs:
 
       - name: Init submodules (tools)
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh tools
 
       - name: Download publish-dist

@@ -20,12 +20,18 @@ on:
 #   1) init-submodules（各构建腿 / release / e2e / finalize / publish-atomgit）
 #      —— 跨仓只读检出 agent-workload、tools、products；GITHUB_TOKEN 仅
 #      本仓可见，闭源子仓会 404，故必须用 App token，且只用于只读检出。
-#   2) check-submodule-pins —— 跨仓 gitlink 可达性查询（同上，只读）。
+#      0.1.21 O-98：改取 secrets.GH_PULL_TOKEN（只读），未配置时回落
+#      GH_TOKEN。
+#   2) check-submodule-pins —— 跨仓 gitlink 可达性查询（同上，只读），
+#      同取 GH_PULL_TOKEN。
 #   3) publish-atomgit 的 GITHUB_PAT —— 向 GitHub main 补推 manifest 快照
-#      （contents: write，单仓单分支写入）。
+#      （contents: write，单仓单分支写入）。0.1.21 O-98：改取
+#      secrets.GH_PUSH_TOKEN（唯一写权），未配置时回落 GH_TOKEN。
 #   4) publish-mirror —— 同仓 Releases 上传 + 同仓 workflow dispatch，
 #      已改用 secrets.GITHUB_TOKEN（R27 最小权限，不再借用 PAT）。
 #   5) publish-npm —— 仅 NPM_TOKEN（发布 npm 薄壳，与 GitHub 无关）。
+#   回落链保证新 secret 未下发时既有发布不中断；拆分完成后删除 GH_TOKEN
+#   即可验证最小权限成立。
 permissions:
   contents: write
   actions: write

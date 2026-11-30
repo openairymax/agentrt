@@ -55,7 +55,7 @@ jobs:
       # 脚本本体（publish-release.sh）。
       - name: Init submodules (agent-workload, tools)
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
       - name: Download all artifacts
@@ -198,7 +198,7 @@ jobs:
       # e2e 脚本本体在 tools 仓（_tools/scripts/ci/release/e2e-clean-room.sh）。
       - name: Init submodules (tools)
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh tools
 
       - name: Download release-dist
@@ -339,7 +339,7 @@ jobs:
 
       - name: Init submodules (tools)
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh tools
 
       - name: Install gpg + cosign
