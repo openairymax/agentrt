@@ -198,7 +198,8 @@ static int file_sha256(const char *path, char out[65], long long *size)
 
 /* ---- status 命令 ---- */
 
-/* 版本：安装态 install.env 优先，解包即用态回落构建期 VERSION 注入值。 */
+/* 发布版本：安装态 install.env 优先，解包即用态回落构建期 VERSION 注入值。
+ * 注意：这是本次发布的统一版本，不代表每个二进制各自的构建版本。 */
 static void status_version(const char *home, char *out, size_t cap)
 {
     char envf[AIRY_PATH_MAX * 2];
@@ -229,6 +230,17 @@ typedef struct {
     char sha[65];
     long long size;
 } status_bin_t;
+
+/* 各二进制自身的构建版本：仅 CLI 在编译期可知；其余无法静态获知，
+ * 返回 0，调用方改用统一的 release 字段，避免把发布版本伪装成各自版本。 */
+static int bin_own_version(const char *name, char *out, size_t cap)
+{
+    if (strcmp(name, "airy_cli") == 0) {
+        snprintf(out, cap, "%s", AIRY_CLI_VERSION);
+        return 1;
+    }
+    return 0;
+}
 
 static int cmp_bin(const void *a, const void *b)
 {
@@ -303,11 +315,19 @@ static void emit_json_status(const airy_paths_view_t *v, const char *version,
     cli_json_esc(esc, sizeof(esc), v->bin);
     cli_outf("%s\",\"binaries\":[", esc);
     for (size_t i = 0; i < nbin; i++) {
+        char own[64];
         cli_outf("%s{\"name\":\"", i ? "," : "");
         cli_json_esc(esc, sizeof(esc), bins[i].name);
         cli_outf("%s\",\"path\":\"", esc);
         cli_json_esc(esc, sizeof(esc), bins[i].path);
-        cli_outf("%s\",\"version\":\"", esc);
+        cli_outf("%s\",\"version\":", esc);
+        if (bin_own_version(bins[i].name, own, sizeof(own))) {
+            cli_json_esc(esc, sizeof(esc), own);
+            cli_outf("\"%s\"", esc);
+        } else {
+            cli_outf("null");
+        }
+        cli_outf(",\"release\":\"");
         cli_json_esc(esc, sizeof(esc), version);
         cli_outf("%s\",\"size\":%lld,\"sha256\":\"%s\"}", esc, bins[i].size, bins[i].sha);
     }
@@ -325,11 +345,14 @@ static void emit_text_status(const airy_paths_view_t *v, const char *version,
                              const status_bin_t *bins, size_t nbin, int ok)
 {
     cli_outf("airy_cli status: %s\n", ok ? "ok" : "INCOMPLETE");
-    cli_outf("  version  %s\n", version);
+    cli_outf("  release  %s\n", version);
     cli_outf("  home     %s\n", v->home);
     cli_outf("  bin      %s（%zu 个文件）\n", v->bin, nbin);
-    for (size_t i = 0; i < nbin; i++)
-        cli_outf("    %-16s %10lld  %s\n", bins[i].name, bins[i].size, bins[i].sha);
+    for (size_t i = 0; i < nbin; i++) {
+        char own[64];
+        const char *bv = bin_own_version(bins[i].name, own, sizeof(own)) ? own : "-";
+        cli_outf("    %-16s %-10s %10lld  %s\n", bins[i].name, bv, bins[i].size, bins[i].sha);
+    }
     if (ok)
         return;
     cli_outf("  missing:");

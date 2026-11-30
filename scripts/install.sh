@@ -289,11 +289,24 @@ installer_self_bootstrap() {
     local remote tmp_inst _ls _rs
     remote="$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/airymaxrt-installer.remote.$$")"
     syscurl -fsSL --max-time 30 -o "$remote" \
-        "${AIRY_RELEASE_BASE}/latest/install.sh" || { rm -f "$remote"; return 0; }
-    [ -s "$remote" ] || { rm -f "$remote"; return 0; }
+        "${AIRY_RELEASE_BASE}/latest/install.sh" || {
+        rm -f "$remote"
+        log_err "安装器自举失败：无法下载 ${AIRY_RELEASE_BASE}/latest/install.sh（网络或服务异常）"
+        return 1
+    }
+    [ -s "$remote" ] || {
+        rm -f "$remote"
+        log_err "安装器自举失败：下载到的 install.sh 为空"
+        return 1
+    }
     _rs="$(sha256_file "$remote")"
     _ls="$(sha256_file "$0")"
-    if [ -z "$_rs" ] || [ "$_rs" = "$_ls" ]; then
+    if [ -z "$_rs" ]; then
+        rm -f "$remote"
+        log_err "安装器自举失败：无法计算最新安装器 sha256（校验工具缺失或文件不可读）"
+        return 1
+    fi
+    if [ "$_rs" = "$_ls" ]; then
         rm -f "$remote"
         return 0
     fi
@@ -305,10 +318,11 @@ installer_self_bootstrap() {
         exec "$tmp_inst" "$@"
     fi
     rm -f "$remote" "$tmp_inst"
-    return 0
+    log_err "安装器自举失败：无法落地最新安装器到 ${tmp_inst}"
+    return 1
 }
 
-installer_self_bootstrap "$@"
+installer_self_bootstrap "$@" || exit 1
 
 show_usage() {
     cat <<'USAGE_EOF'
