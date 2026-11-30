@@ -237,8 +237,11 @@ static int cli_chat_gw_round(const char *model, const cli_chat_msgbuf_t *buf,
     int ret = cli_gw_json("llm.complete", params, CLI_CHAT_LLM_TIMEOUT_MS, &root);
     if (ret != 0) {
         /* 失败/取消码直通（S-02）：失败时 g_cli_gw_err 已由 cli_gw_call
-         * 填写（cli_err_desc 一次性消费）；取消（AIRY_ERR_CANCELED）语义
-         * 自明，由 cli_chat_reply 渲染如实告知。 */
+         * 填写（cli_err_desc 一次性消费）；取消（AIRY_ERR_CANCELED）也显式
+         * 落一条原因（O-108），供事件流/上层消费者取用，渲染仍按取消语义
+         * 如实告知服务端可能仍在推理。 */
+        if (ret == AIRY_ERR_CANCELED)
+            cli_gw_err_set("用户中断（Ctrl+C），服务端可能仍在推理");
         return ret;
     }
     *out_resp = resp_from_json(root);
@@ -291,8 +294,9 @@ static void buf_build(cli_chat_msgbuf_t *buf, const char *input)
 }
 
 /* 失败/取消渲染：数字码对用户无意义；C-01 ③ 下 gateway 路径已把可执行
- * 原因写入 g_cli_gw_err，cli_err_desc 一次性消费。S-02：取消码直通时
- * g_cli_gw_err 未填，如实告知服务端可能仍在推理（服务端可取消登记 0.2.x）。 */
+ * 原因写入 g_cli_gw_err，cli_err_desc 一次性消费。S-02/O-108：取消码
+ * 也写入原因（cli_chat_gw_round），这里按取消语义单独渲染，如实告知
+ * 服务端可能仍在推理（服务端可取消登记 0.2.x）。 */
 static void fail_render(int ret, int no_text)
 {
     int canceled = (ret == AIRY_ERR_CANCELED);
