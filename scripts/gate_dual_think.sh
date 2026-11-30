@@ -81,10 +81,17 @@ else
     bad "L06 破坏 schema 必判红"
 fi
 
-# L07 真机双思考链路：需要活的 llm_d + 已配置 t2/t1f 模型 + 真实调用方。
-# 本树内 think.review 尚无生产调用方（仅服务面与黄金集），本机亦无自托管
-# 后端，故记 SKIP 并由 gate:runtime 在调用方接线后复跑，不折算 PASS。
-skip "L07 真机双思考链路（无生产调用方与自托管后端）"
+# L07 真机双思考链路：必须有真实生产调用证据（agent_d run_review → think.review）。
+# 仅「服务面 + 黄金集」不算放行；缺少生产调用即 FAIL，不允许自认无调用而放行。
+REVIEW_CALLER="$ROOT/daemons/agent_d/src/run/agent_review.c"
+REVIEW_WIRE="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
+if [ -f "$REVIEW_CALLER" ] && has 'daemon_rpc_call' "$REVIEW_CALLER" \
+    && has '"review"' "$REVIEW_CALLER" \
+    && [ -f "$REVIEW_WIRE" ] && has 'agent_rev_apply' "$REVIEW_WIRE"; then
+    ok "L07 真机双思考链路（生产调用证据：agent_d → think.review）"
+else
+    bad "L07 真机双思考链路（缺少生产调用证据，拒绝放行）"
+fi
 
 echo "SUMMARY dual-think: pass=$PASS fail=$FAIL skip=$SKIP"
 if [ "$FAIL" -gt 0 ]; then
