@@ -149,6 +149,13 @@ for attempt in 1 2 3 4 5 6; do
   sleep 30
 done
 rc=$init_rc
+# 预检只为「尽早点名」服务，不能反过来把镜像竞态判死：submodule update
+# 成功即证明 gitlink 钉定的 SHA 已可取（否则就是 exit 128），此时清掉
+# 预检留下的 404 记录。0.1.21 实证：叶子仓先推 atomgit、镜像滞后数分钟，
+# 预检 404 后 retry 成功仍整条 CI 红，属判据错位。
+if [ "$init_rc" -eq 0 ]; then
+  pin_rc=0
+fi
 [ "$pin_rc" -eq 0 ] || rc=1
 
 # 1b) fail-closed：叶子工作树必须真正 populate（判据见 empty_paths）
