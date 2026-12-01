@@ -8,6 +8,8 @@ airy_checkpoint_destroy
 airy_checkpoint_get_stats
 airy_checkpoint_ids
 airy_checkpoint_init
+airy_checkpoint_load
+airy_checkpoint_load_latest
 airy_checkpoint_save
 airy_checkpoint_set_auto_hook
 airy_checkpoint_shutdown
@@ -20,6 +22,7 @@ airy_cognition_destroy
 airy_cognition_enable_checkpoint
 airy_cognition_health_check
 airy_cognition_process
+airy_cognition_restore_checkpoint
 airy_cognition_set_context_take
 airy_cognition_set_coord_strategy
 airy_cognition_set_disp_strategy

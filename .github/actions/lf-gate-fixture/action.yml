@@ -234,7 +234,13 @@ inputs:
     # RATCHET-WAIVER-JUSTIFY 行；L-9 清单第 4 项改钉现役同主题提交。
     # 旧 pin 的例外文件顶行缺标签、整份不被采信，Gate 41 对 79 个新谱系
     # commit 全量判红；L-9 第 4 项指向复位后已不在祖先链的提交。
-    default: 'ce055fe125df29c86ab358a4396ae4895ed072e2'
+    # 8f6b197a：facade 账 pin 84722 → 84743（r83 六腿 strict 毒函数/MSVC
+    # 头缺失收口 +21，daemons f170b364 / protocols 5e973fed），Gate 41 豁免
+    # 与 INV-10 写点同批登记；消息行带 RATCHET-JUSTIFY。不 bump 则 QG
+    # LocBudget/Gate42 按 84722 旧账对实测 84743 判红（r84 QG 实证）。
+    # 584333ba：core 账 pin 76421 → 76419（commons 91cf1182 G26 消重
+    # --converge 配减），与 8f6b197a 判据面单差基线注释与 core 一行。
+    default: '584333ba26bcff1b96e32a575999ebd667876ddb'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
@@ -344,7 +350,14 @@ inputs:
     # 同一编译错误（linux/macos: no member named 'service'；MSVC C2039）。
     # 同批带入 ml_planner 模型文件校验与 cupolas 指针前推至 dee0424，
     # 仅装配输入与业务面增量，判据消费路径不触。
-    default: 'eaf0e09e02a32703aa0bc2c018f269d8e58f87c7'
+    # 5b4e2f8：products 前推三层（cupolas dd9aa78 → b620480），r85 CI 判红
+    # 修复落盘——daemons 2cdaeaec 起 plugin_permission.c 调用
+    # safety_guard_check_permission_ex（O-35），而 5fb9260 才引入该声明与
+    # 定义，旧 pin dee0424 四腿隐式声明判红；b620480 另修 vault keyring
+    # 三处 banned memcpy poison（QG Compile 判红）。canary 五态门禁与
+    # cognition grad/verifier/parser 增量随 pin 首次进 CI 编译。gateway_biz
+    # 与 lang_gateway 指针在 eaf0e09..5b4e2f8 零差异，判据消费路径不触。
+    default: '5b4e2f83869c214fca1f569c21fb97f75ecd2dbc'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
