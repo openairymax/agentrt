@@ -1,6 +1,6 @@
 # L-8 端到端任务闭环回归（tests/e2e/tasks）
 
-针对 0.1.21 L-8 需求（`docs-closed/agent-workload-dev/0.1.21-架构改进方案.md`）的
+针对 0.1.21 L-8 需求（内部架构方案）的
 测试面：七条用例全部经 gateway JSON-RPC `task.submit` 发起，验证任务从计划、
 工具调用、verifier 到终态/账本/作业审计的完整闭环。测试不桩实现、不直连内部
 实现细节，只消费对外契约（RPC 响应、`hall.board`、`hall.replay`、`tool.jobs`、
@@ -82,11 +82,11 @@ bash tests/e2e/tasks/run_tasks.sh --profile runtime
 
 安装动作只由任务链经 `shell_run` 真实执行，测试脚本只做目录准备与断言：
 
-- **有 dnf + rpm（285H runtime）**：`fixtures/build_offline_repo.sh` 用
+- **有 dnf + rpm（实机 runtime）**：`fixtures/build_offline_repo.sh` 用
   `rpmbuild` 现场构建 noarch rpm（及 repodata），`shell_run` 内以
   `dnf --installroot=<私有根> --repofrompath=l8,file://…` 安装，verifier 用
   `rpm --root=<私有根> -q <pkg>`。
-- **无 dnf（本机 Ubuntu 26.04）**：`dpkg-deb` 现场构建真实 `.deb` 小包并生成
+- **无 dnf 的宿主**：`dpkg-deb` 现场构建真实 `.deb` 小包并生成
   本地离线仓库，`shell_run` 内以 `DPKG_ADMINDIR`/`--instdir` 指向
   `$AIRY_HOME/ws` 下私有根安装，verifier 用 `dpkg -s <pkg>`；宿主
   `/var/lib/dpkg` 与 `/usr` 不被触碰。
@@ -120,13 +120,13 @@ SIGKILL 时刻）决定，属状态性注入；`restart` 的续跑令牌只能�
 
 ## 已知环境限制
 
-- 本机（Ubuntu 26.04）无 `dnf`/`rpm`，dnf 分支仅经代码路径与夹具脚本覆盖，
-  未在本机实跑；285H runtime 需以 `--profile runtime` 验证该分支。
+- 无 `dnf`/`rpm` 的宿主上，dnf 分支仅经代码路径与夹具脚本覆盖，
+  未实跑；实机 runtime 需以 `--profile runtime` 验证该分支。
 - `mode=task` 的 verifier 依赖 tool_d 可达；verifier 不可用时终态为
   `unverified`，本测试面按「不得冒充 completed」断言。
 - 守护重启用例以 `SIGKILL` 注入，检查点排水期约 1~2s，用例已按轮询等待。
 
-## 本轮实测（2026-11-18，本机 Ubuntu 26.04）
+## 实测记录
 
 ```bash
 bash tests/e2e/tasks/run_tasks.sh --profile ci --shard 1   # schema+deny      PASS=63  FAIL=0 SKIP=0

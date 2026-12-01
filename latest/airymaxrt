@@ -543,7 +543,7 @@ wait_for_health() {
 
 # run/gateway.port 由 gateway_d 绑定成功后发布，描述「当前运行栈的真实端口」。
 # 启动与 status 都必须先采纳该事实，否则按缺省端口误判离线
-# （285H 实机：真实端口 2027，status 按 8080 探测报「gateway: 离线」）。
+# （实机：非缺省端口下，status 按 8080 探测会误报「gateway: 离线」）。
 # 旧实现用 sed -n '1s/[^0-9]//gp' 取端口：文件本身全为数字时不发生替换，
 # 带 p 标志的替换不打印，结果恒为空、采纳逻辑形同虚设；改用 tr 取数字。
 adopt_gateway_port() {

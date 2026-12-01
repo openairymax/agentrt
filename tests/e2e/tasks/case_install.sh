@@ -9,10 +9,10 @@
 #   tencent-meeting 安装腾讯会议夹具包并校验（同上）
 #
 # 包管理器适配器（安装动作只经任务链 shell_run 真实执行，测试脚本不代劳）：
-#   * 有 dnf+rpm（285H runtime）：fixtures 现场构建 noarch rpm + repodata
+#   * 有 dnf+rpm（实机 runtime）：fixtures 现场构建 noarch rpm + repodata
 #     作离线 dnf 源，shell_run 内以 --installroot 私有根安装，
 #     verifier 用 `rpm --root <root> -q <pkg>`；
-#   * 无 dnf（本机 Ubuntu 26.04）：本地离线 .deb 仓库夹具（dpkg-deb 现场
+#   * 无 dnf 的宿主：本地离线 .deb 仓库夹具（dpkg-deb 现场
 #     构建真实小包），shell_run 内以私有 DPKG_ADMINDIR/instdir 安装，
 #     verifier 用 `dpkg -s <pkg>`；不触碰宿主 /var/lib/dpkg 与 /usr；
 #   * 两者皆缺：显式 SKIP 并写明原因（runtime 允许 SKIP，CI 档不含本用例）。

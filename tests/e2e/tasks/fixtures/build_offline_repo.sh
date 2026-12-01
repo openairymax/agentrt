@@ -58,7 +58,7 @@ build_pkg airyl8-tencent-meeting 1.0 "AirymaxRT tencent-meeting fixture 1.0" || 
 ( cd "$DEB" && env -u LD_LIBRARY_PATH dpkg-scanpackages . /dev/null 2>/dev/null \
     | gzip -c > "$APT/Packages.gz" ) || true
 
-# rpm/dnf 形态：285H 运行时如具备 rpmbuild/createrepo_c，现场构建同构小包。
+# rpm/dnf 形态：实机运行时如具备 rpmbuild/createrepo_c，现场构建同构小包。
 if command -v rpmbuild >/dev/null 2>&1; then
     top=$(mktemp -d "$OUT/.rpm.XXXXXX") || exit $rc
     for p in airyl8-firefox airyl8-tencent-meeting; do
