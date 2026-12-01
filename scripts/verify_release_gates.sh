@@ -1363,6 +1363,9 @@ _MODE="$TUI_SRC/src/app/mode.rs"
 _POLL="$TUI_SRC/src/app/poll.rs"
 _DISP="$TUI_SRC/src/app/dispatch.rs"
 _TSK="$TUI_SRC/src/app/task.rs"
+# 0.1.21 后结构迁移：流式协议段诊断与思考链落定由 task.rs 移入 chat.rs
+# （settle_stream_tail），V2/V2.1 的判据落点随之。task.rs 保留 /think 入口。
+_CHAT="$TUI_SRC/src/app/chat.rs"
 # 0.1.21 D-11：工具可见性改由 tool.list 真实目录驱动，白名单猜测退役。
 _CAT="$TUI_SRC/src/app/toolcat.rs"
 for _f in "$_MODE" "$_POLL" "$_DISP" "$_TSK" "$_CAT"; do
@@ -1378,7 +1381,7 @@ else
         bad "V1 流式净化缺失或未接线（poll.rs 直通上屏回潮）"
     fi
 
-    if grep -q 'protocol_buf' "$_MODE" && grep -q '协议段已剥离' "$_TSK"; then
+    if grep -q 'protocol_buf' "$_MODE" && grep -q '协议段已剥离' "$_TSK" "$_CHAT"; then
         ok "V2 协议段诊断通道在位（V3.2：剥出文本入 F3 而非删除）"
     else
         bad "V2 协议诊断通道断裂（剥出即丢弃，V3.2 退化）"
@@ -1444,7 +1447,7 @@ section "V2" "B4 思维链原文泄漏（默认不上屏 / 不落长期记忆 / 
 
 if grep -qF '思考链不再随 result 直出' "$_v2_engine" \
     && ! grep -qF 'cJSON_AddStringToObject(result, "reasoning"' "$_v2_engine" \
-    && grep -qF '0.1.18 B4 起默认不上屏、不落长期记忆' "$_v2_task" \
+    && grep -qF '0.1.18 B4 起默认不上屏、不落长期记忆' "$_v2_task" "$_CHAT" \
     && grep -qF '0.1.18 B4：思考链不再生成 System 消息' "$_v2_block"; then
     ok "V2.1 V4.1 思考链默认不上屏（result 零直出 + 不生成 System 消息，含≤6行短链）"
 else
