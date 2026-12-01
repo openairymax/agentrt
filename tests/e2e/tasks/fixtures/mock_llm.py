@@ -113,6 +113,24 @@ def _sse_tool(name, args):
     return out + "data: [DONE]\n\n"
 
 
+def _json_completion(text, tool=None):
+    """OpenAI 兼容非流式响应（r90）：think.review 走 llm complete 非流式路径，
+    请求体 stream=false/缺省，端点必须回 chat.completion JSON；恒回 SSE 会被
+    llm_d 非流式解析拒为 -55，review 管线全部降级（r89 L-8 restart 红根因）。"""
+    msg = {"role": "assistant", "content": text}
+    finish = "stop"
+    if tool:
+        msg["tool_calls"] = [{"id": "call_l8_1", "type": "function",
+                              "function": {"name": tool[0],
+                                           "arguments": json.dumps(tool[1],
+                                                                   ensure_ascii=False)}}]
+        finish = "tool_calls"
+    body = {"id": "chatcmpl-l8", "object": "chat.completion", "model": "mock-1",
+            "choices": [{"index": 0, "message": msg, "finish_reason": finish}],
+            "usage": USAGE}
+    return json.dumps(body, ensure_ascii=False)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -142,16 +160,26 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, json.dumps({"error": "bad json"}))
             return
         verdict = _decide(req.get("messages") or [])
+        stream = bool(req.get("stream"))
         if verdict[0] == "500":
             self._send(500, json.dumps({"error": {"message": "mock upstream failure"}}))
             return
         if verdict[0] == "empty":
-            self._send(200, _sse_text(""), "text/event-stream")
+            if stream:
+                self._send(200, _sse_text(""), "text/event-stream")
+            else:
+                self._send(200, _json_completion(""))
             return
         if verdict[0] == "tool":
-            self._send(200, _sse_tool(verdict[1], verdict[2]), "text/event-stream")
+            if stream:
+                self._send(200, _sse_tool(verdict[1], verdict[2]), "text/event-stream")
+            else:
+                self._send(200, _json_completion(None, tool=(verdict[1], verdict[2])))
             return
-        self._send(200, _sse_text(verdict[1]), "text/event-stream")
+        if stream:
+            self._send(200, _sse_text(verdict[1]), "text/event-stream")
+        else:
+            self._send(200, _json_completion(verdict[1]))
 
 
 def main():
