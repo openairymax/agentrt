@@ -232,7 +232,7 @@ typedef struct {
 } status_bin_t;
 
 /* 各二进制自身的构建版本：仅 CLI 在编译期可知；其余无法静态获知，
- * 返回 0，调用方改用统一的 release 字段，避免把发布版本伪装成各自版本。 */
+ * 返回 0，调用方显式标注 "-"（未知），不复用发布版本。 */
 static int bin_own_version(const char *name, char *out, size_t cap)
 {
     if (strcmp(name, "airy_cli") == 0) {
