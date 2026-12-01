@@ -120,8 +120,15 @@ jobs:
             tui_cross: ''
             script: |
               export DEBIAN_FRONTEND=noninteractive
-              apt-get update -qq
-              apt-get install -y -qq --no-install-recommends \
+              # archive.ubuntu.com / security.ubuntu.com 在 runner 容器内到 80
+              # 端口不可达（2026-12-01 连续两次 focal InRelease 全 IP 连接
+              # 超时 → 无包可装，rc=100）。GitHub 托管 runner 本身位于 Azure，
+              # 改用 azure.archive.ubuntu.com（同源全镜像，含 -updates/
+              # -security/-backports），并给 apt 有限重试；镜像只换主机名，
+              # 发行版与 pocket 口径不变。
+              sed -i 's|http://archive.ubuntu.com/ubuntu|http://azure.archive.ubuntu.com/ubuntu|g; s|http://security.ubuntu.com/ubuntu|http://azure.archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list
+              apt-get -o Acquire::Retries=3 update -qq
+              apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends \
                 build-essential make perl curl ca-certificates xz-utils file \
                 python3 python3-pip pkg-config git \
                 gcc-riscv64-linux-gnu g++-riscv64-linux-gnu qemu-user-static
