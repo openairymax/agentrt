@@ -45,6 +45,32 @@ def _ntools(messages):
     return sum(1 for m in messages if m.get("role") == "tool")
 
 
+def _review_kind(messages):
+    """think.review 的 t2 / t1-f 两路 system 提示词识别（r91）。
+
+    review_svc 走 llm complete 非流式路径并**严格**校验判决 schema
+    （review_schema.c：必须是含数值键 + 非空 reason 的 JSON 对象）。mock 若
+    沿用任务侧终答文本（"已完成"）应答，t2/t1-f 均解析失败 → verdict=-1 →
+    pipeline SKIP → agent_d O-10 降级为 UNVERIFIED(rc=8)，L-8 restart 的
+    "续跑后 completed" 断言必然红。故按角色回合规判决 JSON。
+    """
+    for m in messages:
+        if m.get("role") != "system":
+            continue
+        c = m.get("content") or ""
+        if "t2 语义审查器" in c:
+            return "t2"
+        if "t1-f 终裁者" in c:
+            return "t1f"
+    return ""
+
+
+_REVIEW_REPLY = {
+    "t2": json.dumps({"drift": 0, "reason": "产物满足节点目标"}, ensure_ascii=False),
+    "t1f": json.dumps({"accept": 1, "reason": "接受产物"}, ensure_ascii=False),
+}
+
+
 def _chunk(delta, finish=None):
     body = {"id": "chatcmpl-l8", "object": "chat.completion.chunk",
             "model": "mock-1", "choices": [{"index": 0, "delta": delta,
@@ -57,6 +83,9 @@ def _call(cmd, name="shell_run", args=None):
 
 
 def _decide(messages):
+    rv = _review_kind(messages)
+    if rv:
+        return ("text", _REVIEW_REPLY[rv])
     mode = _read("mode", "text")
     n = _ntools(messages)
     cmd = _read("command", "printf l8-tool")
