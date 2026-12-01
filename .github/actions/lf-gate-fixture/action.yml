@@ -240,7 +240,10 @@ inputs:
     # LocBudget/Gate42 按 84722 旧账对实测 84743 判红（r84 QG 实证）。
     # 584333ba：core 账 pin 76421 → 76419（commons 91cf1182 G26 消重
     # --converge 配减），与 8f6b197a 判据面单差基线注释与 core 一行。
-    default: '584333ba26bcff1b96e32a575999ebd667876ddb'
+    # 71849aa5：core 账 pin 76419 → 76406（commons 707a22bb B&T 首跑
+    # 三败收口删面：checkpoint state_to_string 死面 -13 有效行），
+    # 与 584333ba 判据面单差基线注释与 core 一行。
+    default: '71849aa591ef003b29b9d04ad5e9b343b0aa1fb1'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
@@ -361,7 +364,11 @@ inputs:
     # memset 改 __builtin_memset（r85 QG Compile 判红实证 gccp 两处；
     # canary 为静态扫描发现、同批收口防编译推进后再爆）。净 0 行，
     # 判据消费路径不触。
-    default: '7bd29dda8c3dee1ec11c43a17670c8e64bfe6bcb'
+    # ab78cfc：cognition grad 语义变体收敛进 impl 单一裁决点（r88 QG
+    # Gate32 Rank32 A1 判红实证消费点 3→1）；g36 判据只消费
+    # grad_run/test_grad_run/engine_process_grad，本件不在其内，判据
+    # 消费路径不触。
+    default: 'ab78cfc203a2bbf69aff99df6bc2cadf7660048b'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
