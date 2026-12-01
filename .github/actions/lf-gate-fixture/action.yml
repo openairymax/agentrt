@@ -130,7 +130,11 @@ inputs:
     # linux+macos 两腿已转绿）。scripts/airymaxrt 两 pin 逐字节一致，
     # AF1 双面判据不因本前推而变；不 bump 则装配快照仍钉在 CI 判红的
     # a1624d1 上。
-    default: '6ceb77614da7932445e5a4593b65f848663e43ea'
+    # 4290b3f：tui 0991d3a→32e3e11（O-90 删除零引用端点死件；ttywatch
+    # 用例改用自建管道判据，不再依赖被 CI 关闭的 fd 0）。此前 pin 6ceb776
+    # 之后的 SDK 版本收敛（94da969/6ee79c9/94dc200 等）一并随本次前推
+    # 进入装配快照；scripts/airymaxrt 两 pin 仍逐字节一致，AF1 不变。
+    default: '4290b3f1c45ff936c51de09b2ca857216e02a572'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -243,7 +247,12 @@ inputs:
     # 71849aa5：core 账 pin 76419 → 76406（commons 707a22bb B&T 首跑
     # 三败收口删面：checkpoint state_to_string 死面 -13 有效行），
     # 与 584333ba 判据面单差基线注释与 core 一行。
-    default: '71849aa591ef003b29b9d04ad5e9b343b0aa1fb1'
+    # c59fc6c1：core 76406 → 76513、facade 84743 → 84755、cupolas
+    # 18877 → 18968（r97 生产调用补齐批：Landlock UAPI 自备、审计
+    # fail-closed、monit 告警评估、gateway 健康降级提示、影子采样与
+    # UDS 收敛），消息行带 RATCHET-JUSTIFY。不 bump 则 Gate 41/42 按旧账
+    # 对实测判红。含 d7d54558/b60aef23 的 i386 seccomp 账面前推。
+    default: 'c59fc6c11a62970212519cf684f19f293160d33e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
@@ -368,7 +377,12 @@ inputs:
     # Gate32 Rank32 A1 判红实证消费点 3→1）；g36 判据只消费
     # grad_run/test_grad_run/engine_process_grad，本件不在其内，判据
     # 消费路径不触。
-    default: 'ab78cfc203a2bbf69aff99df6bc2cadf7660048b'
+    # 6491232：cognition O-99 语义复核真实注入（模型 B 二值裁决，轻载
+    # 档显式清空回调）与 O-82 无运行时拒绝假加载；同时前推 cupolas
+    # （O-100 影子采样接进 check_permission、O-105 UDS 收敛）与
+    # memoryrovol（O-79 巡检线程随句柄生命周期启停）。gateway_biz 与
+    # lang_gateway 指针不变，判据消费路径不触。
+    default: '64912324c7f9dd42cfa572c60c53f0b3a81ef661'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
