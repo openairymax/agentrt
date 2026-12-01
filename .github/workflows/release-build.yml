@@ -120,27 +120,12 @@ jobs:
             tui_cross: ''
             script: |
               export DEBIAN_FRONTEND=noninteractive
+              # focal 源镜像选择收敛到 apt-mirror-focal.sh：2026-12-01 实证
               # archive.ubuntu.com / security.ubuntu.com 在 runner 容器内到 80
-              # 端口不可达（2026-12-01 连续两次 Release 实证：focal InRelease
-              # 全 IP 连接超时 → 13 个包 Unable to locate，rc=100）。GitHub
-              # 托管 runner 位于 Azure，故优先 azure.archive.ubuntu.com（同源
-              # 全镜像，含 -updates/-security/-backports）；该主机若同样不可
-              # 达则回落官方 archive，两者皆不可达才判红。单点主机名替换会把
-              # 一次镜像侧故障直接变成构建腿硬失败，故留一条回落路径；镜像
-              # 只换主机名，发行版与 pocket 口径不变。
-              cp /etc/apt/sources.list /tmp/sources.list.orig
-              MIRROR_OK=0
-              for MIRROR in http://azure.archive.ubuntu.com/ubuntu http://archive.ubuntu.com/ubuntu; do
-                sed "s|http://archive.ubuntu.com/ubuntu|$MIRROR|g; s|http://security.ubuntu.com/ubuntu|$MIRROR|g" /tmp/sources.list.orig > /etc/apt/sources.list
-                if apt-get -o Acquire::Retries=2 update -qq; then
-                  echo "::notice::focal apt mirror in use: $MIRROR"
-                  MIRROR_OK=1
-                  break
-                fi
-                echo "::warning::apt update failed via $MIRROR, trying next mirror"
-              done
-              [ "$MIRROR_OK" = 1 ] || { echo "::error::no reachable focal apt mirror (azure + archive both failed)"; exit 1; }
-              apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends \
+              # 端口全 IP 连接超时（riscv64 与 x86-32 两腿各 rc=100）。脚本
+              # 按 azure（runner 所在云的全镜像）→ 官方 archive 顺序探活，
+              # 两者皆不可达才判红；镜像只换主机名，pocket 口径不变。
+              bash /src/.github/scripts/apt-mirror-focal.sh --install \
                 build-essential make perl curl ca-certificates xz-utils file \
                 python3 python3-pip pkg-config git \
                 gcc-riscv64-linux-gnu g++-riscv64-linux-gnu qemu-user-static
@@ -232,7 +217,7 @@ jobs:
             tui_platform: 'linux/amd64'
             tui_cross: |
               set -euo pipefail
-              apt-get update -qq && apt-get install -y -qq --no-install-recommends gcc-multilib
+              bash /src/.github/scripts/apt-mirror-focal.sh --install gcc-multilib
               curl --proto =https --tlsv1.2 -sSf --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal
               export PATH="$HOME/.cargo/bin:$PATH"
               rustup target add i686-unknown-linux-gnu
@@ -287,7 +272,7 @@ jobs:
               # /usr/arm-linux-gnueabihf/include）缺席时，gcc 的 stdint.h
               # fallback 宿主头会令含 C 代码的 crate（如 ring）编译 fatal，
               # arm-32 包 TUI 静默缺失。显式补 cross C 库头。
-              apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+              bash /src/.github/scripts/apt-mirror-focal.sh --install \
                 gcc-arm-linux-gnueabihf libc6-dev-armhf-cross
               curl --proto =https --tlsv1.2 -sSf --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal
               export PATH="$HOME/.cargo/bin:$PATH"
