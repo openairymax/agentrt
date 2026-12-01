@@ -79,7 +79,8 @@ except Exception:
 try:
     v = eval(sys.argv[2], {"d": d, "len": len, "str": str, "int": int, "bool": bool,
                            "sum": sum, "all": all, "any": any, "isinstance": isinstance,
-                           "json": json, "next": next, "sorted": sorted, "set": set})
+                           "json": json, "next": next, "sorted": sorted, "set": set,
+                           "min": min, "max": max})
 except Exception:
     v = default
 if isinstance(v, bool):
@@ -113,6 +114,33 @@ rpc() { # rpc <method> [params-json] [out-file]
     curl -sS -m "${AIRY_L8_RPC_TIMEOUT:-200}" -X POST -H 'Content-Type: application/json' \
         --data-binary "$body" "$GW" >"$out" 2>"$out.err" || true
     printf '%s' "$out"
+}
+
+jobs_query() { # jobs_query <out>：只读作业账本，非 JSON 结果重试（不改变被测行为）
+    # 一次瞬时传输失败会让「作业数」断言误判为 0（r92 CI 的 schema/tui 半即此
+    # 形态）。查询本身无副作用，失败重试不会掩盖产品缺陷，反而让断言只看账本。
+    local out="$1" i=0
+    while [ "$i" -lt 3 ]; do
+        rpc tool.jobs '{}' "$out" >/dev/null
+        [ "$(pyf "$out" 'int(isinstance(d.get("result"),dict))')" = "1" ] && return 0
+        sleep 0.2
+        i=$((i + 1))
+    done
+    return 1
+}
+
+jobs_floor() { # jobs_floor [out]：提交前账本水位（最大 created_ms + 1）
+    # 水位取账本自身时间戳而非本机墙钟：刚提交的作业 created_ms 与 date +%s%3N
+    # 同源却可能因进程调度/时钟粒度落在水位之前，导致新作业被整体过滤成 0。
+    # 账本为空时回落墙钟，保证「提交前已存在的作业」仍被排除。
+    local out="${1:-$EV/prejobs.json}" v=""
+    if jobs_query "$out"; then
+        v=$(pyf "$out" "max([j.get('created_ms',0) for j in d.get('result',{}).get('jobs',[])] or [0])" "")
+    fi
+    case "$v" in
+        '' | *[!0-9]*) date +%s%3N ;;
+        *) echo $((v + 1)) ;;
+    esac
 }
 
 wport() { # wport <port> [tries]
@@ -370,12 +398,31 @@ chk_case() { # <case> <resp> <want-status> <want-board> <verdict> <board-before>
         ck 0 "终态符合预期: want=$want got=${st:-<empty>}"
     fi
 
-    rpc tool.jobs '{}' "$EV/jobs-$name.json" >/dev/null
-    shell=$(pyf "$EV/jobs-$name.json" "sum(1 for j in d.get('result',{}).get('jobs',[]) if j.get('tool_id')=='shell_run' and j.get('created_ms',0)>=$t0)")
+    # 账本是只读面：任务已终态时新作业可能仍在落账，给一次性短暂静默窗口，
+    # 避免把「刚写完」误判成「没执行」。窗口内不会凭空产生作业，故不掩盖缺陷。
+    local jt=0
+    while :; do
+        jobs_query "$EV/jobs-$name.json" || true
+        shell=$(pyf "$EV/jobs-$name.json" "sum(1 for j in d.get('result',{}).get('jobs',[]) if j.get('tool_id')=='shell_run' and j.get('created_ms',0)>=$t0)")
+        [ "${shell:-0}" -ge 1 ] && break
+        jt=$((jt + 1))
+        [ "$jt" -ge 3 ] && break
+        sleep 0.5
+    done
     if [ "${shell:-0}" -ge 1 ]; then
         ck 1 "≥1 次真实工具调用（jobs shell_run=$shell）"
     else
         ck 0 "≥1 次真实工具调用（jobs shell_run=${shell:-0}）"
+        # 落盘诊断：账本规模、未过滤的 shell_run 数、created_ms 区间与水位，
+        # 使「0」在下一次复现时能直接区分「账本没记录」与「被水位过滤」。
+        printf '    diag jobs: count=%s shell_run=%s created_ms=%s..%s floor=%s size=%s err=%s\n' \
+            "$(pyf "$EV/jobs-$name.json" 'len(d.get("result",{}).get("jobs",[]) or [])' '?')" \
+            "$(pyf "$EV/jobs-$name.json" "sum(1 for j in d.get('result',{}).get('jobs',[]) if j.get('tool_id')=='shell_run')" '?')" \
+            "$(pyf "$EV/jobs-$name.json" "min([j.get('created_ms',0) for j in d.get('result',{}).get('jobs',[])] or [0])" '?')" \
+            "$(pyf "$EV/jobs-$name.json" "max([j.get('created_ms',0) for j in d.get('result',{}).get('jobs',[])] or [0])" '?')" \
+            "$t0" \
+            "$(wc -c <"$EV/jobs-$name.json" 2>/dev/null | tr -d ' ' || echo 0)" \
+            "$(head -c 160 "$EV/jobs-$name.json.err" 2>/dev/null | tr '\n' ' ')" | tee -a "$EV/checks.log"
     fi
     doneN=$(pyf "$EV/jobs-$name.json" "sum(1 for j in d.get('result',{}).get('jobs',[]) if j.get('state')=='done' and j.get('created_ms',0)>=$t0)")
     if [ "$want" = "completed" ]; then

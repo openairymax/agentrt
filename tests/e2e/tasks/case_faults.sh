@@ -31,14 +31,14 @@ msg() { pyf "$1" 'd.get("error",{}).get("message","")'; }
 fd() { pyf "$1" "d.get('error',{}).get('data',{}).get('$2','')"; }
 rcase() { # rcase 建初始快照并提交
     board "$EV/before-$1.json"
-    date +%s%3N
+    jobs_floor "$EV/prejobs-$1.json"
 }
 tui_same() { # tui_same <case> <cli-tid> <criteria> <goal> <want> <board-want> <verdict> <extra>
     # 双端同源：同一 submit 内容以 client=tui 再发一次，两端 task_id 各一，
     # 事件类别、终态与失败归因必须同构（client 标签不得改变裁决）。
     local c=$1 cli=$2 cj=$3 goal=$4 ws=$5 wb=$6 vd=$7 extra=$8 t0 tui a b
     board "$EV/before-$c-tui.json"
-    t0=$(date +%s%3N)
+    t0=$(jobs_floor "$EV/prejobs-$c-tui.json")
     submit "$EV/$c-tui.json" "$goal（tui 端）" "$cj" "$extra"
     chk_case "$c-tui" "$EV/$c-tui.json" "$ws" "$wb" "$vd" "$EV/before-$c-tui.json" "$t0"
     tui=$L8_LAST_TID
