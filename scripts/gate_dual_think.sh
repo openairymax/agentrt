@@ -96,6 +96,9 @@ fi
 echo "SUMMARY dual-think: pass=$PASS fail=$FAIL skip=$SKIP"
 if [ "$FAIL" -gt 0 ]; then
     exit 1
+elif [ "$SKIP" -gt 0 ]; then
+    echo "ERROR dual-think: $SKIP 项 SKIP，门禁不以跳过放行" >&2
+    exit 2
 elif [ "$PASS" -gt 0 ]; then
     exit 0
 fi
