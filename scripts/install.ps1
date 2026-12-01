@@ -407,6 +407,7 @@ function Stage-PyRt {
     foreach ($p in @("ecosystem\agents\airymax_agents",
                      "ecosystem\agents\airymax_agents_rs",
                      "ecosystem\agents\orchestration",
+                     "ecosystem\skills",
                      "sdk\sdk-python\agentrt")) {
         $src = Join-Path $srcApp $p
         if (Test-Path $src) {
@@ -414,6 +415,12 @@ function Stage-PyRt {
         } else {
             Write-Warn "跳过源码 python 运行时（缺失）: $p"
         }
+    }
+    $skillsDefs = Join-Path $libDir "skills\definitions"
+    if (Test-Path $skillsDefs) {
+        $skillCount = @(Get-ChildItem -Path $skillsDefs -Filter *.md |
+            Where-Object { $_.Name -ne "README.md" }).Count
+        Write-OK "已安装 $skillCount 个官方 skills 到 $libDir\skills"
     }
 }
 

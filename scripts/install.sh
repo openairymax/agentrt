@@ -1101,11 +1101,26 @@ install_python_deps() {
             "${AIRY_SRC_APP}/sdk/sdk-python/agentrt" "${AIRY_HOME}/lib/" 2>/dev/null \
             || cp -r "${AIRY_SRC_APP}/sdk/sdk-python/agentrt" "${AIRY_HOME}/lib/"
     fi
+    if [ -d "${AIRY_SRC_APP}/ecosystem/skills" ]; then
+        rsync -a --exclude tests --exclude __pycache__ --exclude .git --exclude contrib \
+            "${AIRY_SRC_APP}/ecosystem/skills" "${AIRY_HOME}/lib/" 2>/dev/null \
+            || cp -r "${AIRY_SRC_APP}/ecosystem/skills" "${AIRY_HOME}/lib/"
+        local skill_count=0
+        if [ -d "${AIRY_HOME}/lib/skills/definitions" ]; then
+            skill_count=$(find "${AIRY_HOME}/lib/skills/definitions" -maxdepth 1 \
+                -name '*.md' ! -name 'README.md' | wc -l)
+        fi
+        log_ok "已安装 ${skill_count} 个官方 skills 到 ${AIRY_HOME}/lib/skills"
+    else
+        log_warn "跳过: ecosystem/skills"
+    fi
     if command -v python3 >/dev/null 2>&1; then
-        if PYTHONPATH="${AIRY_HOME}/lib" python3 -c "import agentrt, airymax_agents, airymax_agents.runner, orchestration" 2>/dev/null; then
-            log_ok "Python 依赖可导入 (agentrt/airymax_agents/orchestration)"
+        local py_imports="agentrt, airymax_agents, airymax_agents.runner, orchestration, skills"
+        if PYTHONPATH="${AIRY_HOME}/lib" python3 -c "import ${py_imports}" 2>/dev/null; then
+            log_ok "Python 依赖可导入 (agentrt/airymax_agents/orchestration/skills)"
         else
-            log_err "Python SDK 导入校验失败：${AIRY_HOME}/lib 下 agentrt/airymax_agents/orchestration 不可导入"
+            log_err "Python SDK 导入校验失败：${AIRY_HOME}/lib 下下列模块不可导入"
+            log_err "  agentrt/airymax_agents/orchestration/skills"
             log_err "agent.spawn 将以 ERR_SVC_NOT_READY 失败。请检查发行包 lib/ 完整性，并用以下命令复现："
             log_err "  PYTHONPATH=${AIRY_HOME}/lib python3 -c 'import airymax_agents.runner'"
             exit 1
