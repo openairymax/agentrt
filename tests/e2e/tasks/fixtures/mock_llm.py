@@ -71,6 +71,52 @@ _REVIEW_REPLY = {
 }
 
 
+def _last_user(messages):
+    for m in reversed(messages):
+        if m.get("role") == "user":
+            return (m.get("content") or "").strip()
+    return ""
+
+
+def _stage_reply(messages):
+    """Phase0 分解 / GCCP probe / GCCP confirm 的合规 JSON 应答（r92）。
+
+    L-8 restart 在 hang 模式下首轮即注入工具调用；若 mock 不区分调用方，
+    Phase0 指令分解拿到的就是 tool_calls（content 为空）→ 分解失败 →
+    GCCP probe 同样失败 → 启发式 5 问 → 两段式交互挂起（返回
+    AIRY_ERR_GCCP_INTERACTION），agent_d 以 UNVERIFIED(rc=8) 收敛，续跑
+    永远到不了 completed。故按 system 提示词识别三段契约并回 JSON：
+      * 分解器要求 {"subtasks":[{id,goal,type}]}；
+      * probe 要求 {"need_interaction","confidence","prefill","questions"}，
+        need_interaction=0 时不触发交互，直接进入 confirm；
+      * confirm 要求 endpoint/start/bottleneck/audience/verify/confidence。
+    任务侧 mode（text/tool/deny/…）只约束主对话，不作用于这三段。
+    """
+    goal = _last_user(messages)[:200] or "执行用户任务"
+    for m in messages:
+        if m.get("role") != "system":
+            continue
+        c = m.get("content") or ""
+        if "instruction decomposition assistant" in c:
+            return json.dumps(
+                {"subtasks": [{"id": 1, "goal": goal, "type": "execution"}]},
+                ensure_ascii=False)
+        if "goal elicitation assistant" in c:
+            return json.dumps(
+                {"need_interaction": 0, "confidence": 0.95,
+                 "prefill": {"endpoint": goal, "start": "当前环境",
+                             "bottleneck": "无", "audience": "用户",
+                             "verify": goal},
+                 "questions": []},
+                ensure_ascii=False)
+        if "goal completion assistant" in c:
+            return json.dumps(
+                {"endpoint": goal, "start": "当前环境", "bottleneck": "无",
+                 "audience": "用户", "verify": goal, "confidence": 0.95},
+                ensure_ascii=False)
+    return ""
+
+
 def _chunk(delta, finish=None):
     body = {"id": "chatcmpl-l8", "object": "chat.completion.chunk",
             "model": "mock-1", "choices": [{"index": 0, "delta": delta,
@@ -83,6 +129,9 @@ def _call(cmd, name="shell_run", args=None):
 
 
 def _decide(messages):
+    st = _stage_reply(messages)
+    if st:
+        return ("text", st)
     rv = _review_kind(messages)
     if rv:
         return ("text", _REVIEW_REPLY[rv])
