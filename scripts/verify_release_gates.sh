@@ -2365,7 +2365,7 @@ section "N8" "N-8 Subagent 接入运行链（工具注册 / 分派 / 深度并�
 _pol="$ROOT/daemons/agent_d/src/run/agent_sub_policy.h"
 # 工具名既要收口为常量，又必须符合 Provider function.name 正则
 # ^[a-zA-Z0-9_-]+$：越界字符（如点号）会让整套 tools 被 400 拒收，
-# agent.run 直接失败（285H 实机复现）。
+# agent.run 直接失败（实机复现）。
 if grep -qE '#define AGENT_SUB_TOOL "[A-Za-z0-9_-]+"' "$_pol" 2>/dev/null; then
     ok "N8-1 委派工具名收口 subagent_spawn，且符合 Provider function.name 正则"
 else
