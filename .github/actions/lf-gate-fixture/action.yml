@@ -109,7 +109,7 @@ inputs:
     # 启动器 scripts/airymaxrt 两 pin 零差异，AF1 双面判据不因本前推而变。
     # 501bd13：tui gitlink 前推至 6c4146f（status/启动面采纳 run/gateway.port
     # 真实端口）。旧 pin 53e9f19 的 scripts/airymaxrt 仍按缺省 8080 探测，
-    # 285H 实机（真实端口 2027）恒报「gateway: 离线」；且旧采纳逻辑用
+    # 实机非缺省端口下恒报「gateway: 离线」；且旧采纳逻辑用
     # sed -n '1s/[^0-9]//gp'，全数字内容不触发替换 → 取空串，采纳形同虚设。
     # latest 发布面已同步（逐字节一致），pin 不随之前推即报 AF1 分叉，
     # 发行包 bin/airymaxrt-full 也会继续带该缺陷。
