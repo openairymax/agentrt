@@ -357,7 +357,11 @@ inputs:
     # 三处 banned memcpy poison（QG Compile 判红）。canary 五态门禁与
     # cognition grad/verifier/parser 增量随 pin 首次进 CI 编译。gateway_biz
     # 与 lang_gateway 指针在 eaf0e09..5b4e2f8 零差异，判据消费路径不触。
-    default: '5b4e2f83869c214fca1f569c21fb97f75ecd2dbc'
+    # 7bd29dd：cognition gccp_ocp.c 两处与 canary canary_core.c 一处裸
+    # memset 改 __builtin_memset（r85 QG Compile 判红实证 gccp 两处；
+    # canary 为静态扫描发现、同批收口防编译推进后再爆）。净 0 行，
+    # 判据消费路径不触。
+    default: '7bd29dda8c3dee1ec11c43a17670c8e64bfe6bcb'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
