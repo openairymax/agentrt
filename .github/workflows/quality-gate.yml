@@ -166,6 +166,13 @@ jobs:
           git -C "$UMB/docs" submodule update --init --depth 1 -- docs-linux \
             || echo "::warning::docs docs-linux submodule unavailable, Gate 7 will fail"
           ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
+          # 本腿对 products 取 github main HEAD（非 pin）。推送时序纪律：
+          # agentrt push 即触发本 workflow，若伞仓链（products/aw/ah/伞仓）
+          # 尚未推完，此处 clone 到的就是旧树——run 46619412846 实证：
+          # products 修复 7bd29dda 在本腿启动后才推上 github，Compile 仍按
+          # 旧树判 poison。纪律 = 先推完伞仓链与台账四级，agentrt 一律
+          # 最后推（B&T 腿的 lf-gate-fixture fetch 同受此约束，同 run
+          # "not our ref 7bd29dda" 三连重试失败实证）。
           for r in ecosystem sdk products; do
             git clone -q --depth 1 "https://github.com/openairymax/$r.git" \
               "$UMB/agent-workload/$r" \
