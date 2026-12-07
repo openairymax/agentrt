@@ -137,6 +137,21 @@ mcp_tool() {
     fi
 }
 
+# mcp_deny <tool_name> <arguments_json> [desc] —— 断言 tools/call 被拒绝
+# （result.isError=true）。用于验证外部身份在 ACL 处即被拦下，未进入 tool_d。
+mcp_deny() {
+    local name="$1" args="$2" desc="${3:-mcp.$1.deny}"
+    local resp
+    resp=$(curl -fsS -m 20 -X POST -H 'Content-Type: application/json' \
+        -d "{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"$name\",\"arguments\":$args},\"id\":1}" \
+        "$GW/mcp" 2>/dev/null)
+    if echo "$resp" | grep -qE '"isError"[[:space:]]*:[[:space:]]*true'; then
+        ok "$desc"
+    else
+        fail "$desc => $(echo "$resp" | head -c 200)"
+    fi
+}
+
 log "=== agentrt E2E 回归开始（gateway: ${GW}, 时间戳: ${TS}）==="
 
 # ── gateway ────────────────────────────────────────────────────────────────
@@ -418,6 +433,19 @@ rpc_match notify.unsubscribe "{\"topic\":\"$NT2\",\"client_id\":\"long_${TS}\"}"
 BIGMCP="${WSD}/mcp_big_${TS}.txt"
 { printf 'MCP_BEGIN\n'; head -c 6000 /dev/zero | tr '\0' 'm'; printf '\nMCP_END_%s\n' "$TS"; } > "$BIGMCP"
 mcp_tool fs_read "{\"path\":\"$BIGMCP\"}" "MCP_END_${TS}" "mcp.tools/call(fs_read, >4KB 完整回传)"
+
+# ③ 外部身份写路径默认拒绝：参数合法且目标存在，仍须在 ACL 处拒绝，
+# 且文件内容保持不变（证明未进入 tool_d 执行）。
+DENYF="${WSD}/mcp_deny_${TS}.txt"
+printf 'e\n' > "$DENYF"
+mcp_deny fs_edit "{\"path\":\"$DENYF\",\"old\":\"e\",\"new\":\"f\"}" \
+    "mcp.tools/call(fs_edit 外部身份默认拒绝)"
+if grep -qx 'e' "$DENYF"; then
+    ok "mcp.tools/call(fs_edit 被拒后文件未变)"
+else
+    fail "mcp.tools/call(fs_edit 被拒后文件被改写)"
+fi
+rm -f "$DENYF"
 rm -f "$BIGMCP"
 
 # ③ fs_edit 默认拒绝 >1MB 文件：业务失败 -36，不得截断读入后回写。
