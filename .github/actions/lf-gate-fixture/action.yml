@@ -398,7 +398,10 @@ inputs:
     # 4b5a7b5：gateway_biz 的 MCP 工具目录在 tool_d 晚于 gateway_d 就绪时
     # 重试拉取（16 次 / 250ms）。旧 pin 下干净安装的首次 tools/call 恒
     # -6 not-found；本批实机复验依赖该重试，不 bump 则 CI 仍取无重试源。
-    default: '4b5a7b50fb0b2eaae79519fbd6cc6ee9f5870453'
+    # 0df384f：cupolas 显式 policy.activate 先收束在航灰度会话（影子态
+    # 指标不可判定长期驻留，旧 pin 下 30s 后激活恒判忙）。判据消费面无
+    # 漂移：仅 daemon 侧 svc_canary.c / cupolas_rpc_policy.c 与内部头。
+    default: '0df384f43199be25c8cd9eee36745a41a3ecb869'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
