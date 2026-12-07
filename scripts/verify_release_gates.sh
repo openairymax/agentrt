@@ -747,14 +747,30 @@ else
             $1 == "-" && $2 == "agent:" { a = $3; gsub(/"/, "", a); next }
             $1 == "tool:" { t = $2; gsub(/"/, "", t); if (a == "external") print t }
         ' "$PERM_TMPL" > "$_ext_tools"
+        # v1.5.2 / P0-6：external 只放行只读与纯计算工具；写盘/执行类必须
+        # 默认拒绝。旧判据「external 授权集 ⊇ 暴露集」会把显式 allow 写/执行
+        # 当作合规（正是 fs_edit 旁路 gw_acl 默认 deny 的成因），故拆分：
+        # 只读工具缺授权判红，写/执行工具出现授权也判红。
+        _deny_tools="fs_write fs_edit fs_delete shell_run git_exec git_apply tool_create priv_exec"
         _miss=0
+        _leak=0
         while IFS= read -r _t; do
             [ -n "$_t" ] || continue
-            grep -qxF "$_t" "$_ext_tools" \
-                || { bad "M3 external 缺工具授权: ${_t}（/mcp tools/call 将 -32603）"; _miss=1; }
+            case " ${_deny_tools} " in
+                *" ${_t} "*)
+                    if grep -qxF "$_t" "$_ext_tools"; then
+                        bad "M3 external 越权授予写/执行工具: ${_t}（P0-6 要求默认拒绝）"
+                        _leak=1
+                    fi
+                    ;;
+                *)
+                    grep -qxF "$_t" "$_ext_tools" \
+                        || { bad "M3 external 缺只读工具授权: ${_t}"; _miss=1; }
+                    ;;
+            esac
         done < "$_mcp_tools"
-        if [ "$_miss" -eq 0 ]; then
-            ok "M3 external 授权集 ⊇ /mcp tools/list 暴露集（$_mcp_n 个工具全覆盖）"
+        if [ "$_miss" -eq 0 ] && [ "$_leak" -eq 0 ]; then
+            ok "M3 external 授权集 = 只读子集（$_mcp_n 个工具：${_deny_tools} 八类写/执行默认拒绝）"
         fi
 
         _capmiss=0
