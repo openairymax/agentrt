@@ -326,7 +326,9 @@ rpc_match cupolas.net_add_rule "{\"rule_id\":\"$NETRULE\",\"dst_ip\":\"10.99.0.0
 rpc_match cupolas.net_check_access '{"host":"10.99.1.1","port":8443,"protocol":1,"direction":"outbound"}' '"allowed"' "cupolas.net_check_access(命中规则)"
 rpc cupolas.net_get_stats '{}' "cupolas.net_get_stats"
 # entitlements 测试夹具：运行时生成（不依赖安装器预置），验证 load + 裁决链路。
-# check_syscall 走 allowed_syscalls 白名单，不要求签名校验；read 允许、fork 拒绝。
+# P1-20：授权书须带外签名并经信任锚校验；未签名 YAML 可装载但 is_verified=0，
+# 裁决侧 fail-closed 拒绝全部条目（含白名单内的 read）。签名放行路径由
+# products/cupolas 的 test_cupolas_service（RSA 签名/篡改）覆盖。
 ENT_YAML="$AIRY_HOME/config/security/test_entitlements.yaml"
 mkdir -p "$(dirname "$ENT_YAML")"
 cat > "$ENT_YAML" <<'YAML_EOF'
@@ -334,8 +336,8 @@ agent_id: e2e-test-agent
 version: "1.0.0"
 allowed_syscalls: [read, write, open, close, mmap, munmap, brk, fstat]
 YAML_EOF
-rpc_match cupolas.entitlements_load '{"yaml_path":"'"$ENT_YAML"'"}' '"loaded"' "cupolas.entitlements_load"
-rpc_match cupolas.entitlements_check '{"kind":"syscall","param1":"read"}' '"allowed":true' "cupolas.entitlements_check(syscall read 允许)"
+rpc_match cupolas.entitlements_load '{"yaml_path":"'"$ENT_YAML"'"}' '"loaded"' "cupolas.entitlements_load(未签名仅装载)"
+rpc_match cupolas.entitlements_check '{"kind":"syscall","param1":"read"}' '"allowed":false' "cupolas.entitlements_check(未签名 → read 也拒绝)"
 rpc_match cupolas.entitlements_check '{"kind":"syscall","param1":"fork"}' '"allowed":false' "cupolas.entitlements_check(syscall fork 拒绝)"
 
 # ── mem_d ──────────────────────────────────────────────────────────────────
