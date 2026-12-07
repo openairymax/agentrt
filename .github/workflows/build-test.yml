@@ -49,7 +49,8 @@ jobs:
         uses: actions/checkout@v5
         with:
           submodules: false
-          fetch-depth: 1
+          # 取两个提交：覆盖率报告需要 HEAD~1 才能列出本 push 改动文件。
+          fetch-depth: 2
       - name: Init submodules (targeted)
         uses: ./.github/actions/lf-init-deps
         with:
@@ -73,18 +74,62 @@ jobs:
             libmicrohttpd-dev libwebsockets-dev libevent-dev \
             python3 python3-pip python3-yaml
 
+      # 配置与构建日志落盘：与 macOS/Windows/canary-off 腿同口径。此前 Linux
+      # 腿只依赖 step 原始输出，失败后既无 artifact 也无 ci-debug issue 承载
+      # 完整日志，annotation 的 tail 窗口之外的真实报错无从取证。
       - name: Configure (ENABLE_COVERAGE=ON, BUILD_TESTS=ON)
         run: |
+          set +e
           cmake -S . -B ${{ env.BUILD_DIR }} \
             -DCMAKE_BUILD_TYPE=Debug \
             -DBUILD_TESTS=ON \
             -DENABLE_COVERAGE=ON \
             -DAIRY_BUILD_ALL=ON \
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /tmp/linux-configure.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "::error::Linux Configure FAILED rc=$rc"
+            grep -nE 'CMake Error|error:|fatal error' /tmp/linux-configure.log | tail -40 | sed 's/^/::error::  /'
+            tail -n 40 /tmp/linux-configure.log | sed 's/^/::error::  /'
+            exit $rc
+          fi
+          tail -n 5 /tmp/linux-configure.log
 
       - name: Build
         run: |
-          cmake --build ${{ env.BUILD_DIR }} --parallel "$(nproc)"
+          set +e
+          cmake --build ${{ env.BUILD_DIR }} --parallel "$(nproc)" > /tmp/linux-build.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "::error::Linux Build FAILED rc=$rc"
+            grep -E ': error:|fatal error:|undefined reference|Error [0-9]' \
+              /tmp/linux-build.log | sort -u | head -40 | sed 's/^/::error::  /'
+            tail -n 40 /tmp/linux-build.log | sed 's/^/::error::  /'
+            exit $rc
+          fi
+          tail -n 5 /tmp/linux-build.log
+
+      # 构建失败即把完整日志落 ci-debug issue 并随 artifact 归档（与 macOS
+      # 腿同口径；artifact 免凭据，issue 供公共排障）。
+      - name: Dump build logs to ci-debug issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          [ -f /tmp/linux-configure.log ] && bash .github/scripts/ci-debug-dump.sh "linux configure" "/tmp/linux-configure.log" || true
+          [ -f /tmp/linux-build.log ] && bash .github/scripts/ci-debug-dump.sh "linux build" "/tmp/linux-build.log" || true
+
+      - name: Upload build logs artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-build-logs
+          path: |
+            /tmp/linux-configure.log
+            /tmp/linux-build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
 
       # A-4 隔离门禁（§17.1 A-4）：只跑通不算过，测试不得写真实 $HOME。
       # 反例注入先行：探针故意写真实 $HOME，gate 必须判红；探针未被拦下
@@ -297,6 +342,36 @@ jobs:
             echo "[FAIL] Coverage below threshold"
             exit 1
           fi
+
+      # 覆盖率证据归档：门禁通过与否都上传，供版本回执与逐文件复核
+      # （此前 coverage.xml 随 runner 销毁，回执只能引用日志里的总数）。
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-coverage
+          path: ${{ env.BUILD_DIR }}/coverage.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # 改动文件行覆盖报告（G-T5 取证）：从 Cobertura XML 提取本 push 改动
+      # 源文件的行覆盖逐文件打印；不足 100% 发 warning annotation（存量文件
+      # 历史覆盖不均，硬门禁会误伤非本轮改动），实测值随日志与 artifact 留档。
+      - name: Report changed-file coverage
+        env:
+          XML: ${{ env.BUILD_DIR }}/coverage.xml
+        run: |
+          set +e
+          if ! git rev-parse --verify -q HEAD~1 >/dev/null; then
+            echo "::notice::single-commit checkout; changed-file coverage report skipped"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only HEAD~1 HEAD -- '*.c' | grep -vE '(^|/)(tests|third_party)/' || true)
+          if [ -z "$CHANGED" ]; then
+            echo "no changed C sources"
+            exit 0
+          fi
+          echo "$CHANGED" | xargs python3 .github/scripts/changed-file-coverage.py "$XML" || true
 
   # ============ canary 可拔插反向构建（V7 双向矩阵） ============
   # 判据（0.1.20 §V7，r23）：「关掉就编不过的件不是件，是耦合」。上面的
