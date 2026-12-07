@@ -252,7 +252,14 @@ inputs:
     # fail-closed、monit 告警评估、gateway 健康降级提示、影子采样与
     # UDS 收敛），消息行带 RATCHET-JUSTIFY。不 bump 则 Gate 41/42 按旧账
     # 对实测判红。含 d7d54558/b60aef23 的 i386 seccomp 账面前推。
-    default: 'c59fc6c11a62970212519cf684f19f293160d33e'
+    # ccf87b56：0.1.21 缺陷收口批。判据面三件：r109 账本登记（facade
+    # 85673 / cupolas 19287 / tool_d 上限 18996，IPv6 前缀定尺、vault
+    # 主密钥验签、entitlement 信任锚认证）、permission_rules 的 external
+    # 之外补 (system, command_execution, workbench) 授权（cupolas 受控
+    # 执行面 fail-closed 的前置）、bootstrap 健康检查按部署归属判活
+    # （防外部实例占端口时误报 ONLINE）。不 bump 则 release-gates 的 M3
+    # 取旧模板：缺该授权即判 external 缺工具授权，整组红。
+    default: 'ccf87b56fcfd7ca8bfd8685b9553d1c690bc2165'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
