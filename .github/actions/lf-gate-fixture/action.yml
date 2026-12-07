@@ -259,7 +259,13 @@ inputs:
     # 执行面 fail-closed 的前置）、bootstrap 健康检查按部署归属判活
     # （防外部实例占端口时误报 ONLINE）。不 bump 则 release-gates 的 M3
     # 取旧模板：缺该授权即判 external 缺工具授权，整组红。
-    default: 'ccf87b56fcfd7ca8bfd8685b9553d1c690bc2165'
+    # b41aca7c：0.1.21 实机缺陷批。52fd5133 健康检查按部署归属判活（外部
+    # 实例占端口时不再误报 ONLINE）；be12d5c5 external 段默认拒绝写/执行
+    # （原随包策略经 PDP 旁路 gw_acl 默认 deny，fs_edit 实测未被拒）；
+    # 4f1ef104 工具沙箱根缺省钳到 $HOME（构建目录启动时 workspace 根错位）；
+    # 本提交同批把 facade 账收敛到实测 85672。不 bump 则 e2e-clean-room 仍
+    # 跑旧 bootstrap 与放行写/执行的旧模板，两处缺陷都不会被门禁截住。
+    default: 'b41aca7c734fe786abb55753fbb921932d5ff09f'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
@@ -389,7 +395,10 @@ inputs:
     # （O-100 影子采样接进 check_permission、O-105 UDS 收敛）与
     # memoryrovol（O-79 巡检线程随句柄生命周期启停）。gateway_biz 与
     # lang_gateway 指针不变，判据消费路径不触。
-    default: '64912324c7f9dd42cfa572c60c53f0b3a81ef661'
+    # 4b5a7b5：gateway_biz 的 MCP 工具目录在 tool_d 晚于 gateway_d 就绪时
+    # 重试拉取（16 次 / 250ms）。旧 pin 下干净安装的首次 tools/call 恒
+    # -6 not-found；本批实机复验依赖该重试，不 bump 则 CI 仍取无重试源。
+    default: '4b5a7b50fb0b2eaae79519fbd6cc6ee9f5870453'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
