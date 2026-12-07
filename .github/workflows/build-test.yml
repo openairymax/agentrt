@@ -323,11 +323,14 @@ jobs:
             exit $rc
           fi
           tail -n 8 /tmp/gcovr.log
-          echo "gcovr summary: $(grep -oE 'lines-(valid|covered)="[0-9]+"' ${{ env.BUILD_DIR }}/coverage.xml | tr '\n' ' ')"
+          # 构建目录在源码树外（../build），而 upload-artifact 拒绝含 ".." 的
+          # 相对路径。落到工作区内的稳定副本，供归档与逐文件报告共用。
+          cp ${{ env.BUILD_DIR }}/coverage.xml "${{ github.workspace }}/coverage.xml"
+          echo "gcovr summary: $(grep -oE 'lines-(valid|covered)="[0-9]+"' coverage.xml | tr '\n' ' ')"
 
       - name: Enforce coverage threshold
         env:
-          XML: ${{ env.BUILD_DIR }}/coverage.xml
+          XML: coverage.xml
           THR: ${{ env.COVERAGE_THRESHOLD }}
         run: |
           VALID=$(grep -oE 'lines-valid="[0-9]+"' "$XML" | grep -oE '[0-9]+')
@@ -350,7 +353,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: linux-coverage
-          path: ${{ env.BUILD_DIR }}/coverage.xml
+          path: coverage.xml
           if-no-files-found: ignore
           retention-days: 14
 
@@ -358,8 +361,9 @@ jobs:
       # 源文件的行覆盖逐文件打印；不足 100% 发 warning annotation（存量文件
       # 历史覆盖不均，硬门禁会误伤非本轮改动），实测值随日志与 artifact 留档。
       - name: Report changed-file coverage
+        if: always()
         env:
-          XML: ${{ env.BUILD_DIR }}/coverage.xml
+          XML: coverage.xml
         run: |
           set +e
           if ! git rev-parse --verify -q HEAD~1 >/dev/null; then
