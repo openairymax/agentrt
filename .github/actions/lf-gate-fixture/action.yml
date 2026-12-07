@@ -407,7 +407,12 @@ inputs:
     # 0df384f：cupolas 显式 policy.activate 先收束在航灰度会话（影子态
     # 指标不可判定长期驻留，旧 pin 下 30s 后激活恒判忙）。判据消费面无
     # 漂移：仅 daemon 侧 svc_canary.c / cupolas_rpc_policy.c 与内部头。
-    default: '0df384f43199be25c8cd9eee36745a41a3ecb869'
+    # 65c5c91：cupolas 8b31774 让 vault 导出用例在 main() 自建 AIRY_TMP_DIR
+    # （并行 ctest 下目录缺失时 "Export should succeed" 偶发红）；c7bb5c5
+    # 让两个完整性回调各带独立计数器，避免 MSVC /GL 的 /OPT:ICF 把它们
+    # 折叠到同一地址、使 integ_set_cb_register_failed 仅在 Windows 腿红。
+    # 判据消费面不触，仅测试文件；不 bump 则两处红仍在门禁树中。
+    default: '65c5c91df2f517d68e6be9af451a3937ee226772'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
