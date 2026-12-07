@@ -60,6 +60,13 @@ jobs:
         with:
           submodules: false
 
+      # tag↔VERSION 身份 SSoT：env.VERSION 按 tag 求值，包内 VERSION 按文件
+      # 落地；二者不绑定则「打的 tag」与「制品自述版本」分叉。判定单点复用
+      # check-version-drift.sh（第二参数即 release-tag），与安装器兜底校验同源。
+      - name: Assert tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: bash .github/scripts/check-version-drift.sh . "${VERSION}"
+
       - name: Assert release notes contract
         run: bash .github/scripts/check-release-notes.sh "RELEASE_NOTES.d/${VERSION}.md"
 

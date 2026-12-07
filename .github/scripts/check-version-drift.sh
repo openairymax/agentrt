@@ -10,7 +10,10 @@
 # 版——不报错、不留痕，只在用户侧表现为「装完还是上一版」。判据前移
 # 到合并前：两处兜底字面量必须与 VERSION 逐字相等，否则 fail-closed。
 #
-# 用法: check-version-drift.sh [repo-root]
+# 用法: check-version-drift.sh [repo-root] [release-tag]
+#   提供 release-tag 时额外断言 tag 与 VERSION 逐字相等（tag↔VERSION 是
+#   发行身份 SSoT：env.VERSION 按 tag 求值，包内 VERSION 按文件落地，二者
+#   不绑定则制品身份分叉）。
 # 退出: 0 一致 / 1 漂移或字面量缺失 / 2 用法或环境错误
 set -uo pipefail
 
@@ -33,10 +36,12 @@ version=$(tr -d '[:space:]' < "$VER_FILE")
 want="v$version"
 
 # install.sh 兜底: AIRY_VERSION="${AIRY_VERSION:-vX.Y.Z}"
-sh_fallback=$(sed -n 's/.*AIRY_VERSION="\${AIRY_VERSION:-\(v[0-9][0-9.]*\)}".*/\1/p' \
+# 版本串允许预发布后缀（-rcN/-alpha/-beta 等），故字符集含 [A-Za-z0-9.+-]；
+# 旧式 v[0-9][0-9.]* 会在 '-' 处截断，使 v0.1.21-rc1 被误判为 v0.1.21。
+sh_fallback=$(sed -n 's/.*AIRY_VERSION="\${AIRY_VERSION:-\(v[0-9][0-9.]*[0-9A-Za-z.+-]*\)}".*/\1/p' \
     "$SH_INSTALLER" | head -n 1)
 # install.ps1 兜底: else { "vX.Y.Z" }
-ps_fallback=$(sed -n 's/.*else { "\(v[0-9][0-9.]*\)" }.*/\1/p' \
+ps_fallback=$(sed -n 's/.*else { "\(v[0-9][0-9.]*[0-9A-Za-z.+-]*\)" }.*/\1/p' \
     "$PS_INSTALLER" | head -n 1)
 
 rc=0
@@ -56,4 +61,16 @@ check() {
 
 check "scripts/install.sh" "$sh_fallback"
 check "scripts/install.ps1" "$ps_fallback"
+
+# 发行 tag 与 VERSION 绑定（仅当显式传入 tag 时校验）。
+tag="${2:-}"
+if [ -n "$tag" ]; then
+    if [ "$tag" != "$want" ]; then
+        echo "::error::发行 tag ${tag} 与 VERSION ${want} 不一致（tag↔VERSION SSoT 断裂）" >&2
+        rc=1
+    else
+        echo "ok: 发行 tag ${tag} 与 VERSION ${want} 一致"
+    fi
+fi
+
 exit $rc
