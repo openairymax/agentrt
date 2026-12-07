@@ -64,6 +64,12 @@ static void gpu_join_devs(const airy_gpu_cap_t *gpu, char *out, size_t osz)
             w = snprintf(out + n, osz - n, "%s,", d->driver);
         if (w < 0)
             break;
+        /* snprintf 截断返回"应有长度"；若直接累加 n 会越过 osz，随后
+         * out[n-1] 越界访问。 */
+        if ((size_t)w >= osz - n) {
+            n = osz - 1;
+            break;
+        }
         n += (size_t)w;
     }
     if (n > 0 && out[n - 1] == ',')

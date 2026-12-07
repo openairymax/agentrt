@@ -540,6 +540,13 @@ if(NOT libmicrohttpd_FOUND AND NOT MICROHTTPD_FOUND)
         set(MICROHTTPD_FOUND TRUE)
     endif()
 endif()
+# pkg-config 的 MICROHTTPD_LIBRARIES 只有库名（-lmicrohttpd），不含 -L；
+# 非系统前缀（如 /usr/local）时链接器默认不搜索该目录，gateway_d 最终链接
+# 会报 undefined reference MHD_*。改用绝对路径的 LINK_LIBRARIES 下发，
+# 各子目录沿用同一变量即可，无需逐处补 -L。
+if(MICROHTTPD_FOUND AND MICROHTTPD_LINK_LIBRARIES)
+    set(MICROHTTPD_LIBRARIES ${MICROHTTPD_LINK_LIBRARIES})
+endif()
 if(libmicrohttpd_FOUND OR MICROHTTPD_FOUND)
     set(AIRY_HAS_MICROHTTPD TRUE CACHE BOOL "libmicrohttpd available")
     airy_print_ok("libmicrohttpd found")
