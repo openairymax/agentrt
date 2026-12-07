@@ -103,6 +103,40 @@ rpc_biz() {
     fi
 }
 
+# rpc_biz_code <ns.method> <params_json> <业务错误码> [desc] —— 断言 result 信封内
+# 的指定业务错误码（如 fs_edit 超限拒绝返回 err_code=-36）。
+rpc_biz_code() {
+    local method="$1" params="$2" code="$3" desc="${4:-$1}"
+    local resp
+    resp=$(curl -fsS -m 10 -X POST -H 'Content-Type: application/json' \
+        -d "{\"jsonrpc\":\"2.0\",\"method\":\"$method\",\"params\":$params,\"id\":1}" "$GW" 2>/dev/null)
+    if [ -z "$resp" ]; then
+        fail "$desc: 无响应"
+    elif echo "$resp" | grep -q '"result"' && echo "$resp" | grep -q '"success":0' \
+         && echo "$resp" | grep -q "\"error_code\":$code"; then
+        ok "$desc (err=$code)"
+    else
+        fail "$desc => $(echo "$resp" | head -c 200)"
+    fi
+}
+
+# mcp_tool <tool_name> <arguments_json> <期望文本> [desc] —— 经 /mcp 端点调用
+# tools/call，断言 content 文本完整回传期望串（大结果不得静默截断）。
+mcp_tool() {
+    local name="$1" args="$2" expect="$3" desc="${4:-mcp.$1}"
+    local resp
+    resp=$(curl -fsS -m 20 -X POST -H 'Content-Type: application/json' \
+        -d "{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"$name\",\"arguments\":$args},\"id\":1}" \
+        "$GW/mcp" 2>/dev/null)
+    if [ -z "$resp" ]; then
+        fail "$desc: 无响应"
+    elif echo "$resp" | grep -q '"content"' && echo "$resp" | grep -qF "$expect"; then
+        ok "$desc"
+    else
+        fail "$desc => $(echo "$resp" | head -c 200)"
+    fi
+}
+
 log "=== agentrt E2E 回归开始（gateway: ${GW}, 时间戳: ${TS}）==="
 
 # ── gateway ────────────────────────────────────────────────────────────────
@@ -329,8 +363,10 @@ if [ -n "$TASK_ID" ]; then
 else
     fail "a2a.create_task => $TASK_RESP"
 fi
+# 离线语义：目标已注册但无传输处理器（对端未连接）时，send_message 必须以
+# JSON-RPC error 信封（-32603 服务不可达）显式失败，不得伪造 responses 空 ack。
+[ "$SKIP_EXTERNAL" = 0 ] && rpc_err a2a.send_message "{\"target_agent_id\":\"$AA\",\"role\":\"user\",\"content\":\"hi\"}" -32603 "a2a.send_message(离线目标, 显式不可达)"
 rpc_match a2a.unregister_agent "{\"agent_id\":\"$AA\"}" '"unregistered"' "a2a.unregister_agent($AA, 成对清理)"
-[ "$SKIP_EXTERNAL" = 0 ] && rpc_match a2a.send_message "{\"target_agent_id\":\"$AA\",\"role\":\"user\",\"content\":\"hi\"}" '"responses"' "a2a.send_message(离线目标, ack 语义)"
 
 # ── monit_d:info（原 info_d 并入 monit_d，外部 cap key 不变） ──
 log "[monit_d:info]"
@@ -361,6 +397,42 @@ rpc_match observe.get_metrics '{}' '"metrics"' "observe.get_metrics(别名)"
 OM="reg_metric_${TS}"
 rpc_match observe.record_metric "{\"name\":\"$OM\",\"value\":1.5,\"type\":\"gauge\",\"unit\":\"count\"}" '"recorded"' "observe.record_metric($OM)"
 rpc_err observe.record_metric '{"name":"x","value":1,"type":"bogus"}' -32602 "observe.record_metric(非法 type, 错误路径)"
+
+# ── G-T4：缺陷面回归（长消息 / 大结果 / 超限拒绝 / 执行失败 / 离线语义）──
+# 五组均为 0.1.21 施工期实证缺陷的回归锚点：任一组回退即在本脚本判红。
+log "[G-T4 缺陷面回归]"
+WSD="${AIRY_HOME}/workspace"
+mkdir -p "$WSD"
+
+# ① notify 长消息（8KB，帧上限 64KB 内）：必须完整入队，不得截断丢帧。
+NT2="ttopic_long_${TS}"
+rpc_match notify.subscribe "{\"topic\":\"$NT2\",\"client_id\":\"long_${TS}\"}" '"subscribed"' \
+    "notify.subscribe($NT2, 长消息前置)"
+LONGMSG=$(printf 'n%.0s' $(seq 1 8192))
+rpc_match notify.publish "{\"message\":\"$LONGMSG\",\"topic\":\"$NT2\"}" '"queued"' \
+    "notify.publish(8KB 长消息完整入队)"
+rpc_match notify.unsubscribe "{\"topic\":\"$NT2\",\"client_id\":\"long_${TS}\"}" '"unsubscribed"' \
+    "notify.unsubscribe($NT2, 成对清理)"
+
+# ② MCP 大工具结果（>4KB）：/mcp tools/call 的 content 必须完整回传尾标记。
+BIGMCP="${WSD}/mcp_big_${TS}.txt"
+{ printf 'MCP_BEGIN\n'; head -c 6000 /dev/zero | tr '\0' 'm'; printf '\nMCP_END_%s\n' "$TS"; } > "$BIGMCP"
+mcp_tool fs_read "{\"path\":\"$BIGMCP\"}" "MCP_END_${TS}" "mcp.tools/call(fs_read, >4KB 完整回传)"
+rm -f "$BIGMCP"
+
+# ③ fs_edit 默认拒绝 >1MB 文件：业务失败 -36，不得截断读入后回写。
+BIGEDIT="${WSD}/edit_big_${TS}.txt"
+head -c 1100000 /dev/zero | tr '\0' 'e' > "$BIGEDIT"
+rpc_biz_code tool.execute_tool \
+    "{\"tool_id\":\"fs_edit\",\"params\":{\"path\":\"$BIGEDIT\",\"old\":\"e\",\"new\":\"f\"}}" \
+    -36 "tool.execute_tool(fs_edit, >1MB 显式拒绝)"
+rm -f "$BIGEDIT"
+
+# ④ cupolas 执行不存在的命令：fork/execvp 失败按 exit_code=127 业务结果返回，
+#    不得崩溃或吞掉；随后 ping 证明 gateway 与守护进程仍存活。
+rpc_match cupolas.execute_command '{"command":"/nonexistent/agentrt_e2e","argv":[]}' \
+    '"exit_code":127' "cupolas.execute_command(execvp 失败, 127)"
+rpc_match ping '{}' '"status":"ok"' "gateway.ping(执行失败后仍存活)"
 
 # ── 汇总 ──────────────────────────────────────────────────────────────────
 log ""
