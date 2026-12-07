@@ -403,10 +403,17 @@ static void t_load(void)
     CHECK_EQ(cli_ev_dropped(), 0, "no frame dropped under load");
     CHECK(dt <= 1000, "10k frames within one second");
 #ifdef __linux__
+    /* ASan 的 quarantine/redzone 使 RSS 随分配总量膨胀，精确上限在该腿
+     * 不可判读；此腿只防爆炸式增长，按帧泄漏由 LSan 退出检查兜底。 */
+#if defined(__SANITIZE_ADDRESS__)
+    long rss_budget = 256 * 1024;
+#else
+    long rss_budget = LOAD_RSS_KB;
+#endif
     if (rss0 >= 0) {
         long rss1 = rss_kb();
 
-        CHECK(rss1 < 0 || rss1 - rss0 < LOAD_RSS_KB, "resident set stays bounded");
+        CHECK(rss1 < 0 || rss1 - rss0 < rss_budget, "resident set stays bounded");
     }
 #endif
     cli_ev_fini();
