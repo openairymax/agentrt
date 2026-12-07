@@ -134,7 +134,13 @@ inputs:
     # 用例改用自建管道判据，不再依赖被 CI 关闭的 fd 0）。此前 pin 6ceb776
     # 之后的 SDK 版本收敛（94da969/6ee79c9/94dc200 等）一并随本次前推
     # 进入装配快照；scripts/airymaxrt 两 pin 仍逐字节一致，AF1 不变。
-    default: '4290b3f1c45ff936c51de09b2ca857216e02a572'
+    # 2cdcb5b：tui gitlink 前推至 103dcf9（0.1.21 收尾：/theme 运行期换肤、
+    # 门禁裁决并入指标面、事件客户端握手用例与多字节空白切片 panic 修复）。
+    # 旧 pin 4290b3f 的 tui 停在 32e3e11，门禁验证的装配快照缺上述结构面，
+    # 而伞仓 agent-workload 已把 sdk 前推到 2cdcb5b（发行件实际装配的正是
+    # 103dcf9）；tui 的 crate 版本仍为 0.1.21，scripts/airymaxrt 两 pin
+    # 逐字节一致，AF1 双面判据不因本前推而变。
+    default: '2cdcb5b5b7d07d19292f5e2054420bb724bb60c2'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
