@@ -271,7 +271,11 @@ inputs:
     # 4f1ef104 工具沙箱根缺省钳到 $HOME（构建目录启动时 workspace 根错位）；
     # 本提交同批把 facade 账收敛到实测 85672。不 bump 则 e2e-clean-room 仍
     # 跑旧 bootstrap 与放行写/执行的旧模板，两处缺陷都不会被门禁截住。
-    default: 'b41aca7c734fe786abb55753fbb921932d5ff09f'
+    # ac201875：0.1.21 全量复审缺陷批。三账按实测重登记（core 77115 /
+    # facade 85682 / cupolas 19322，Windows argv 转义、stdio 超长行丢弃、
+    # notify 投递计数、MCP SSE 分片、vault 导出权限与密钥定尺）。不 bump 则
+    # Gate 18/41/42 仍按旧账判超，且 Gate 41 看不到本批的 RATCHET-JUSTIFY。
+    default: 'ac201875823f1a1418a573e54058ac49586adfb8'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
@@ -412,7 +416,11 @@ inputs:
     # 让两个完整性回调各带独立计数器，避免 MSVC /GL 的 /OPT:ICF 把它们
     # 折叠到同一地址、使 integ_set_cb_register_failed 仅在 Windows 腿红。
     # 判据消费面不触，仅测试文件；不 bump 则两处红仍在门禁树中。
-    default: '65c5c91df2f517d68e6be9af451a3937ee226772'
+    # f50672e：0.1.21 全量复审缺陷批的产品面。cupolas f708ba9 在落盘与读取
+    # 两个方向拒绝超长 keyring 密钥、b995e63 让 vault 导出以 0600 创建；
+    # gateway_biz 6811ea5 让超长 epoch 帧进入丢弃态而非断连。本 pin 等于伞仓
+    # agent-workload 记录的 products gitlink，门禁验证的即发行装配的。
+    default: 'f50672e4d12f23bdd5613b464e9b05a0459026ed'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
