@@ -286,7 +286,10 @@ inputs:
     # da372f84：产品件改名后的门禁跟随（编译锚点改用 LANGUAGE_POLICY_SRC_DIR /
     # GATEWAY_DISPATCH_SRC_DIR，骨架检查与 layer 扫描换新目录名，ABI 白名单
     # 换 airy_language_policy_ops.h）。不 bump 则 release-gates 仍取旧锚点。
-    default: 'da372f84ec8fe2f1f666d36fd5689a977ada8df8'
+    # 0a28088a：判据台账随 agentrt 入库后收回跳过语义——link-whitelist 与
+    # 符号基线缺失一律 exit 3 判红；同时带上 L-9/INV-10/facade 台账修正。
+    # 不 bump 则 CI 仍跑「缺失即 WARN」的旧脚本，Gate 24/25/26 不落判。
+    default: '0a28088a5c9a8a2cef4a78fef008225971467bc4'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
