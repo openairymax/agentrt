@@ -12,15 +12,15 @@ env:
   VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', github.event.inputs.version) }}
 
 jobs:
-  # 门禁绿前置（0.1.20 快照同源的另一半）：被发行的 commit 必须是门禁
-  # Build & Test 与 Quality Gates 实际跑过并判绿的 commit。发行平面原先对
-  # 目标 commit 从未经过门禁即聚合发行物——上游一推进，「门禁验证的树」与
-  # 「发行装配的树」即分叉，且事后无从证明二进制对应哪一判据。tag 常紧随
-  # main push 打出，故按 sha 轮询等待门禁终态，而不要求维护者人工择时；
-  # 判红、被取消、或该 commit 根本没有 push 运行（非 push tip、被
-  # paths-ignore 跳过的纯文档 commit）一律 fail-closed，不设跳过通道——
-  # 跳过会让「绿」与被发行内容脱钩，正是本判据要消除的形态。门禁清单在
-  # 脚本内单点声明，严禁在此复制。
+  # 门禁绿前置（0.1.20 快照同源的另一半）：被发行的 commit 必须是门禁平面
+  # （编译测试、总门禁、Sanitizer、codegen、提交审计）实际跑过并判绿的
+  # commit。发行平面原先对目标 commit 从未经过门禁即聚合发行物——上游一
+  # 推进，「门禁验证的树」与「发行装配的树」即分叉，且事后无从证明二进制
+  # 对应哪一判据。tag 常紧随 main push 打出，故按 sha 轮询等待门禁终态，
+  # 而不要求维护者人工择时；判红、被取消一律 fail-closed。纯文档 commit 被
+  # paths-ignore 跳过时不设豁免：脚本在该 tag ref 上以 workflow_dispatch 补验
+  # 同一批工作流（同一棵树，仅触发方式不同），补验缺席或未终态仍判红。
+  # 门禁清单在脚本内单点声明，严禁在此复制。
   ci-green:
     runs-on: ubuntu-latest
     # 门禁最坏 150min/作业 + 队列余量；超时即红，不无限占用 runner
@@ -28,6 +28,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+      # 补验通道：纯文档 commit 无 push 运行，需在 tag ref 上派发同一工作流
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5
