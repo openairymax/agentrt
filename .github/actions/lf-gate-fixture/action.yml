@@ -275,7 +275,10 @@ inputs:
     # facade 85682 / cupolas 19322，Windows argv 转义、stdio 超长行丢弃、
     # notify 投递计数、MCP SSE 分片、vault 导出权限与密钥定尺）。不 bump 则
     # Gate 18/41/42 仍按旧账判超，且 Gate 41 看不到本批的 RATCHET-JUSTIFY。
-    default: 'ac201875823f1a1418a573e54058ac49586adfb8'
+    # 67950cfd：heapstore 2508697 的 trace 落盘去锁化把机制核推到实测 77166
+    # （+51），本 pin 抬到同一数值并带上 RATCHET-JUSTIFY。不 bump 则 CI 仍按
+    # core=77115 判超，本地绿而 CI 红。
+    default: '67950cfdd5c18e04577665b70eaf2ee48f31ad3e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
