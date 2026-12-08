@@ -14,11 +14,9 @@ on:
       - '*.md'
       - '**/*.md'
       - 'docs/**'
+  # 评审面不因触发优化而缩水：PR 全量校验，避免「文档改动 PR」合并后
+  # 才在 main 上首次暴露 codegen 漂移。
   pull_request:
-    paths-ignore:
-      - '*.md'
-      - '**/*.md'
-      - 'docs/**'
   workflow_dispatch:
 
 permissions:
