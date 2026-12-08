@@ -549,12 +549,14 @@ jobs:
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
       # vcpkg 二进制缓存恢复（key 随本 workflow 内容失效并回退前缀 key；
-      # vcpkg classic 模式加性缓存天然正确）
+      # vcpkg classic 模式加性缓存天然正确）。哈希对象必须是本文件——port
+      # 清单就写在这里，哈希 release.yml 时改依赖清单不会失效缓存，命中旧
+      # 二进制后 vcpkg 仍按新清单增量安装，两层语义互相矛盾。
       - name: Restore vcpkg binary cache
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-cache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/release.yml') }}
+          key: vcpkg-cache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/release-build.yml') }}
           restore-keys: |
             vcpkg-cache-${{ runner.os }}-
 
@@ -720,7 +722,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/vcpkg-cache-x86
-          key: vcpkg-cache-x86-${{ runner.os }}-release-${{ hashFiles('.github/workflows/release.yml') }}
+          key: vcpkg-cache-x86-${{ runner.os }}-release-${{ hashFiles('.github/workflows/release-build.yml') }}
           restore-keys: |
             vcpkg-cache-x86-${{ runner.os }}-
 
