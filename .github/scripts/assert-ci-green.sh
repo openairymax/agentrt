@@ -127,7 +127,12 @@ check_once() {
         [ "$rc" = 1 ] && return 1
         all_done=0
         ;;
-      'in_progress -' | 'queued -' | 'requested -') all_done=0 ;;
+      # pending/waiting：运行已登记但尚未取得执行槽（并发组或宿主容量），
+      # 与排队同义，必须等待而非判红。0.1.21 重发实证：tag ref 上补验的
+      # 构建腿在发行构建占用池时状态为 pending，旧分支落入 not green。
+      'in_progress -' | 'queued -' | 'requested -' | 'pending -' | 'waiting -')
+        all_done=0
+        ;;
       *)
         echo "::error::$wf at $SHA is not green: '$st'"
         return 1
