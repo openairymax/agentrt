@@ -145,6 +145,11 @@ jobs:
           fi
           git clone -q --depth 1 \
             https://github.com/openairymax/airymaxhub.git "$RUNNER_TEMP/airymaxhub"
+          # docs 的 .gitmodules 指向 atomgit 的 SSH 地址，runner 无 SSH 凭据
+          # 会整段失败（0.1.21 重发实证）。GitHub 侧有同仓镜像，改写为
+          # HTTPS 后由 GH_TOKEN 认证拉取；不触碰 atomgit 的 SSH 口径。
+          git config --global url."https://github.com/openairymax/".insteadOf \
+            "git@atomgit.com:openairymax/"
           git -C "$RUNNER_TEMP/airymaxhub" submodule update --init --recursive -- \
             docs tools agent-workload
 
