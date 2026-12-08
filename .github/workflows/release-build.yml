@@ -379,6 +379,14 @@ jobs:
           leg: ${{ matrix.tui_leg }}
           script: ${{ matrix.tui_cross }}
 
+      # arm-32 腿跑在 arm64 宿主上，armhf 容器需要 binfmt 才能执行；
+      # 缺注册时 docker 直接 exec format error（0.1.21 重发实证）。
+      - name: Enable arm32 emulation
+        if: matrix.leg == 'arm-32'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
       - name: Build in ${{ matrix.leg }} container
         uses: ./.github/actions/lf-build-container
         with:
