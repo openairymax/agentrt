@@ -142,7 +142,13 @@ inputs:
     # 而伞仓 agent-workload 已把 sdk 前推到 2cdcb5b（发行件实际装配的正是
     # 103dcf9）；tui 的 crate 版本仍为 0.1.21，scripts/airymaxrt 两 pin
     # 逐字节一致，AF1 双面判据不因本前推而变。
-    default: '2cdcb5b5b7d07d19292f5e2054420bb724bb60c2'
+    # 9fe2e5d：tui gitlink 前推至 808f9ff（engine 健康视图模型按关注点拆分：
+    # mod.rs 保留 HealthTable / Banner，错误成因、聚合、时间线与脱敏导出移入
+    # diag.rs，用例移入 tests.rs）。旧 pin 2cdcb5b 的 sdk 仍把 tui 钉在
+    # 103dcf9，全树无 engine/health.rs，G30 的 TUI 行数判据在装配快照里读不到
+    # 本次拆分，发行件也会带上越过 800 行上限的旧面；tui 的 crate 版本仍为
+    # 0.1.21，scripts/airymaxrt 两 pin 逐字节一致，AF1 双面判据不因本前推而变。
+    default: '9fe2e5dad4ccd434b4fe4d9b87d2914af9503de3'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
