@@ -8,14 +8,15 @@
 # lf-gate-fixture 的单点声明，本脚本补齐另一半：被发布的 commit 本身必须是
 # 门禁实际跑过并判绿的 commit。
 #
-# 判据（fail-closed，无跳过通道）：GATES 内每个工作流都必须在 head_sha 上
-# 有一条 push、workflow_dispatch 或 repository_dispatch 事件运行，且其终态
-# conclusion 为 success。据此：
-#   - 无运行 → 红。该 commit 从未被任何门禁验证：非某次 push 的 tip（一次
-#     push 只为 tip 建运行），或纯文档变更被 paths-ignore 跳过且无人补验。
-#     发行须让门禁真正跑过发行 commit——被 paths-ignore 豁免的树若要发行，
-#     以 dispatch 在同一 sha 补验；dispatch 执行的是同一工作流、同一棵树，
-#     绿结论与被发布的内容不脱钩，仅触发方式不同。
+# 判据（fail-closed）：GATES 内每个工作流都必须在 head_sha 上有一条 push、
+# workflow_dispatch 或 repository_dispatch 事件运行，且其终态 conclusion 为
+# success。据此：
+#   - 无运行 → 补验或判红。该 commit 从未被门禁验证：非某次 push 的 tip，
+#     或纯文档变更被 paths-ignore 跳过。发行由 tag push 触发，tag 已指向同一
+#     棵树，脚本在该 tag ref 上以 workflow_dispatch 补验（同一工作流、同一棵
+#     树，仅触发方式不同），非 tag 上下文无补验基准，维持判红。
+#   - 已补验但短时间内仍无运行记录 → 轮询至宽限期满。派发到入队有秒级延迟，
+#     不能把「尚未登记」误判为「从未验证」。
 #   - 有运行但未终态 → 轮询等待至 deadline。tag 常紧随 main push 打出，
 #     此时门禁仍在跑；等待使「打 tag」无需人工择时。
 #   - 终态非 success（含 cancelled）→ 红。同一 sha 的运行被更新的 push 顶掉
@@ -23,8 +24,10 @@
 #
 # 用法: assert-ci-green.sh <sha> [deadline_min] [workflow.yml ...]
 #   deadline_min 默认 240；workflow.yml 缺省为 build-test.yml quality-gate.yml
-#   （本仓门禁平面的权威清单，严禁在 workflow 内复制）。
-# 依赖: gh CLI + GH_TOKEN/GITHUB_TOKEN（需 actions:read）+ GITHUB_REPOSITORY。
+#   sanitizers.yml codegen-check.yml commit-audit.yml（本仓发版必过的门禁平面，
+#   严禁在 workflow 内复制此清单）。
+# 依赖: gh CLI + GH_TOKEN/GITHUB_TOKEN（读需 actions:read，补验需
+#       actions:write） + GITHUB_REPOSITORY。
 
 set -uo pipefail
 
@@ -32,10 +35,22 @@ SHA="${1:?usage: assert-ci-green.sh <sha> [deadline_min] [workflow.yml ...]}"
 DEADLINE_MIN="${2:-240}"
 GATES=("${@:3}")
 if [ "${#GATES[@]}" -eq 0 ]; then
-  GATES=(build-test.yml quality-gate.yml)
+  GATES=(build-test.yml quality-gate.yml sanitizers.yml codegen-check.yml commit-audit.yml)
 fi
 REPO="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY missing}"
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+
+# 补验基准：仅 tag 上下文成立。tag 由 release.yml 的 push 触发产生，必然指向
+# 本次发行树；要求本地检出 HEAD 与待验 SHA 一致，避免「tag 名字对、树不对」。
+DISPATCH_REF=""
+if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ -n "${GITHUB_REF_NAME:-}" ]; then
+  if [ "$(git rev-parse HEAD 2>/dev/null)" = "$SHA" ]; then
+    DISPATCH_REF="${GITHUB_REF_NAME}"
+  fi
+fi
+declare -A DISPATCHED=()
+declare -A DISPATCH_AT=()
+GRACE_SEC=900
 
 die() {
   echo "::error::$*"
@@ -64,18 +79,53 @@ gate_state() {
            else (.[0].status + " " + (.[0].conclusion // "-")) end'
 }
 
+# 在 tag ref 上补验一个缺席的门禁。派发只做一次；成功返回 0。
+dispatch_gate() {
+  local wf="$1"
+  gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" \
+    -f ref="$DISPATCH_REF" >/dev/null 2>&1 || {
+    echo "::error::cannot dispatch $wf on ref '$DISPATCH_REF' (need actions:write)"
+    return 1
+  }
+  DISPATCHED["$wf"]=1
+  DISPATCH_AT["$wf"]="$(date +%s)"
+  echo "gate: $wf has no run at $(printf '%.7s' "$SHA"); dispatched on ref $DISPATCH_REF"
+}
+
+# 缺席裁决：tag 上下文补验并等待；非 tag 上下文判红。
+absent_gate() {
+  local wf="$1" now
+  now="$(date +%s)"
+  if [ -n "${DISPATCHED[$wf]:-}" ]; then
+    if [ $(( now - DISPATCH_AT[$wf] )) -lt "$GRACE_SEC" ]; then
+      echo "gate: $wf dispatched, awaiting run registration"
+      return 2
+    fi
+    echo "::error::$wf dispatched on '$DISPATCH_REF' but no run appeared within ${GRACE_SEC}s"
+    return 1
+  fi
+  if [ -n "$DISPATCH_REF" ]; then
+    dispatch_gate "$wf" || return 1
+    return 2
+  fi
+  echo "::error::no push run of $wf at $SHA — gate never verified it"
+  echo "  release the commit the gates actually ran on, or tag it so this"
+  echo "  script can dispatch the same workflows at the tag ref"
+  return 1
+}
+
 # 单轮全量裁决：0=全绿 1=判红（含无运行/状态异常） 2=仍有运行在途。
 check_once() {
-  local wf st all_done=1
+  local wf st all_done=1 rc
   for wf in "${GATES[@]}"; do
     st=$(gate_state "$wf") || { echo "::error::cannot query $wf at $SHA"; return 1; }
     case "$st" in
       'completed success') echo "gate: $wf green @ $(printf '%.7s' "$SHA")" ;;
       'absent -')
-        echo "::error::no push run of $wf at $SHA — gate never verified it"
-        echo "  release the commit the gates actually ran on (tag a push tip"
-        echo "  that is not docs-only under paths-ignore)"
-        return 1
+        absent_gate "$wf"
+        rc=$?
+        [ "$rc" = 1 ] && return 1
+        all_done=0
         ;;
       'in_progress -' | 'queued -' | 'requested -') all_done=0 ;;
       *)
