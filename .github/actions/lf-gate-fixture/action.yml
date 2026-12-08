@@ -442,7 +442,9 @@ inputs:
     # 均 fail-closed；本 pin 为 products 该改名的合并提交。
     # eb4dabf：派发面私有 hall 事件聚合与 commons 边界类型同名，三平台
     # 编译腿报重复定义；产品侧改用 gw_ 前缀，门禁取料随之前推。
-    default: 'eb4dabfaa83d546f9832a0f01af302f4b92fc15f'
+    # cdba3fd：上笔的前缀改写越过私有面，把 commons 共享读侧 API 一并改名，
+    # 产品件无法对 hall_event.h 编译；本 pin 收口回共享名，构建腿可复现。
+    default: 'cdba3fd3fa23c0bcee3ba433505b12126e208e36'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
