@@ -24,13 +24,15 @@
 !RELEASE_NOTES.d/**
 !CMakeLists.txt
 !CONTRIBUTING.md
-# 本地台账与策略输入（不随仓分发）：署名归并表、提交勘误、测试债、
-# 链接白名单、公开符号基线。默认规则已忽略，此处显式声明以说明用途。
+# 本地台账（不随仓分发）：署名归并表、提交勘误、测试债。
 .mailmap
 COMMIT-AUDIT.md
 TEST-DEBT.md
-link-whitelist.txt
-g1-symbol-baseline.txt
+# 门禁判据输入（随仓入库）：层界白名单与公开符号基线是 Gate 24/26 的唯一
+# 判定物，只在本地存在会让 CI 永久 skip。二者只含目标名/符号名与架构规则，
+# 无本地路径与凭据。
+!link-whitelist.txt
+!g1-symbol-baseline.txt
 !Doxyfile
 !LICENSE
 !NOTICE
