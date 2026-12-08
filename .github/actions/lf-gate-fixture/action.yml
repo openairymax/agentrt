@@ -300,7 +300,9 @@ inputs:
     # 0a28088a：判据台账随 agentrt 入库后收回跳过语义——link-whitelist 与
     # 符号基线缺失一律 exit 3 判红；同时带上 L-9/INV-10/facade 台账修正。
     # 不 bump 则 CI 仍跑「缺失即 WARN」的旧脚本，Gate 24/25/26 不落判。
-    default: '0a28088a5c9a8a2cef4a78fef008225971467bc4'
+    # 5134e97：Gate 24/25 移除「缺判据即跳过」的旁路，判据输入缺失按 exit 3
+    # 阻断；link-whitelist.txt 已随 agentrt 分发。不 bump 则 CI 仍放行。
+    default: '5134e970c89fe8e51f169cf27fea4dec96aaabbf'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -458,7 +460,10 @@ inputs:
     # 编译腿报重复定义；产品侧改用 gw_ 前缀，门禁取料随之前推。
     # cdba3fd：上笔的前缀改写越过私有面，把 commons 共享读侧 API 一并改名，
     # 产品件无法对 hall_event.h 编译；本 pin 收口回共享名，构建腿可复现。
-    default: 'cdba3fd3fa23c0bcee3ba433505b12126e208e36'
+    # 5f95376：无匹配守卫时尊重显式授权（SAFETY_EVENT_FLAG_AUTHORIZED），
+    # 未置位仍 fail-closed；同页附带 cupolas 无口令拒启。旧 pin 下插件加载
+    # 在无 permission_rules.yaml 的环境恒被拒，tool_d 插件用例整组红。
+    default: '5f95376cc0a92f764041bb8097b62f037bbf5426'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
