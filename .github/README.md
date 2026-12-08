@@ -13,17 +13,6 @@
 > 发现**安全漏洞**，请按 [SECURITY](../SECURITY.md) 的私密上报流程处理，
 > 不要直接开公开 issue。
 
-## AgentRT 是什么
-
-AgentRT（AirymaxAgentRT）是 AI Agent 运行时平台工程——定位类似于 Kubernetes
-之于容器编排。它把多智能体认知循环、记忆演进、安全隔离
-与协议互操作收敛为一套统一运行时，定义 AI Agent 团队如何运行。
-
-这个仓库以 git 子模块聚合 7 个叶子源码仓库（atoms / commons / cupolas /
-daemons / gateway / heapstore / protocols），对外交付微内核原语、认知循环、
-内存分层、安全穹顶、IPC 协议、网关服务与常驻守护进程等 OS 级机制。本
-`.github/` 目录就是支撑这套工程持续交付的自动化层。
-
 ## 自动化在做什么
 
 AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动：
@@ -119,27 +108,6 @@ AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动
 同源）。镜像通道幂等，重跑安全。正式发布出口的干净 macOS 真机核验见上表
 macOS Clean-Host。
 
-## 从 Release 页面安装
-
-每个版本的 Release 页面提供同一套资产：
-
-| 资产 | 说明 |
-|---|---|
-| `agentrt-<版本>-<平台>.tar.gz` / `.zip` | 平台自包含安装包（Linux/macOS 为 tar.gz，Windows 为 zip）。平台矩阵：Linux x86-64 / x86-32 / arm-64 / arm-32 / riscv-64，macOS arm-64 / x86-64，Windows x86-64 / x86-32 |
-| 同名 `.sha256` | 安装包的 SHA-256 校验文件 |
-| 同名 `.sig` | 安装包的分离签名 |
-| `manifest.<channel>.json`（+ `.asc`） | 本版本全部资产的清单及清单的分离签名——发布字节的权威（正式 stable 版为 `manifest.stable.json`） |
-| `install.sh` / `install.ps1` | Linux/macOS 与 Windows 安装脚本 |
-
-安装前建议先验证完整性：把 `.sha256` 文件与对应的安装包放在同一目录，运行
-`sha256sum -c <包名>.sha256`；对安全敏感的场景可进一步用清单和签名校验整套
-资产的一致性。验证通过后，直接运行安装脚本或解压安装包即可——安装包内含
-全部依赖，不需要任何额外的开发环境。
-
-想从源码构建而不是用安装包？克隆后先执行
-`git submodule update --init --recursive`（叶子仓库由 gitlink 钉定），构建入口
-是仓库根的 `cmake`。完整步骤见 [CONTRIBUTING](../CONTRIBUTING.md)。
-
 ## 参与贡献
 
 欢迎以 pull request 提交修复与改进。每个 PR 会自动运行上述门禁，全部通过才可
@@ -148,10 +116,3 @@ macOS Clean-Host。
 
 - 从哪改起：见各叶子仓库与 [CONTRIBUTING](../CONTRIBUTING.md)；
 - 安全问题：严格走 [SECURITY](../SECURITY.md) 私密上报流程。
-
-## 许可证
-
-双许可证：**AGPL v3 或 Apache 2.0**（SPDX: `AGPL-3.0-or-later OR Apache-2.0`）。
-详见仓库根 [LICENSE](../LICENSE) 与 [NOTICE](../NOTICE)。
-
-Copyright (c) 2025-2026 SPHARX Ltd. All Rights Reserved.

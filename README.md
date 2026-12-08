@@ -326,23 +326,23 @@ Each version ships with a GPG-signed manifest in [`latest/`](latest), which is
 what the updater reads. [CHANGELOG.md](CHANGELOG.md) records the release
 history.
 
-The current release is **v0.1.18**. Highlights:
+The current release is **v0.1.21**. Highlights:
 
-- The scheduler policy engine was rebuilt as a table-driven design, dropping
-  more than 1,400 lines of stale policy branches; the scheduling path is now
-  shorter and its behaviour easier to reason about.
-- The model-service daemon (`llm_d`) completed its service-face template
-  conversion: its service surface now matches every other daemon, so upgrades
-  behave more predictably.
-- Five chunks of consumer-less legacy code were removed (old scheduler policy,
-  a leftover monitoring branch, a general-purpose cache compatibility layer, a
-  tool-service adapter bridge and an orphaned test file), leaving the install
-  package and runtime leaner.
-- Four new automated release gates (module-size ceiling, link closure, header
-  shadowing and propagation dead-signal) now block regressions before a
-  release ships.
-- Daemons no longer link service libraries implicitly; every cross-service call
-  goes through the system bus, lowering coupling risk on upgrade.
+- Security defaults were tightened: the gateway denies external identities
+  write and execute unless an ACL entry allows them, MCP and notification
+  frames are uniformly JSON-escaped, and memory persistence clamps untrusted
+  length fields.
+- Sandbox resource limits and authorization signature verification are now
+  mandatory rather than advisory, closing the paths where a misconfigured
+  deployment silently ran unsandboxed.
+- The channel and binding layers gained sharding, over-limit and
+  allocation-failure rollback; scheduler backoff is capped in shift and driven
+  by a monotonic clock, so long outages no longer distort retry timing.
+- SSE delivers oversized events in fragments and terminates the stream while
+  reaping child processes when output overruns, keeping a slow consumer from
+  stalling a daemon.
+- P0/P1 focused cases joined ctest and e2e now covers MCP default-deny;
+  coverage artifact paths were fixed and the new cases run on the ASan leg.
 
 ## Documentation
 
