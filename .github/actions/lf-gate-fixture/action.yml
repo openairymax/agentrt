@@ -440,7 +440,9 @@ inputs:
     # 目标/符号去 lang_gw 与 gateway 歧义）。sparse 面须同步改名，否则
     # checkout 后取不到 products/language-policy 目录，构建腿与 B6 门禁
     # 均 fail-closed；本 pin 为 products 该改名的合并提交。
-    default: 'a7c88368887e0271366fc4ccfb1dc00d944e31bb'
+    # eb4dabf：派发面私有 hall 事件聚合与 commons 边界类型同名，三平台
+    # 编译腿报重复定义；产品侧改用 gw_ 前缀，门禁取料随之前推。
+    default: 'eb4dabfaa83d546f9832a0f01af302f4b92fc15f'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
