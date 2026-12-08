@@ -4,13 +4,14 @@ set -u
 
 PASS=0
 FAIL=0
+SKIP=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 ok()   { PASS=$((PASS+1)); printf '  [PASS] %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); printf '  [FAIL] %s\n' "$1"; }
-skip() { printf '  [SKIP] %s\n' "$1"; }
+skip() { SKIP=$((SKIP+1)); printf '  [SKIP] %s\n' "$1"; printf '%s\n' "$1" >>"$TMP/skip.log"; }
 section() { printf '\n[组%s] %s\n' "$1" "$2"; }
 
 INSTALL="$ROOT/scripts/install.sh"
@@ -816,7 +817,7 @@ _whitelist="$ROOT/link-whitelist.txt"
 
 # link-whitelist.txt 为本地策略输入、不随仓分发：缺失时跳过本项而非判红。
 if [ ! -f "$_whitelist" ]; then
-    ok "P1 SKIP link-whitelist.txt 缺失（本地策略输入，未随仓分发）"
+    skip "P1 link-whitelist.txt 缺失（本地策略输入，未随仓分发）"
 else
 _p1_line="$(grep -E '^airy_cli:' "$_whitelist" || true)"
 if [ -z "$_p1_line" ]; then
@@ -2441,7 +2442,22 @@ else
     bad "N8-6 委派判据无单测（回归无护栏）"
 fi
 
-printf '\n门禁汇总: PASS=%d FAIL=%d\n' "$PASS" "$FAIL"
+# 严格模式（CI 发布门禁）：skip 计为失败，仅白名单中的结构性缺席可放行。
+# 白名单只收「外部树不在取料面」的判据；取料面内的缺席一律判红。
+if [ "${AIRY_GATE_STRICT:-0}" = "1" ] && [ "$SKIP" -gt 0 ]; then
+    while IFS= read -r _s; do
+        case "$_s" in
+            "P1 link-whitelist.txt 缺失"*) ;;
+            "P4 未收到 AIRY_GATE_BUILD_DIR"*) ;;
+            "P5 未收到 AIRY_GATE_BUILD_DIR"*) ;;
+            "T6 判据6 console 仓未检出"*) ;;
+            "SC1 缺 agent-linux kernel UAPI 源树"*) ;;
+            *) bad "严格模式：非预期跳过 [$_s]" ;;
+        esac
+    done <"$TMP/skip.log"
+fi
+
+printf '\n门禁汇总: PASS=%d FAIL=%d SKIP=%d\n' "$PASS" "$FAIL" "$SKIP"
 if [ "$FAIL" -gt 0 ]; then
     printf '  [GATE] WS-9 社区六类问题修复发布门禁未通过（方案 §4.9 / 9.8）\n'
     exit 1
