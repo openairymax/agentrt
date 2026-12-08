@@ -6,8 +6,10 @@ description: |
     - sdk(tui)   → agent-workload/sdk/tui：verify_release_gates.sh 三副本
                    一致断言与 U/V/W/Y 组 Rust 结构判据。
     - tools      → _tools/scripts/ops/templates/permission_rules.yaml：
-                   M3 组 MCP 暴露集 ⊆ external 授权集断言
-                   （脚本 L663：本地无仓仅限 skip，CI 侧由本 action fail-closed 兜底）。
+                   M3 组 MCP 暴露集 ⊆ external 授权集断言。
+                   _tools/scripts/ci/release/：K1-K3、AE4、VD4 的发布侧
+                   契约判据源；取料面缺席会使判据永久 skip，CI 不再放行。
+                   （本地无仓仅限 skip，CI 侧由本 action fail-closed 兜底）。
     - products   → agent-workload/products/{gateway-dispatch,cupolas,language-policy,
                    cognition,canary}：0.1.19 刀H 起 gateway 派发面寄宿
                    gateway-dispatch，release-gates 的 AI/AM/AF 组直接读取其源
@@ -479,8 +481,8 @@ runs:
         GH_TOKEN: ${{ inputs.gh_token }}
       run: |
         set -euo pipefail
-        # sparse 浅克隆仅取判据模板与构建装配件；末行 test 兜底，取料失败
-        # 即红（fail-closed，不得静默降级）。落点 _tools/ 对齐
+        # sparse 浅克隆取判据模板、发布侧契约脚本与构建装配件；末行 test
+        # 兜底，取料失败即红（fail-closed，不得静默降级）。落点 _tools/ 对齐
         # verify_release_gates.sh M3 组候选二与 init-submodules.sh 的
         # release 腿落点（agentrt 自带顶层 tools/ 为 codegen 等自有面，
         # 同名会互相遮蔽）。airy_depgraph 是 agentrt CMake 的跨仓装配输入
@@ -494,8 +496,10 @@ runs:
           sleep 20
         done
         git -C _tools checkout -q "${{ inputs.tools_sha }}"
-        git -C _tools sparse-checkout set scripts/ops/templates airy_depgraph
+        git -C _tools sparse-checkout set scripts/ops/templates scripts/ci/release airy_depgraph
         test -f _tools/scripts/ops/templates/permission_rules.yaml
+        test -f _tools/scripts/ci/release/publish-release.sh
+        test -f _tools/scripts/ci/release/lib-package.sh
         test -f _tools/airy_depgraph/CMakeLists.txt
 
     - name: Fetch cross-repo gate fixture (products faces)
