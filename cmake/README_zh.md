@@ -85,8 +85,8 @@ cmake/
 
 - 白名单文件为仓库根 `link-whitelist.txt`（单一权威），声明
   目标 → 允许链接的库；路径由 `airy_linkgate.cmake` 以
-  `CMAKE_SOURCE_DIR` 单点解析（调用点零路径知识，文件缺失即
-  configure 期 fail-closed）；
+  `CMAKE_SOURCE_DIR` 单点解析（调用点零路径知识）。该文件为本地策略输入、
+  不随仓分发：缺失时告警并停用门禁，放回文件后恢复 fail-closed；
 - `airy_linkgate_collect(TARGET_NAME)`：在目标定义后调用，
   收集目标实际链接（`LINK_LIBRARIES`，过滤生成器表达式与链接器选项），
   写入 `${CMAKE_BINARY_DIR}/linkgate/<target>.links.txt`；

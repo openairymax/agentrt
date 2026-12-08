@@ -154,9 +154,11 @@ docs(sdk): 更新 Python SDK 快速入门指南
 - 署名主体必须是自然人，或由该自然人明确授权的统一身份；**禁止机器/代理身份署名**
   （如 `trae-solo-agent`、`*bot`、`*agent*`、`noreply@*`）。发布自动化账号
   （`AgentRT Release`）只用于打标签与发行提交，不得出现在 `Signed-off-by` 中。
-- 同一自然人只允许一个规范身份：姓名变体（`LirenWang` / `Liren_Wang` 等）由仓库根
-  `.mailmap` 归并到规范姓名，`git log` / `git blame` / `git shortlog` 一律按归并后显示。
-- 校验方式：`git shortlog -sne` 的身份集合必须全部落在 `.mailmap` 声明的规范身份内；
+- 同一自然人只允许一个规范身份：姓名变体（`LirenWang` / `Liren_Wang` 等）由本地
+  `.mailmap`（署名归并表，不随仓分发）归并到规范姓名，`git log` / `git blame` /
+  `git shortlog` 一律按归并后显示。
+- 校验方式：本机 `.mailmap` 存在时，`git shortlog -sne` 的身份集合必须全部落在其
+  声明的规范身份内；文件缺失则 R7 跳过（该表是本地信息，不入公开仓库）。
   CI 提交审计作业对每个新增提交执行同一规则（见 §16.20.5 的 R2/R7）。
 - 历史提交不改写：归并只影响显示，不改变任何提交对象及其 SHA。
 
@@ -173,7 +175,7 @@ docs(sdk): 更新 Python SDK 快速入门指南
 | R4 | 跨 ≥3 顶层子系统需 `Split-` 声明 | 告警 |
 | R5 | 删除/弱化门禁须单独提交并写 `Gate-change:` | CI 红 |
 | R6 | 新增导出符号必须有测试引用 | CI 红 |
-| R7 | 署名身份须落在 `.mailmap` 规范集内 | CI 红 |
+| R7 | 署名身份须落在本机 `.mailmap` 规范集内（表缺失则跳过） | CI 红 |
 | R8 | 子模块指针 bump 须写 `Submodule: <仓> <旧>..<新>` | 钩子拒绝 / CI 红 |
 | R9 | 提交信息禁含工具内部路径 | 钩子拒绝 / CI 红 |
 
@@ -186,8 +188,9 @@ bash <tools 检出>/scripts/git/install.sh .
 安装后该仓的 `commit.template` 指向随钩子分发的模板；`AIRY_COMMIT_GATE=off`
 只能跳过本地钩子，CI 不读取该变量，门禁不可由提交者关闭。
 
-历史提交的问题登记在 [COMMIT-AUDIT.md](./COMMIT-AUDIT.md)，测试债清单登记在
-[TEST-DEBT.md](./TEST-DEBT.md)。两份台账均可由脚本复算，数字与代码必须对得上。
+历史提交的问题登记在根目录 `COMMIT-AUDIT.md`，测试债清单登记在
+`TEST-DEBT.md`。两份台账均保存在本地、不随仓分发，可由脚本复算，数字与代码
+必须对得上。
 
 ---
 

@@ -91,8 +91,9 @@ Turns module link relationships into build-time assertions, working with
 - The whitelist file is `link-whitelist.txt` at the repository root (single
   source of truth), declaring target → allowed libraries; its path is
   resolved once inside `airy_linkgate.cmake` via `CMAKE_SOURCE_DIR`
-  (callers carry no path knowledge; a missing file fails the configure
-  step, fail-closed);
+  (callers carry no path knowledge). The file is a local policy input and
+  is not distributed with the repository: when absent the gate is
+  disabled with a warning, and restored fail-closed once provided;
 - `airy_linkgate_collect(TARGET_NAME)`: called after a target
   is defined; collects the target's actual links (`LINK_LIBRARIES`,
   filtering generator expressions and linker options) into

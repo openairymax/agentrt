@@ -8,7 +8,6 @@
 .gitignore text working-tree-encoding=UTF-8 eol=lf
 .gitattributes text working-tree-encoding=UTF-8 eol=lf
 .gitmodules text working-tree-encoding=UTF-8 eol=lf
-.mailmap text working-tree-encoding=UTF-8 eol=lf
 
 # =============================================================================
 # Source Code - C/C++ (AgentOS Core) - UTF-8 Encoding Enforcement

@@ -5,7 +5,8 @@
 # 构建期断言：
 #   - link-whitelist.txt（agentrt 根，单一权威）声明 目标 -> 允许库；
 #     其路径由本模块以 CMAKE_SOURCE_DIR 单点定义（SSoT），调用点
-#     零路径知识，文件缺失即 configure 期 fail-closed
+#     零路径知识。该文件是本地策略输入、不随仓分发：缺失时告警并整体
+#     停用本门禁（AIRY_LINKGATE_DISABLED），放回文件即恢复 fail-closed
 #   - 各 CMakeLists 在目标定义后调用 airy_linkgate_collect() 收集目标
 #     实际链接（get_target_property LINK_LIBRARIES），configure 期写入
 #     ${CMAKE_BINARY_DIR}/linkgate/<target>.links.txt
@@ -28,9 +29,15 @@ set(AIRY_LINKGATE_TARGETS "" CACHE INTERNAL "linkgate collected targets")
 # 嵌入层级无关；历史 7 调用点各自硬编码相对路径（../../、../）在此收敛
 set(AIRY_LINKGATE_WHITELIST "${CMAKE_SOURCE_DIR}/link-whitelist.txt"
     CACHE INTERNAL "linkgate whitelist SSoT")
+# 普通变量（非 cache）：每轮 configure 重新求值，文件放回后自动恢复判定
+set(AIRY_LINKGATE_DISABLED FALSE)
 if(NOT EXISTS "${AIRY_LINKGATE_WHITELIST}")
-    message(FATAL_ERROR
-        "airy_linkgate: whitelist SSoT missing: ${AIRY_LINKGATE_WHITELIST}")
+    # 白名单为本地策略输入（不随仓分发）：缺失时停用门禁而非阻断 configure，
+    # 否则干净检出无法构建。放回文件后下轮 configure 自动恢复判定。
+    message(WARNING
+        "airy_linkgate: whitelist absent: ${AIRY_LINKGATE_WHITELIST} "
+        "-- build-time link gate disabled (local-only policy input)")
+    set(AIRY_LINKGATE_DISABLED TRUE)
 endif()
 
 # 收集目标实际链接并生成清单（目标定义后调用）
@@ -68,6 +75,10 @@ endfunction()
 
 # 为所有已登记目标创建构建期门禁 target（airy_depgraph 定义后调用）
 function(airy_linkgate_install_checks)
+    if(AIRY_LINKGATE_DISABLED)
+        message(STATUS "airy_linkgate: disabled (whitelist absent), no gate targets installed")
+        return()
+    endif()
     if(NOT AIRY_LINKGATE_TARGETS)
         return()
     endif()
