@@ -815,9 +815,9 @@ section "P" "B4 构建收口（corekern include 面 + CLI 零内核机制）"
 
 _whitelist="$ROOT/link-whitelist.txt"
 
-# link-whitelist.txt 为本地策略输入、不随仓分发：缺失时跳过本项而非判红。
+# link-whitelist.txt 为 B4 的判据输入，随仓入库：缺失即判红，不再降级跳过。
 if [ ! -f "$_whitelist" ]; then
-    skip "P1 link-whitelist.txt 缺失（本地策略输入，未随仓分发）"
+    bad "P1 link-whitelist.txt 缺失（判据输入，fail-closed）"
 else
 _p1_line="$(grep -E '^airy_cli:' "$_whitelist" || true)"
 if [ -z "$_p1_line" ]; then
@@ -1964,9 +1964,11 @@ fi
 # 链接，白名单条目存在（linkgate 的空值条目即 fail-closed 机器判据）。
 _af2_bad=""
 _wh="$ROOT/link-whitelist.txt"
-# 白名单不随仓分发：缺失时该空允许集判据无输入，跳过而不判红。
+# 白名单随仓入库：缺失即无输入，空允许集判据直接判红。
 if [ -f "$_wh" ]; then
     grep -q '^supervisor_d:$' "$_wh" || _af2_bad="$_af2_bad 空允许集条目缺失"
+else
+    _af2_bad="$_af2_bad link-whitelist.txt 缺失"
 fi
 _sd="$ROOT/daemons/supervisor_d"
 [ -f "$_sd/CMakeLists.txt" ] || _af2_bad="$_af2_bad supervisor_d CMakeLists 缺失"
@@ -2447,7 +2449,6 @@ fi
 if [ "${AIRY_GATE_STRICT:-0}" = "1" ] && [ "$SKIP" -gt 0 ]; then
     while IFS= read -r _s; do
         case "$_s" in
-            "P1 link-whitelist.txt 缺失"*) ;;
             "P4 未收到 AIRY_GATE_BUILD_DIR"*) ;;
             "P5 未收到 AIRY_GATE_BUILD_DIR"*) ;;
             "T6 判据6 console 仓未检出"*) ;;
