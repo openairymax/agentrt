@@ -4,6 +4,20 @@ name: Release Publish
 # publish-npm 仍串行在 publish-atomgit 之后，保持数据权威面先行。
 on:
   workflow_call:
+    # 发布段独占写权令牌；构建与签名凭据不下发到本段。
+    secrets:
+      GH_PULL_TOKEN:
+        required: false
+      GH_TOKEN:
+        required: false
+      GH_PUSH_TOKEN:
+        required: false
+      ATOMGIT_TOKEN:
+        required: false
+      GT_TOKEN:
+        required: false
+      NPM_TOKEN:
+        required: false
 
 permissions:
   contents: write

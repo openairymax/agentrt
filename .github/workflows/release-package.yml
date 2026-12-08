@@ -3,6 +3,20 @@ name: Release Package & Sign
 # 三个作业依赖段内 `release` 产物；任一失败即本段失败，发布段不启动。
 on:
   workflow_call:
+    # 聚合需跨仓只读检出；签名仅本段使用，发布令牌不下发到本段。
+    secrets:
+      GH_PULL_TOKEN:
+        required: false
+      GH_TOKEN:
+        required: false
+      COSIGN_PRIVATE_KEY:
+        required: false
+      COSIGN_PASSWORD:
+        required: false
+      GPG_PRIVATE_KEY:
+        required: false
+      GPG_PASSPHRASE:
+        required: false
 
 permissions:
   contents: read

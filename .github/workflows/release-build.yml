@@ -4,6 +4,12 @@ name: Release Build Matrix
 # （release.yml）单点定义，本文件不自带 on: push。
 on:
   workflow_call:
+    # 构建只做跨仓只读检出，仅需读权令牌；签名与发布凭据不下发到本段。
+    secrets:
+      GH_PULL_TOKEN:
+        required: false
+      GH_TOKEN:
+        required: false
 
 permissions:
   contents: read

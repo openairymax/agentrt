@@ -30,11 +30,11 @@ on:
 #   4) publish-mirror —— 同仓 Releases 上传 + 同仓 workflow dispatch，
 #      已改用 secrets.GITHUB_TOKEN（R27 最小权限，不再借用 PAT）。
 #   5) publish-npm —— 仅 NPM_TOKEN（发布 npm 薄壳，与 GitHub 无关）。
-#   回落链保证新 secret 未下发时既有发布不中断；拆分完成后删除 GH_TOKEN
-#   即可验证最小权限成立。
+# 0.1.21 A5：段间改为按需显式传递（不再 secrets: inherit），各段在
+# workflow_call.secrets 内声明各自消费面；回落链保证新 secret 未下发时
+# 既有发布不中断，拆分完成后删除 GH_TOKEN 即可验证最小权限成立。
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 # 同 tag 并发单飞：重跑同 tag 时自动取消旧 run（不同 tag 互不阻塞）。
 concurrency:
@@ -73,22 +73,37 @@ jobs:
   build:
     needs: [preflight]
     uses: ./.github/workflows/release-build.yml
-    secrets: inherit
+    secrets:
+      GH_PULL_TOKEN: ${{ secrets.GH_PULL_TOKEN }}
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
     permissions:
       contents: read
-      actions: read
+      # ci-green 在纯文档 commit 上需以 workflow_dispatch 补验门禁
+      actions: write
 
   package:
     needs: [build]
     uses: ./.github/workflows/release-package.yml
-    secrets: inherit
+    secrets:
+      GH_PULL_TOKEN: ${{ secrets.GH_PULL_TOKEN }}
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+      COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
     permissions:
       contents: read
 
   publish:
     needs: [package]
     uses: ./.github/workflows/release-publish.yml
-    secrets: inherit
+    secrets:
+      GH_PULL_TOKEN: ${{ secrets.GH_PULL_TOKEN }}
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      GH_PUSH_TOKEN: ${{ secrets.GH_PUSH_TOKEN }}
+      ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
+      GT_TOKEN: ${{ secrets.GT_TOKEN }}
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     permissions:
       contents: write
       actions: write
