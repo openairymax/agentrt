@@ -278,9 +278,10 @@ inputs:
     # 67950cfd：heapstore 2508697 的 trace 落盘去锁化把机制核推到实测 77166
     # （+51），本 pin 抬到同一数值并带上 RATCHET-JUSTIFY。不 bump 则 CI 仍按
     # core=77115 判超，本地绿而 CI 红。
-    # 10ac8d4e：link-whitelist.txt 改为本地策略输入，Gate 24/25 缺失时告警
-    # 跳过。不 bump 则 CI 仍执行按 exit 3 判红的旧门禁，干净检出必红。
-    default: '10ac8d4e9b762f895d29559d2c30df2e0e32978d'
+    # 10ac8d4e：link-whitelist.txt 改为本地策略输入，Gate 24/25 缺失时跳过。
+    # f396cc92：跳过改记 WARN（专用退出码 4），不再按 PASS 记账。不 bump 则
+    # CI 仍执行按 exit 3 判红的旧门禁，干净检出必红。
+    default: 'f396cc92f99f6e1327722e650072d8a28ddfc6dc'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
