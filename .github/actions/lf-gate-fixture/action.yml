@@ -304,7 +304,10 @@ inputs:
     # 阻断；link-whitelist.txt 已随 agentrt 分发。
     # 7d24c4a：三账 pin 收敛（core 75489 / facade 78769 / cupolas 18996），
     # Gate 42 要求逐数对齐。不 bump 则 CI 仍按旧账判滞后。
-    default: '7d24c4ab8020e922947b6fbc96cc2307bbd7f62b'
+    # 65b6d03：facade pin 78769 → 78818（+49，daemons fa50de2e 的流式
+    # ErrorModel 帧与 protocols 5eccbd8/4ed7bde 的 A2A 归属修复），
+    # RATCHET-JUSTIFY 随该提交。不 bump 则 LocBudget/g42 判「实测多 49 行」。
+    default: '65b6d03e924d8d33f476fb618ac96286ecd62d26'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
