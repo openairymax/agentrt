@@ -1059,18 +1059,18 @@ if(AIRY_BUILD_ALL)
         set(COG_CONTRACT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/atoms/coreloopthree/include")
     endif()
 
-    # gateway_d 业务面源目录探测（0.1.19 刀H：gateway/src/biz 迁出）。
-    # 业务处理器依赖 daemon 公共层与 gateway_d 协议适配头，归属产品/daemon
-    # 面而非 gateway 机制核，故寄宿 products/gateway_biz。优先级：显式 -D
-    # 变量 → GATEWAY_BIZ_ROOT 环境 → AIRY_PRODUCTS_CANDS。缺席时 gateway_d
-    # 整体不装配（不产生桩实现）。
-    if(NOT GATEWAY_BIZ_SRC_DIR AND DEFINED ENV{GATEWAY_BIZ_ROOT})
-        set(GATEWAY_BIZ_SRC_DIR "$ENV{GATEWAY_BIZ_ROOT}")
+    # gateway_d 派发面源目录探测（0.1.19 刀H：gateway/src/biz 迁出）。
+    # 派发处理器依赖 daemon 公共层与 gateway_d 协议适配头，归属产品/daemon
+    # 面而非 gateway 机制核，故寄宿 products/gateway-dispatch。优先级：显式
+    # -D 变量 → GATEWAY_DISPATCH_ROOT 环境 → AIRY_PRODUCTS_CANDS。缺席时
+    # gateway_d 整体不装配（不产生桩实现）。
+    if(NOT GATEWAY_DISPATCH_SRC_DIR AND DEFINED ENV{GATEWAY_DISPATCH_ROOT})
+        set(GATEWAY_DISPATCH_SRC_DIR "$ENV{GATEWAY_DISPATCH_ROOT}")
     endif()
-    if(NOT GATEWAY_BIZ_SRC_DIR)
+    if(NOT GATEWAY_DISPATCH_SRC_DIR)
         foreach(_prod IN LISTS AIRY_PRODUCTS_CANDS)
-            if(EXISTS "${_prod}/gateway_biz/CMakeLists.txt")
-                set(GATEWAY_BIZ_SRC_DIR "${_prod}/gateway_biz")
+            if(EXISTS "${_prod}/gateway-dispatch/CMakeLists.txt")
+                set(GATEWAY_DISPATCH_SRC_DIR "${_prod}/gateway-dispatch")
                 break()
             endif()
         endforeach()

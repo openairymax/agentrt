@@ -51,27 +51,27 @@ KIND_HOME = {
     "task_submit": "task",
 }
 KIND_ENUM = {
-    "fwd": "GW_CAP_KIND_FWD",
-    "mem": "GW_CAP_KIND_MEM",
-    "llm_list": "GW_CAP_KIND_LLM_LIST",
-    "tool_approve": "GW_CAP_KIND_TOOL_APPROVE",
-    "hall": "GW_CAP_KIND_HALL",
-    "agent_run": "GW_CAP_KIND_AGENT_RUN",
-    "task_submit": "GW_CAP_KIND_TASK_SUBMIT",
+    "fwd": "GATEWAY_DISPATCH_CAP_KIND_FWD",
+    "mem": "GATEWAY_DISPATCH_CAP_KIND_MEM",
+    "llm_list": "GATEWAY_DISPATCH_CAP_KIND_LLM_LIST",
+    "tool_approve": "GATEWAY_DISPATCH_CAP_KIND_TOOL_APPROVE",
+    "hall": "GATEWAY_DISPATCH_CAP_KIND_HALL",
+    "agent_run": "GATEWAY_DISPATCH_CAP_KIND_AGENT_RUN",
+    "task_submit": "GATEWAY_DISPATCH_CAP_KIND_TASK_SUBMIT",
 }
 
 # 超时预算引用（0.1.21 C-21）：清单可写 "budget:<tier>" 代替毫秒字面量，
-# 生成期落为预算层哨兵，运行期由 gw_cap_ns_timeout 到预算树取毫秒，使
-# 网关转发超时与 llm_d/tool_d 共用同一真值源。两处各写一个数字必然漂移
-# （曾出现 90s 与 85s 只差 5s 余量）。静态初始化不允许函数调用，故表里
-# 只能放哨兵常量。
+# 生成期落为预算层哨兵，运行期由 gateway_dispatch_cap_ns_timeout 到预算树
+# 取毫秒，使网关转发超时与 llm_d/tool_d 共用同一真值源。两处各写一个数字
+# 必然漂移（曾出现 90s 与 85s 只差 5s 余量）。静态初始化不允许函数调用，
+# 故表里只能放哨兵常量。
 BUDGET_REF = "budget:"
 BUDGET_EXPRS = {
-    "client": "GW_TMO_BUDGET_CLIENT",
-    "server": "GW_TMO_BUDGET_SERVER",
-    "provider": "GW_TMO_BUDGET_PROVIDER",
-    "tool": "GW_TMO_BUDGET_TOOL",
-    "tool_outer": "GW_TMO_BUDGET_TOOL_OUTER",
+    "client": "GATEWAY_DISPATCH_TMO_BUDGET_CLIENT",
+    "server": "GATEWAY_DISPATCH_TMO_BUDGET_SERVER",
+    "provider": "GATEWAY_DISPATCH_TMO_BUDGET_PROVIDER",
+    "tool": "GATEWAY_DISPATCH_TMO_BUDGET_TOOL",
+    "tool_outer": "GATEWAY_DISPATCH_TMO_BUDGET_TOOL_OUTER",
 }
 
 
@@ -341,7 +341,7 @@ def render_policy(model):
     lines.append("/* 由 tools/codegen/gateway_gen.py 从 gateway/.manifest 生成，勿手改。 */")
     lines.append("/* Generator: v%s */" % GENERATOR_VERSION)
     lines.append("")
-    lines.append("static const gw_ns_pol_t GW_NS_POLICY[] = {")
+    lines.append("static const gateway_dispatch_ns_pol_t GATEWAY_DISPATCH_NS_POLICY[] = {")
     for ns in model["namespaces"]:
         lines.append('    {"%s", "%s", %s, %s, %s, %s, %d, %d},' % (
             ns["ns"], ns["owner"],
@@ -352,20 +352,20 @@ def render_policy(model):
             1 if ns["l2_pass"] else 0,
             1 if ns["route"] else 0))
     lines.append("};")
-    lines.append("#define GW_NS_POLICY_N (sizeof(GW_NS_POLICY) / sizeof(GW_NS_POLICY[0]))")
+    lines.append("#define GATEWAY_DISPATCH_NS_POLICY_N (sizeof(GATEWAY_DISPATCH_NS_POLICY) / sizeof(GATEWAY_DISPATCH_NS_POLICY[0]))")
     lines.append("")
-    lines.append("static const gw_cap_t GW_CAP_REGISTRY[] = {")
+    lines.append("static const gateway_dispatch_cap_t GATEWAY_DISPATCH_CAP_REGISTRY[] = {")
     for ns in model["namespaces"]:
         for cap in ns["caps"]:
             lines.append(cap_row(ns["ns"], cap, ns, model["l2_methods"]))
     lines.append("};")
-    lines.append("#define GW_CAP_REGISTRY_N (sizeof(GW_CAP_REGISTRY) / sizeof(GW_CAP_REGISTRY[0]))")
+    lines.append("#define GATEWAY_DISPATCH_CAP_REGISTRY_N (sizeof(GATEWAY_DISPATCH_CAP_REGISTRY) / sizeof(GATEWAY_DISPATCH_CAP_REGISTRY[0]))")
     lines.append("")
-    lines.append("static const char *const GW_L2_METHODS[] = {")
+    lines.append("static const char *const GATEWAY_DISPATCH_L2_METHODS[] = {")
     for name in model["l2_methods"]:
         lines.append('    "%s",' % name)
     lines.append("};")
-    lines.append("#define GW_L2_METHODS_N (sizeof(GW_L2_METHODS) / sizeof(GW_L2_METHODS[0]))")
+    lines.append("#define GATEWAY_DISPATCH_L2_METHODS_N (sizeof(GATEWAY_DISPATCH_L2_METHODS) / sizeof(GATEWAY_DISPATCH_L2_METHODS[0]))")
     lines.append("")
     return "\n".join(lines)
 
@@ -376,11 +376,11 @@ def render_sock(model):
     lines.append("/* 由 tools/codegen/gateway_gen.py 从 gateway/.manifest 生成，勿手改。 */")
     lines.append("/* Generator: v%s */" % GENERATOR_VERSION)
     lines.append("")
-    lines.append("static const gw_sock_bind_t GW_SOCKS[] = {")
+    lines.append("static const gateway_dispatch_sock_bind_t GATEWAY_DISPATCH_SOCKS[] = {")
     for key in model["socks"]:
-        lines.append('    {"%s", GW_SOCK_FIELD(%s)},' % (key, key))
+        lines.append('    {"%s", GATEWAY_DISPATCH_SOCK_FIELD(%s)},' % (key, key))
     lines.append("};")
-    lines.append("#define GW_SOCKS_N (sizeof(GW_SOCKS) / sizeof(GW_SOCKS[0]))")
+    lines.append("#define GATEWAY_DISPATCH_SOCKS_N (sizeof(GATEWAY_DISPATCH_SOCKS) / sizeof(GATEWAY_DISPATCH_SOCKS[0]))")
     lines.append("")
     return "\n".join(lines)
 
