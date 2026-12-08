@@ -113,9 +113,9 @@ jobs:
       # GH_PUSH_TOKEN；两个新 secret 未配置时回落既有 GH_TOKEN，行为
       # 不变，运维补齐后即完成最小权限拆分。
       GITHUB_PAT: ${{ secrets.GH_PUSH_TOKEN || secrets.GH_TOKEN }}
-      # 快照提交署名（R2 / COMMIT-AUDIT §4 / .mailmap）：发布自动化账号不得
-      # 出现在 Signed-off-by 中，快照以发布操作者（.mailmap 规范自然人身份）
-      # 提交并 -s 落署名；出现多操作者后改 repo variables 下发。
+      # 快照提交署名（R2）：发布自动化账号不得出现在 Signed-off-by 中，
+      # 快照以发布操作者（规范自然人身份）提交并 -s 落署名；出现多操作者
+      # 后改 repo variables 下发。
       AIRY_SNAP_NAME: 'Liren Wang'
       AIRY_SNAP_EMAIL: 'wangliren@spharx.cn'
       # 同 tag 重发/修复：OBS 预签名 PUT 按文件名覆盖，设置

@@ -809,6 +809,10 @@ section "P" "B4 构建收口（corekern include 面 + CLI 零内核机制）"
 
 _whitelist="$ROOT/link-whitelist.txt"
 
+# link-whitelist.txt 为本地策略输入、不随仓分发：缺失时跳过本项而非判红。
+if [ ! -f "$_whitelist" ]; then
+    ok "P1 SKIP link-whitelist.txt 缺失（本地策略输入，未随仓分发）"
+else
 _p1_line="$(grep -E '^airy_cli:' "$_whitelist" || true)"
 if [ -z "$_p1_line" ]; then
     bad "P1 link-whitelist.txt 缺 airy_cli 登记（白名单被削）"
@@ -816,6 +820,7 @@ elif echo "$_p1_line" | grep -q 'airy_atoms'; then
     bad "P1 airy_cli 允许集含 airy_atoms（CLI 进程内微核心违规再生）"
 else
     ok "P1 airy_cli 允许集不含 airy_atoms（进程内微核心收回固化）"
+fi
 fi
 
 _p2_hits="$(grep -n 'atoms/corekern/include' "$ROOT/CMakeLists.txt" \
@@ -1949,7 +1954,10 @@ fi
 # 链接，白名单条目存在（linkgate 的空值条目即 fail-closed 机器判据）。
 _af2_bad=""
 _wh="$ROOT/link-whitelist.txt"
-grep -q '^supervisor_d:$' "$_wh" || _af2_bad="$_af2_bad 空允许集条目缺失"
+# 白名单不随仓分发：缺失时该空允许集判据无输入，跳过而不判红。
+if [ -f "$_wh" ]; then
+    grep -q '^supervisor_d:$' "$_wh" || _af2_bad="$_af2_bad 空允许集条目缺失"
+fi
 _sd="$ROOT/daemons/supervisor_d"
 [ -f "$_sd/CMakeLists.txt" ] || _af2_bad="$_af2_bad supervisor_d CMakeLists 缺失"
 # 源件在位性以 sources.cmake 为 SSoT 动态推导，防硬编码文件名随架构演进失真

@@ -7,7 +7,7 @@ name: Commit Audit
 # 否则钩子与 CI 各有一套，迟早一边先松。
 #
 # 只判 AIRY_COMMIT_BASE..HEAD 的新增提交：历史不改写（§2.3 第 4 条），
-# 旧提交的问题登记在 COMMIT-AUDIT.md，由 L-10 普查出账。
+# 旧提交的问题登记在本地 COMMIT-AUDIT.md（不入库），由 L-10 普查出账。
 
 on:
   push:
