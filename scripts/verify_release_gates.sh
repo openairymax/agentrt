@@ -1565,27 +1565,27 @@ else
     fi
 fi
 
-_lg="$ROOT/atoms/coreloopthree/src/lang_gateway"
-# §256：lang_gateway 策略载荷已迁出机制核至生态层 products/lang_gateway
-# （数据契约经 airy_lang_gw_ops.h 入核）；伞仓布局下源位于 agentrt 同级
+_lg="$ROOT/atoms/coreloopthree/src/language_policy"
+# §256：language-policy 策略载荷已迁出机制核至生态层 products/language-policy
+# （数据契约经 airy_language_policy_ops.h 入核）；伞仓布局下源位于 agentrt 同级
 # products 下，CI 取料落点为 agent-workload/products。全部缺失时 _lg 悬空
 # → X0 结构性判红 fail-closed，符合门禁语义。
-for _lg_cand in "$ROOT/atoms/coreloopthree/src/lang_gateway" \
-                "$ROOT/../products/lang_gateway/src" \
-                "$ROOT/agent-workload/products/lang_gateway/src"; do
+for _lg_cand in "$ROOT/atoms/coreloopthree/src/language_policy" \
+                "$ROOT/../products/language-policy/src" \
+                "$ROOT/agent-workload/products/language-policy/src"; do
     if [ -d "$_lg_cand" ]; then _lg="$_lg_cand"; break; fi
 done
-_lg_tests="$ROOT/atoms/coreloopthree/tests/unit/test_lang_gateway.c"
-for _lg_cand in "$ROOT/atoms/coreloopthree/tests/unit/test_lang_gateway.c" \
-                "$ROOT/../products/lang_gateway/tests/unit/test_lang_gateway.c" \
-                "$ROOT/agent-workload/products/lang_gateway/tests/unit/test_lang_gateway.c"; do
+_lg_tests="$ROOT/atoms/coreloopthree/tests/unit/test_language_policy.c"
+for _lg_cand in "$ROOT/atoms/coreloopthree/tests/unit/test_language_policy.c" \
+                "$ROOT/../products/language-policy/tests/unit/test_language_policy.c" \
+                "$ROOT/agent-workload/products/language-policy/tests/unit/test_language_policy.c"; do
     if [ -f "$_lg_cand" ]; then _lg_tests="$_lg_cand"; break; fi
 done
-section "X" "B6 语言网关校准与路由（校准异步化/容量 SSoT/阈值同源 V6.1~V6.3 机制防回潮）"
+section "X" "B6 语言策略校准与路由（校准异步化/容量 SSoT/阈值同源 V6.1~V6.3 机制防回潮）"
 
 _lg_missing=""
 for _f in "$_lg/canonical.h" "$_lg/lang_router.c" "$_lg/calibrator.c" \
-          "$_lg/lang_gateway.c" \
+          "$_lg/language_policy.c" \
           "$_lg_tests"; do
     [ -f "$_f" ] || _lg_missing="$_lg_missing $(basename "$_f")"
 done
@@ -1594,7 +1594,7 @@ if [ -n "$_lg_missing" ]; then
 else
     if grep -q 'void cal_worker_post' "$_lg/canonical.h" \
         && grep -q '懒启动' "$_lg/calibrator.c" \
-        && grep -q 'cal_worker_stop(gw)' "$_lg/lang_gateway.c"; then
+        && grep -q 'cal_worker_stop(lp)' "$_lg/language_policy.c"; then
         ok "X1 校准后台 worker 异步化在位（V6.1：懒启动+pending 合并，首轮不阻塞请求路径）"
     else
         bad "X1 校准回潮为请求路径同步执行（V6.1 退化）"
