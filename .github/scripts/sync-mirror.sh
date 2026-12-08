@@ -6,7 +6,8 @@
 # 同步对象从伞仓（agent-workload/tools/docs/...）收窄为 agentrt + 其
 # 6 个叶子子模块（atoms/commons/daemons/gateway/heapstore/protocols）
 # + 发布链消费的 sibling 数据仓（tools/sdk/ecosystem）。§254a 起 cupolas
-# 叶子挂点迁出至 products 装配仓，经其 .gitmodules BFS 自动入队（另顺带
+# 挂点迁出至 products 装配仓；0.1.19 刀H 后续治理已将其由子模块吸收为
+# products 内普通目录，故不再作为独立仓入队（另顺带
 # 同步 desktop/docker；memoryrovol 命中 SKIP_LIST 关闭源豁免）。0.1.13
 # 收口项：rc2 实证镜像落后阻塞 e2e，纳入自动通道。伞仓 airymaxhub 恢复
 # 纯容器，不再承载任何流水线。
@@ -376,7 +377,8 @@ rm -f "$gm"
 # 落后 5 提交、缺 e2e-clean-room.sh → e2e exit 127。0.1.13 收口项：纳入
 # 自动镜像通道，消除人工快进依赖。sdk 的嵌套子模块（tui/sdk-python，相对
 # URL ../tui.git）由 sync_repo 的 HEAD:.gitmodules BFS 自动入队，无需列名；
-# §254a 起 cupolas 挂点迁出至 products，随其 .gitmodules 自动入队。
+# §254a 起 cupolas 挂点迁出至 products；0.1.19 刀H 后续治理已吸收为
+# products 内普通目录，不再经 .gitmodules BFS 入队。
 # 0.1.21 P1-11：docs（公开顶层文档仓）纳入镜像白名单——此前仅靠人工
 # 推 Gitee，镜像长期落后；closed-docs 仍由 SKIP_LIST 关闭源豁免。
 QUEUE+=(docs tools sdk ecosystem products)

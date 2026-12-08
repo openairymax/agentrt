@@ -201,8 +201,9 @@ clone_sibling() {
 }
 
 # 按 SHA 物化装配输入（与 lf-gate-fixture 同一取料语义）：--no-checkout 建壳、
-# fetch 指定 SHA 再 checkout，得到 detached 锁定快照；嵌套 gitlink（sdk→tui、
-# products→cupolas）随该 commit 记录的 gitlink 检出。末三行是决定性断言——
+# fetch 指定 SHA 再 checkout，得到 detached 锁定快照；嵌套子模块（sdk→tui、
+# products→memoryrovol，后者 update=none 故 --init 不拉取）随该 commit
+# 记录的状态处理。末三行是决定性断言——
 # HEAD 必须等于 pin、需物化的子模块不得空树，否则发行装配的快照与门禁验证的
 # 快照不同一，本脚本宁红不降级。认证复用脚本顶部写入的 ~/.netrc。
 pin_sibling() {

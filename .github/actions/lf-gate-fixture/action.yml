@@ -8,13 +8,13 @@ description: |
     - tools      → _tools/scripts/ops/templates/permission_rules.yaml：
                    M3 组 MCP 暴露集 ⊆ external 授权集断言
                    （脚本 L663：本地无仓仅限 skip，CI 侧由本 action fail-closed 兜底）。
-    - products   → agent-workload/products/{gateway_biz,cupolas,lang_gateway,
-                   cognition,canary}：0.1.19 刀H 起 gateway 业务面寄宿 gateway_biz，
-                   release-gates 的 AI/AM/AF 组直接读取其源文件；五件同时是
-                   agentrt 构建的装配输入（cupolas 缺席则 cupolas_d /
-                   airy_security_dome 不装配，全部 daemon 二进制缺失；canary
-                   缺席则 BUILD_CANARY=ON 只能 warn "not mounted"，金丝雀
-                   机制核从未在门禁树编译过）。
+    - products   → agent-workload/products/{gateway-dispatch,cupolas,lang_gateway,
+                   cognition,canary}：0.1.19 刀H 起 gateway 派发面寄宿
+                   gateway-dispatch，release-gates 的 AI/AM/AF 组直接读取其源
+                   文件；五件同时是 agentrt 构建的装配输入（cupolas 缺席则
+                   cupolas_d / airy_security_dome 不装配，全部 daemon 二进制
+                   缺失；canary 缺席则 BUILD_CANARY=ON 只能 warn "not mounted"，
+                   金丝雀机制核从未在门禁树编译过）。
 
   取料腿可按调用方裁剪（inputs.legs）；构建腿只取 products 时与门禁腿共用
   同一 pin，保证「门禁验证的产品件」即「构建装配的产品件」。
@@ -284,8 +284,9 @@ inputs:
     default: 'f396cc92f99f6e1327722e650072d8a28ddfc6dc'
   products_sha:
     description: >-
-      products 仓锁定 commit（判据消费与装配输入：gateway_biz 业务面源文件、
-      cupolas 策略单元（子模块）、lang_gateway 语言网关、cognition 认知件）
+      products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
+      文件、cupolas 策略单元（普通目录）、lang_gateway 语言网关、cognition
+      认知件）
     required: false
     # a56d530：cupolas 去掉 C11 原子量的花括号初始化（clang 拒绝，
     # macOS 构建腿因此编译失败，run #556 实证）；70bc6aa：cupolas 的
@@ -293,7 +294,7 @@ inputs:
     # <stdatomic.h>（C1189，ci-debug #1356 实证）；dcf2a80：cognition
     # 线程安全测试改用 platform 跨平台线程面 airy_thread_create/join，
     # MSVC 不再裸引 pthread（LNK2001，ci-debug #1359 实证）。
-    # 4e429bd：gateway_biz 协议宏收敛为 GW_PROTO_DETECT_LLM_API（与 agentrt
+    # 4e429bd：gateway-dispatch 协议宏收敛为 GW_PROTO_DETECT_LLM_API（与 agentrt
     # 枚举同名；旧 pin 的 GW_PROTO_DETECT_OPENAI 已不存在，Gate/Build 腿
     # 报未声明标识符）；cognition standalone 增补 memory provider 装配锚；
     # lang_gateway 分词族归属下沉产品侧。
@@ -336,7 +337,7 @@ inputs:
     # yaml_size() 的 key==NULL 终点）。与旧 pin 单提交差，仅
     # cupolas/tests/unit/test_yaml_minimal.c，不触判据消费路径；不 bump 则
     # 该回归在 CI 中永不执行（pin 之外的测试树等于不存在）。
-    # 6d29323：gateway_biz 的网关默认超时改由预算树 server 层给出（0.1.21
+    # 6d29323：gateway-dispatch 的网关默认超时改由预算树 server 层给出（0.1.21
     # C-21：超时统一档位表，provider ≤ server ≤ client）。旧 pin a562df4 的
     # 业务面仍写死字面量，L1 判「预算树取料链断裂」，本地绿而 CI 红。
     # d1ce79f：cupolas/cognition 三处测试去掉 msvc 不支持的 unsetenv 与
@@ -354,7 +355,7 @@ inputs:
     # 70ab3f2：cupolas 与 memoryrovol 的 RUN_TEST 改为比较失败计数水位
     # （断言失败不再被宏吞掉后仍报通过）。判据消费面只涉测试宏，产品源
     # 零差异；不 bump 则 Gate 52 与打包取到旧宏，假绿灯面仍在。
-    # 9fea1e8：gateway_biz 与 gateway_d 的裸名解析面改挂
+    # 9fea1e8：gateway-dispatch 与 gateway_d 的裸名解析面改挂
     # GATEWAY_COMMON_INCLUDE_DIRS（gateway 分层后 aipc/ 与 hall/ 子目录
     # 里的头在业务面不可解析，Linux 与 macOS 同一错误）；同批 cupolas
     # gitlink 前进到 666305f（S30-P1-6 策略基线 YAML 单点导入 PDP 运行集）。
@@ -386,7 +387,7 @@ inputs:
     # d641297：cupolas 前进至 397663e（口令生成改拒绝采样并按字符类保底）。
     # 旧实现对随机字节取模 66，特殊字符区永不出现，cupolas_security_tests
     # 的 password_has_special 恒红；新快照保证四类字符各至少一位。
-    # eaf0e09：gateway_biz 的业务入口上下文新增 service 句柄（O-69 状态/健康
+    # eaf0e09：gateway-dispatch 的业务入口上下文新增 service 句柄（O-69 状态/健康
     # 查询接线），gw_boot.c 的 entry->service 在旧 pin 下无此成员，四腿
     # 同一编译错误（linux/macos: no member named 'service'；MSVC C2039）。
     # 同批带入 ml_planner 模型文件校验与 cupolas 指针前推至 dee0424，
@@ -396,7 +397,7 @@ inputs:
     # safety_guard_check_permission_ex（O-35），而 5fb9260 才引入该声明与
     # 定义，旧 pin dee0424 四腿隐式声明判红；b620480 另修 vault keyring
     # 三处 banned memcpy poison（QG Compile 判红）。canary 五态门禁与
-    # cognition grad/verifier/parser 增量随 pin 首次进 CI 编译。gateway_biz
+    # cognition grad/verifier/parser 增量随 pin 首次进 CI 编译。gateway-dispatch
     # 与 lang_gateway 指针在 eaf0e09..5b4e2f8 零差异，判据消费路径不触。
     # 7bd29dd：cognition gccp_ocp.c 两处与 canary canary_core.c 一处裸
     # memset 改 __builtin_memset（r85 QG Compile 判红实证 gccp 两处；
@@ -409,9 +410,9 @@ inputs:
     # 6491232：cognition O-99 语义复核真实注入（模型 B 二值裁决，轻载
     # 档显式清空回调）与 O-82 无运行时拒绝假加载；同时前推 cupolas
     # （O-100 影子采样接进 check_permission、O-105 UDS 收敛）与
-    # memoryrovol（O-79 巡检线程随句柄生命周期启停）。gateway_biz 与
+    # memoryrovol（O-79 巡检线程随句柄生命周期启停）。gateway-dispatch 与
     # lang_gateway 指针不变，判据消费路径不触。
-    # 4b5a7b5：gateway_biz 的 MCP 工具目录在 tool_d 晚于 gateway_d 就绪时
+    # 4b5a7b5：gateway-dispatch 的 MCP 工具目录在 tool_d 晚于 gateway_d 就绪时
     # 重试拉取（16 次 / 250ms）。旧 pin 下干净安装的首次 tools/call 恒
     # -6 not-found；本批实机复验依赖该重试，不 bump 则 CI 仍取无重试源。
     # 0df384f：cupolas 显式 policy.activate 先收束在航灰度会话（影子态
@@ -424,9 +425,13 @@ inputs:
     # 判据消费面不触，仅测试文件；不 bump 则两处红仍在门禁树中。
     # f50672e：0.1.21 全量复审缺陷批的产品面。cupolas f708ba9 在落盘与读取
     # 两个方向拒绝超长 keyring 密钥、b995e63 让 vault 导出以 0600 创建；
-    # gateway_biz 6811ea5 让超长 epoch 帧进入丢弃态而非断连。本 pin 等于伞仓
+    # gateway-dispatch 6811ea5 让超长 epoch 帧进入丢弃态而非断连。本 pin 等于伞仓
     # agent-workload 记录的 products gitlink，门禁验证的即发行装配的。
-    default: 'f50672e4d12f23bdd5613b464e9b05a0459026ed'
+    # 3719496：products 将 gateway_biz 重命名为 gateway-dispatch，并把
+    # cupolas 由子模块吸收为普通目录。本条 pin 必须携带该改名，否则
+    # sparse-checkout 取不到 gateway-dispatch、submodule update 也对
+    # cupolas 失效。判据消费面仅路径改名，无内容漂移。
+    default: '3719496694362a7870e4ccc6df38d912d04d4a3a'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
@@ -497,10 +502,9 @@ runs:
       run: |
         set -euo pipefail
         # sparse 浅克隆取五件装配输入与判据源；落点与 verify_release_gates.sh
-        # 的候选二一致（$ROOT/agent-workload/products/<件>）。cone 模式的
-        # sparse-checkout 把 gitlink 索引项当作文件而非目录，对 cupolas 直接
-        # 判 "not a directory"（run #555 实证），故显式 --skip-checks；其后
-        # 仍需 submodule update 才检出策略单元源。memoryrovol 声明
+        # 的候选二一致（$ROOT/agent-workload/products/<件>）。cupolas 已由
+        # 子模块转为普通目录（0.1.19 刀H 后续治理），故不再需要 --skip-checks
+        # 的 gitlink 特判，也不再需要 submodule update。memoryrovol 声明
         # update=none，按路径限定不触发。末行五件 test 兜底，取料失败即红
         # （fail-closed，不得静默降级——缺席会使 cupolas_d 静默不装配，
         # 使 canary 机制核只 warn "not mounted" 而从不进编译）。
@@ -512,9 +516,8 @@ runs:
           sleep 20
         done
         git -C agent-workload/products checkout -q "${{ inputs.products_sha }}"
-        git -C agent-workload/products sparse-checkout set --skip-checks \
-          gateway_biz cupolas lang_gateway cognition canary
-        git -C agent-workload/products submodule update --init --depth 1 -- cupolas
-        for _face in gateway_biz cupolas lang_gateway cognition canary; do
+        git -C agent-workload/products sparse-checkout set \
+          gateway-dispatch cupolas lang_gateway cognition canary
+        for _face in gateway-dispatch cupolas lang_gateway cognition canary; do
           test -f "agent-workload/products/${_face}/CMakeLists.txt"
         done
