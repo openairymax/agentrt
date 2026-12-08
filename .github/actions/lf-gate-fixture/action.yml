@@ -283,7 +283,10 @@ inputs:
     # 10ac8d4e：link-whitelist.txt 改为本地策略输入，Gate 24/25 缺失时跳过。
     # f396cc92：跳过改记 WARN（专用退出码 4），不再按 PASS 记账。不 bump 则
     # CI 仍执行按 exit 3 判红的旧门禁，干净检出必红。
-    default: 'f396cc92f99f6e1327722e650072d8a28ddfc6dc'
+    # da372f84：产品件改名后的门禁跟随（编译锚点改用 LANGUAGE_POLICY_SRC_DIR /
+    # GATEWAY_DISPATCH_SRC_DIR，骨架检查与 layer 扫描换新目录名，ABI 白名单
+    # 换 airy_language_policy_ops.h）。不 bump 则 release-gates 仍取旧锚点。
+    default: 'da372f84ec8fe2f1f666d36fd5689a977ada8df8'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
