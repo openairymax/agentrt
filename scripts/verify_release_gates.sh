@@ -65,20 +65,20 @@ warn_text_ok() { # <files...>
     done
 }
 
-# 0.1.19 刀H：gateway 业务面已迁出机制核，寄宿 products/gateway_biz 产品件
+# 0.1.19 刀H：gateway 派发面已迁出机制核，寄宿 products/gateway-dispatch 产品件
 # （hub 布局下 agentrt 与 products 同级）。独立检出缺产品件时，相关判据
 # 以三路径探测兜底（hub 同级 / CI 取料物化 agent-workload/products / 历史
 # gateway/src/biz），缺一即 fail-closed。
-GW_BIZ="${AIRY_GATE_PRODUCTS_BIZ:-}"
-if [ -z "$GW_BIZ" ]; then
-    for _cand in "$ROOT/../products/gateway_biz" \
-                 "$ROOT/agent-workload/products/gateway_biz" \
+GW_DISPATCH="${AIRY_GATE_PRODUCTS_DISPATCH:-}"
+if [ -z "$GW_DISPATCH" ]; then
+    for _cand in "$ROOT/../products/gateway-dispatch" \
+                 "$ROOT/agent-workload/products/gateway-dispatch" \
                  "$ROOT/gateway/src/biz"; do
-        if [ -d "$_cand" ]; then GW_BIZ="$_cand"; break; fi
+        if [ -d "$_cand" ]; then GW_DISPATCH="$_cand"; break; fi
     done
 fi
-BIZ_FACE() { # <相对路径> → 业务面文件绝对路径（探测基点内直取）
-    printf '%s' "${GW_BIZ:-$ROOT/gateway/src/biz}/$1"
+DISPATCH_FACE() { # <相对路径> → 派发面文件绝对路径（探测基点内直取）
+    printf '%s' "${GW_DISPATCH:-$ROOT/gateway/src/biz}/$1"
 }
 
 _missing=0
@@ -618,7 +618,7 @@ section "L" "R-5 provider 默认超时 < 网关 LLM 转发背压（连不上网�
 # 0.1.20 §13.17.45 批次七：providers 子树迁出 llm_d，成为独立机制格。
 PROVIDER_C="$ROOT/daemons/providers/src/core/registry.c"
 LLM_METHODS="$ROOT/daemons/llm_d/src/rpc/methods.c"
-GW_INTERNAL="$(BIZ_FACE include/gateway_biz_internal.h)"
+GW_INTERNAL="$(DISPATCH_FACE include/gateway_dispatch_internal.h)"
 # 0.1.21 C-21：超时不再各写字面量，统一由预算树档位表给出（provider ≤ server
 # ≤ client）。门禁以预算树为唯一取料点，再校验两个调用点确实取对应层，
 # 避免「档位表自洽、运行态另一套值」的空洞通过。
@@ -649,15 +649,15 @@ _retries="$(_gate_define "$LLM_METHODS" LLM_MAX_RETRIES)"
 _fast_ms="$(_gate_define "$LLM_METHODS" LLM_RETRY_FAST_FAIL_MS)"
 
 _gw_uses_srv=0
-grep -Eq '^#define GW_LLM_DEFAULT_TIMEOUT_MS[[:space:]]+\(\(int\)airy_budget_ms\(AIRY_BUDGET_SERVER\)\)' \
+grep -Eq '^#define GATEWAY_DISPATCH_LLM_DEFAULT_TIMEOUT_MS[[:space:]]+\(\(int\)airy_budget_ms\(AIRY_BUDGET_SERVER\)\)' \
     "$GW_INTERNAL" && _gw_uses_srv=1
 _prov_uses_prv=0
 grep -Fq 'airy_budget_ms(AIRY_BUDGET_PROVIDER)' "$PROVIDER_C" && _prov_uses_prv=1
 
-# 业务面 gateway_biz 的宏取层校验：文件缺席视为取料链断裂（fail-closed），
+# 派发面 gateway-dispatch 的宏取层校验：文件缺席视为取料链断裂（fail-closed），
 # 缺料即判红，不得静默降级。
 if [ ! -f "$GW_INTERNAL" ]; then
-    bad "L1 业务面 gateway_biz_internal.h 未检出（取料链断裂，无法校验预算树取层）"
+    bad "L1 派发面 gateway_dispatch_internal.h 未检出（取料链断裂，无法校验预算树取层）"
 elif [ -z "$_gw_ms" ] || [ -z "$_prov_ms" ] \
    || [ "$_gw_uses_srv" -ne 1 ] || [ "$_prov_uses_prv" -ne 1 ]; then
     bad "L1 预算树取料链断裂（server=${_gw_ms:-<空>}ms provider=${_prov_ms:-<空>}ms gw取server层=$_gw_uses_srv provider取provider层=$_prov_uses_prv）"
@@ -690,7 +690,7 @@ section "M" "R-6 工具授权面 ⊇ MCP 暴露面（双 Schema 解析防回归�
 PDP_RULE_C="$ROOT/cupolas/src/permission/permission_rule.c"
 # §254a：cupolas 叶子仓挂点迁出核心树至 products 装配仓，伞仓布局下源位于
 # agentrt 同级 products/cupolas；CI 取料落点为 agent-workload/products（与
-# GW_BIZ 三候选同构，禁止单点布局分歧）。全部缺失时保留本仓悬空路径 →
+# GW_DISPATCH 三候选同构，禁止单点布局分歧）。全部缺失时保留本仓悬空路径 →
 # 下述 grep fail-closed 判红，符合门禁语义。
 for _pdp_cand in "$ROOT/cupolas/src/permission/permission_rule.c" \
                  "$ROOT/../products/cupolas/src/permission/permission_rule.c" \
@@ -698,7 +698,7 @@ for _pdp_cand in "$ROOT/cupolas/src/permission/permission_rule.c" \
     if [ -f "$_pdp_cand" ]; then PDP_RULE_C="$_pdp_cand"; break; fi
 done
 MCP_BUILTIN="$ROOT/daemons/tool_d/src/rpc/service_builtin.c"
-GW_BACKEND="$(BIZ_FACE src/gateway_biz_backend.c)"
+GW_BACKEND="$(DISPATCH_FACE src/gateway_dispatch_backend.c)"
 
 if grep -Fq 'cupolas_permission_rule_resource' "$PDP_RULE_C" \
    && grep -Fq 'cupolas_permission_rule_allow' "$PDP_RULE_C" \
@@ -709,10 +709,10 @@ else
     bad "M1 permission_rule.c 缺 tool→resource / effect→allow 别名（双 Schema 冲突回归，/mcp 工具将被 fail-closed 全拒）"
 fi
 
-if grep -Fq 'gw_acl_check_tool' "$GW_BACKEND"; then
-    ok "M2 网关工具执行路径经 PEP 判定（gw_acl_check_tool）"
+if grep -Fq 'gateway_dispatch_acl_check_tool' "$GW_BACKEND"; then
+    ok "M2 网关工具执行路径经 PEP 判定（gateway_dispatch_acl_check_tool）"
 else
-    bad "M2 gateway 工具执行路径未接入 PEP（gw_acl_check_tool 缺失，权限判定旁路）"
+    bad "M2 gateway 工具执行路径未接入 PEP（gateway_dispatch_acl_check_tool 缺失，权限判定旁路）"
 fi
 
 if [ ! -f "$MCP_BUILTIN" ]; then
@@ -800,9 +800,9 @@ else
         grep -Fq "$_sym" "$_aipc_face" \
             || bad "N3 统一客户端面缺入口 ${_sym}（客户端面 API 面被削）"
     done
-    grep -Fq 'gw_aipc_call' "$(BIZ_FACE src/gateway_biz_forward.c)" \
-        && ok "N3 gw_svc_call 转调统一客户端面（gw_aipc_call）" \
-        || bad "N3 gw_svc_call 未转调 gw_aipc_call（第二套传输实现回归）"
+    grep -Fq 'gw_aipc_call' "$(DISPATCH_FACE src/gateway_dispatch_forward.c)" \
+        && ok "N3 gateway_dispatch_svc_call 转调统一客户端面（gw_aipc_call）" \
+        || bad "N3 gateway_dispatch_svc_call 未转调 gw_aipc_call（第二套传输实现回归）"
 fi
 
 section "P" "B4 构建收口（corekern include 面 + CLI 零内核机制）"
@@ -1078,7 +1078,7 @@ section "T" "§8 交付防复发判据（DR-1 能力接线 / DR-4 失败可判�
 # 注册表改由构建期生成；门禁经生成器查询面取证（不再 grep .c 字面量）。
 GW_GEN="$ROOT/tools/codegen/gateway_gen.py"
 GW_MANIFEST="$ROOT/gateway/.manifest"
-gw_cap_row() {
+dispatch_cap_row() {
     python3 "$GW_GEN" --manifest "$GW_MANIFEST" --dump-caps 2>/dev/null \
         | awk -F'\t' -v c="$1" '$1==c{print; exit}'
 }
@@ -1122,7 +1122,7 @@ _t1_bad=""
 for _cap in $(grep -rhoE '(cli_gw_call|cli_gw_json|dag_rpc)\("[a-z_]+\.[a-z_0-9]+"' "$CLI/src" 2>/dev/null \
               | sed 's/.*("//' | tr -d '"' | sort -u); do
     _t1_n=$((_t1_n+1))
-    [ -n "$(gw_cap_row "$_cap")" ] || _t1_bad="$_t1_bad $_cap"
+    [ -n "$(dispatch_cap_row "$_cap")" ] || _t1_bad="$_t1_bad $_cap"
 done
 if [ "$_t1_n" -gt 0 ] && [ -z "$_t1_bad" ]; then
     ok "T1 DR-1 用户面能力串全部登记于网关能力表（$_t1_n 项）"
@@ -1140,7 +1140,7 @@ for _cap in llm.complete think.process think.lang_process think.lang_postprocess
             sched.plan sched.absorb sched.dag_submit sched.dag_status \
             sched.dag_list sched.dag_cancel tool.execute; do
     _t2_n=$((_t2_n+1))
-    _line="$(gw_cap_row "$_cap")"
+    _line="$(dispatch_cap_row "$_cap")"
     if [ -z "$_line" ]; then _t2_bad="$_t2_bad $_cap(无网关登记)"; continue; fi
     _ns="$(printf '%s' "$_line" | cut -f2)"
     _m="$(printf '%s' "$_line" | cut -f3)"
@@ -1677,7 +1677,7 @@ section "Z" "B8 架构文档名实一致（V8.3 roadmap_status 实例状态名�
 # 门禁断言「名字在注册表且经表驱动注册」而非固定调用式，避免把重构误判为回潮。
 if grep -q '"roadmap_status"' "$_zrr" \
     && grep -q 'disp_register_all' "$_zrr" \
-    && [ -n "$(gw_cap_row "sched.roadmap_status")" ] \
+    && [ -n "$(dispatch_cap_row "sched.roadmap_status")" ] \
     && grep -q '`roadmap_status`' "$ROOT/daemons/sched_d/README.md" \
     && grep -q 'roadmap_status' "$ROOT/daemons/gateway_d/README.md" \
     && ! grep -rq --exclude-dir=.git --include='*.c' --include='*.h' --include='*.rs' --include='*.md' 'roadmap_stats' "$ROOT"; then
@@ -1975,14 +1975,14 @@ fi
 
 # AF3（V13.2）：gateway 按需激活接线——supactivate 源在位并登记 sources，
 # svcdispatch unreachable 分支发起单向 activate 请求。
-# 0.1.19 刀H：业务面迁出 products/gateway_biz，登记点随之移入产品件 CMake。
+# 0.1.19 刀H：派发面迁出 products/gateway-dispatch，登记点随之移入产品件 CMake。
 _af3_bad=""
 _gw="$ROOT/gateway"
-_af3_src="$(BIZ_FACE src/gateway_biz_supactivate.c)"
+_af3_src="$(DISPATCH_FACE src/gateway_dispatch_supactivate.c)"
 [ -f "$_af3_src" ] || _af3_bad="$_af3_bad supactivate.c 缺失"
-grep -q 'gateway_biz_supactivate\.c' "$(BIZ_FACE CMakeLists.txt)" \
+grep -q 'gateway_dispatch_supactivate\.c' "$(DISPATCH_FACE CMakeLists.txt)" \
     || _af3_bad="$_af3_bad sources 未登记"
-grep -q 'gw_sup_notify_activate' "$(BIZ_FACE src/gateway_biz_svcdispatch.c)" \
+grep -q 'gateway_dispatch_sup_notify_activate' "$(DISPATCH_FACE src/gateway_dispatch_svcdispatch.c)" \
     || _af3_bad="$_af3_bad unreachable 分支未接线"
 if [ -z "$_af3_bad" ]; then
     ok "AF3 V13.2 按需激活接线（supactivate 在位 + sources 登记 + unreachable 单向请求）"

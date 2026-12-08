@@ -69,7 +69,7 @@ AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动
   模块目录非空、C 源码面存在；产品件的真实编译与测试不在这里重复。
 - **机制核与产品件的真实编译、跨平台测试与发行**只在 `agentrt`：C 构建系统
   把叶子子模块（atoms/commons/daemons/gateway/heapstore/protocols）与
-  `products` 装配件（cupolas/gateway_biz/…）编成同一套二进制，`build-test`
+  `products` 装配件（cupolas/gateway-dispatch/…）编成同一套二进制，`build-test`
   四腿（Linux 覆盖 / Linux canary-off / macOS / Windows）承担测试面。
 
 | 仓 | 流水线 | 作业数 | 编译面 | 测试/门禁面 |

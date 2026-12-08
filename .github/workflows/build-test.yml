@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 # 跨仓门禁判据取料（sdk tui + tools permission_rules.yaml + products
-# gateway_biz）收敛至复合 action lf-gate-fixture：SHA 单点在其 input
+# gateway-dispatch）收敛至复合 action lf-gate-fixture：SHA 单点在其 input
 # default，锁定语义、bump 流程与 fail-closed 兜底契约均见该 action 注释。
 # 本 workflow 与 quality-gate 的 release-gates 作业共用同一快照——严禁在
 # 本文件内复制 SHA 字面量（双副本 = bump 漏改 = 两 workflow 门禁结论分叉）。
@@ -662,10 +662,10 @@ jobs:
           groups: agent-workload
           gh_token: ${{ secrets.GH_TOKEN }}
 
-      # gateway_d 的装配输入 products/gateway_biz，以及安装腿复刻发行布局
+      # gateway_d 的装配输入 products/gateway-dispatch，以及安装腿复刻发行布局
       # 所需的 tools 配置模板：与门禁腿共用同一 pin，保证「安装腿验证的
       # 包形态」即「发行打包的包形态」。sdk 腿在 Windows 无消费面，不取。
-      - name: Fetch gateway_biz product (pinned)
+      - name: Fetch gateway-dispatch product (pinned)
         uses: ./.github/actions/lf-gate-fixture
         with:
           gh_token: ${{ secrets.GH_TOKEN }}
