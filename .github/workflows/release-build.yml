@@ -33,8 +33,7 @@ jobs:
     timeout-minutes: 260
     permissions:
       contents: read
-      actions: read
-      # 补验通道：纯文档 commit 无 push 运行，需在 tag ref 上派发同一工作流
+      # 门禁终态查询 + 补验派发都需要 actions 面；write 隐含 read
       actions: write
     steps:
       - name: Checkout
