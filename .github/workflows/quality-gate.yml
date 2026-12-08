@@ -349,6 +349,9 @@ jobs:
       # 无从取证。与 quality-gate 腿同口径：完整输出先落盘，断言名与汇总
       # 行提为 annotation，日志随后进 ci-debug issue 与 artifact。
       - name: Run release gates (WS-9, A~AH)
+        env:
+          # 取料面内的判据缺席不得再以 skip 放行（0.1.21 流水线假绿收口）。
+          AIRY_GATE_STRICT: '1'
         run: |
           set +e
           : > /tmp/release-gates.log
