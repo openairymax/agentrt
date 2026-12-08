@@ -8,7 +8,7 @@ description: |
     - tools      → _tools/scripts/ops/templates/permission_rules.yaml：
                    M3 组 MCP 暴露集 ⊆ external 授权集断言
                    （脚本 L663：本地无仓仅限 skip，CI 侧由本 action fail-closed 兜底）。
-    - products   → agent-workload/products/{gateway-dispatch,cupolas,lang_gateway,
+    - products   → agent-workload/products/{gateway-dispatch,cupolas,language-policy,
                    cognition,canary}：0.1.19 刀H 起 gateway 派发面寄宿
                    gateway-dispatch，release-gates 的 AI/AM/AF 组直接读取其源
                    文件；五件同时是 agentrt 构建的装配输入（cupolas 缺席则
@@ -285,7 +285,7 @@ inputs:
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
-      文件、cupolas 策略单元（普通目录）、lang_gateway 语言网关、cognition
+      文件、cupolas 策略单元（普通目录）、language-policy 语言策略、cognition
       认知件）
     required: false
     # a56d530：cupolas 去掉 C11 原子量的花括号初始化（clang 拒绝，
@@ -431,7 +431,11 @@ inputs:
     # cupolas 由子模块吸收为普通目录。本条 pin 必须携带该改名，否则
     # sparse-checkout 取不到 gateway-dispatch、submodule update 也对
     # cupolas 失效。判据消费面仅路径改名，无内容漂移。
-    default: '3719496694362a7870e4ccc6df38d912d04d4a3a'
+    # a7c8836：语言网关库 lang_gateway 改为 language-policy（目录/头/
+    # 目标/符号去 lang_gw 与 gateway 歧义）。sparse 面须同步改名，否则
+    # checkout 后取不到 products/language-policy 目录，构建腿与 B6 门禁
+    # 均 fail-closed；本 pin 为 products 该改名的合并提交。
+    default: 'a7c88368887e0271366fc4ccfb1dc00d944e31bb'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
@@ -517,7 +521,7 @@ runs:
         done
         git -C agent-workload/products checkout -q "${{ inputs.products_sha }}"
         git -C agent-workload/products sparse-checkout set \
-          gateway-dispatch cupolas lang_gateway cognition canary
-        for _face in gateway-dispatch cupolas lang_gateway cognition canary; do
+          gateway-dispatch cupolas language-policy cognition canary
+        for _face in gateway-dispatch cupolas language-policy cognition canary; do
           test -f "agent-workload/products/${_face}/CMakeLists.txt"
         done
