@@ -36,10 +36,12 @@ on:
 permissions:
   contents: read
 
-# 同 tag 并发单飞：重跑同 tag 时自动取消旧 run（不同 tag 互不阻塞）。
+# 同 tag 并发单飞：重跑同 tag 时排队而非取消在跑段。取消可能停在
+# 「产物已传一半」或「manifest已推、附件未传」的中间态，而发布段的
+# 各步虽幂等，也需要一个完整跑到终点的 run 来收敛。
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # 发布正文契约前置：正文结构只在装配段校验（release-package.yml 的
