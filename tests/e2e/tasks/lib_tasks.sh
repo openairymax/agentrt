@@ -242,6 +242,9 @@ up() {
     export AIRY_TOOL_SANDBOX_REQUIRE_LANDLOCK="${AIRY_TOOL_SANDBOX_REQUIRE_LANDLOCK:-0}"
     export AIRY_TOOL_SANDBOX_NET="${AIRY_TOOL_SANDBOX_NET:-1}"
     export AIRY_PROV_BRK_OPEN_MS="${AIRY_PROV_BRK_OPEN_MS:-1000}"
+    # 凭据金库生产默认无口令即拒启。端到端用固定测试口令打开真实加密路径，
+    # 不关金库、也不依赖安装面 install.env，覆盖生产启动形态。
+    export AIRY_VAULT_PASSWORD="${AIRY_VAULT_PASSWORD:-l8-e2e-vault}"
     mup || { log "mock LLM 启动失败"; return 1; }
     local d
     for d in cupolas_d notify_d llm_d think_d tool_d mem_d sched_d agent_d; do
