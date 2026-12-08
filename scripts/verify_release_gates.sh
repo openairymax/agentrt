@@ -583,7 +583,12 @@ esac
 
 section "K" "（可选）发布侧 publish-release.sh 白名单契约"
 
-PUBLISH="$ROOT/../../tools/scripts/ci/release/publish-release.sh"
+# 取料落点：CI 的 tools 腿在 $ROOT/_tools，本地开发树在 $ROOT/../../tools。
+PUBLISH=""
+for _c in "$ROOT/_tools/scripts/ci/release/publish-release.sh" \
+          "$ROOT/../../tools/scripts/ci/release/publish-release.sh"; do
+    [ -f "$_c" ] && { PUBLISH="$_c"; break; }
+done
 if [ -f "$PUBLISH" ]; then
     if grep -Fq '"linux-x86-64"' "$PUBLISH" && grep -Fq '"linux-arm-64"' "$PUBLISH"; then
         ok "K1 发布侧 target 归一映射含 linux-x86-64/linux-arm-64（与安装侧白名单契约对齐）"
@@ -591,7 +596,7 @@ if [ -f "$PUBLISH" ]; then
         bad "K1 发布侧归一映射缺 linux 主干 target（安装/发布契约破裂）"
     fi
 else
-    skip "K1 hub tools 仓未检出，发布侧契约跳过（CI 不取料，属预期）"
+    skip "K1 hub tools 仓未检出，发布侧契约判据无法执行"
 fi
 
 if [ -f "$PUBLISH" ]; then
@@ -609,7 +614,7 @@ if [ -f "$PUBLISH" ]; then
         bad "K3 声明 manifest 缺签名保护（假签名将被客户端误读为签名篡改）"
     fi
 else
-    skip "K2/K3 hub tools 仓未检出，发布侧契约跳过（CI 不取料，属预期）"
+    skip "K2/K3 hub tools 仓未检出，发布侧契约判据无法执行"
 fi
 
 section "L" "R-5 provider 默认超时 < 网关 LLM 转发背压（连不上网络：精确诊断先于网关返回）"
@@ -1909,7 +1914,11 @@ if [ -f "$PUBLISH" ]; then
         || _ae4_bad="$_ae4_bad 阶段4.6 latest 强刷缺失"
     grep -q 'LATEST_FAIL' "$PUBLISH" \
         || _ae4_bad="$_ae4_bad latest 面 fail-closed 缺失"
-    _prune="$ROOT/../../tools/scripts/ci/release/airy_release_prune.py"
+    _prune=""
+    for _c in "$ROOT/_tools/scripts/ci/release/airy_release_prune.py" \
+              "$ROOT/../../tools/scripts/ci/release/airy_release_prune.py"; do
+        [ -f "$_c" ] && { _prune="$_c"; break; }
+    done
     if [ -f "$_prune" ]; then
         grep -qF 'PROTECTED = {"latest"}' "$_prune" \
             || _ae4_bad="$_ae4_bad prune latest 保护缺失"
@@ -1917,7 +1926,7 @@ if [ -f "$PUBLISH" ]; then
         _ae4_bad="$_ae4_bad prune 脚本缺失"
     fi
 else
-    skip "AE4 发布侧断言（hub tools 仓未检出，CI 侧兜底）"
+    skip "AE4 发布侧断言（hub tools 仓未检出，判据无法执行）"
 fi
 _ry="$ROOT/.github/workflows/release-publish.yml"
 [ -f "$_ry" ] || _ry="$ROOT/.github/workflows/release.yml"
@@ -2322,7 +2331,8 @@ fi
 # VD4：自托管工具链落包自证（0.1.21-R06）——函数必须在组装链上被调用，
 # 且行为双向正确：齐全放行、缺可执行/缺清单必须失败。
 _vd_pk=""
-for _c in "$ROOT/../tools/scripts/ci/release/lib-package.sh" \
+for _c in "$ROOT/_tools/scripts/ci/release/lib-package.sh" \
+          "$ROOT/../tools/scripts/ci/release/lib-package.sh" \
           "$ROOT/../../tools/scripts/ci/release/lib-package.sh"; do
     [ -f "$_c" ] && { _vd_pk="$_c"; break; }
 done
