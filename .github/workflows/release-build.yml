@@ -418,7 +418,9 @@ jobs:
       matrix:
         include:
           - leg: macos-arm-64
-            runner: macos-latest
+            # macos-15 是独立的 arm64 镜像池。macos-latest 现指向 macOS 26，
+            # 2026-12-08 高峰期连续两轮排队 15 分钟未分配 runner 即被取消。
+            runner: macos-15
             bus: ci-macos-runner-bus
             variant: arm-64
             suffix: macos-arm-64
