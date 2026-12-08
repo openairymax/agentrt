@@ -296,7 +296,16 @@ _ok=0
 CLI_OUT="$AH/logs/clean-host-cli.out"
 CLI_ERR="$AH/logs/clean-host-cli.err"
 ATT="$AH/logs/clean-host-attempts.log"
+# 末次非空快照：末轮 CLI 若输出为空（超时/秒退），CLI_OUT 会被覆写清空，
+# 60 轮真实状态随之消失（rc11 实证：只剩 annotation 尾区的 daemon 日志）。
+# 快照独立落盘，不被末轮空输出覆盖。
+LAST_OUT="$AH/logs/clean-host-cli-last.out"
+LAST_ERR="$AH/logs/clean-host-cli-last.err"
+LAST_RC=""
+LAST_ST=""
 : >"$ATT"
+: >"$LAST_OUT"
+: >"$LAST_ERR"
 printf '%s phase4-online-done\n' "$(date -u +%H:%M:%SZ)" >>"$ATT"
 # probe_state <snapshot> → "gw=<online|offline|none> n=<N> m=<M> off=<n>"
 probe_state() {
@@ -324,12 +333,6 @@ smoke_fail() {
     local EV="$AH/logs/clean-host-cli-evidence.txt"
     {
         echo "== 断言终态: attempts=${_i} ok=${_ok} =="
-        echo "== 逐轮快照摘要（尾部 15 轮）=="
-        tail -n 15 "$ATT" 2>/dev/null || true
-        echo "== 末轮 CLI stdout（前 30 行）=="
-        head -n 30 "$CLI_OUT" 2>/dev/null || true
-        echo "== 末轮 CLI stderr（前 10 行）=="
-        head -n 10 "$CLI_ERR" 2>/dev/null || true
         echo "== launcher 日志尾部 12 行 =="
         tail -n 12 "$LOGF" 2>/dev/null | cut -c 1-150 || true
         echo "== gateway_d.out 尾部 40 行（[SIG] 触发行必须在窗口内）=="
@@ -362,6 +365,25 @@ smoke_fail() {
             | grep -E '_d( |$)|airy_cli|airymaxrt' | grep -v grep | head -20 || true
         echo "== 决定性证据：gateway 重启次数 =="
         grep -c "Gateway service starting" "$AH/logs/gateway_d.out" 2>/dev/null || true
+        # ── 尾区（dump_file 只保尾部 9900B）：CLI 侧断言失败的第一现场 =
+        # 逐轮状态与末轮输出。置于尾部确保不被 daemon 日志挤出。
+        echo "== 决定性证据：run/ 目录（套接字是否落地）=="
+        ls -la "$AH/run" 2>/dev/null | head -24 || true
+        echo "== 决定性证据：套接字直连 health_check（绕过 CLI 的独立通道）=="
+        for _s in "$AH"/run/*.sock; do
+            [ -S "$_s" ] || continue
+            printf 'health_check %s -> ' "$(basename "$_s")"
+            printf '{"jsonrpc":"2.0","id":1,"method":"health_check","params":{}}\n' \
+                | nc -U -w 1 "$_s" 2>/dev/null | head -c 120 || true
+            echo
+        done
+        echo "== 决定性证据：末次非空 CLI 快照 rc=${LAST_RC:-none} ${LAST_ST:-st=none} =="
+        echo "== 逐轮快照摘要（尾部 15 轮）=="
+        tail -n 15 "$ATT" 2>/dev/null || true
+        echo "== 末轮 CLI stdout（末次非空，前 30 行）=="
+        head -n 30 "$LAST_OUT" 2>/dev/null || true
+        echo "== 末轮 CLI stderr（末次非空，前 10 行）=="
+        head -n 10 "$LAST_ERR" 2>/dev/null || true
     } >"$EV" 2>&1 || true
     dump_file "CLI 冒烟取证" "$EV"
     fail "$*"
@@ -385,6 +407,13 @@ while [ "$_i" -lt 60 ]; do
     fi
     _o="$(cat "$CLI_OUT" 2>/dev/null || true)"
     _st="$(probe_state "$_o")"
+    if [ -n "$_o" ]; then
+        printf '%s\n' "$_o" >"$LAST_OUT"
+        LAST_RC="$_rc"; LAST_ST="$_st"
+    fi
+    if [ -s "$CLI_ERR" ]; then
+        cp -f "$CLI_ERR" "$LAST_ERR" 2>/dev/null || true
+    fi
     _gwhttp="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 \
         "http://127.0.0.1:${GWP}/health" 2>/dev/null || true)"
     _gpids="$(pgrep -f 'gateway_d' 2>/dev/null | tr '\n' ',' || true)"
@@ -396,7 +425,9 @@ while [ "$_i" -lt 60 ]; do
     fi
     sleep 2
 done
-printf '%s\n' "$OUT" >"$CLI_OUT" 2>/dev/null || true
+if [ -n "$OUT" ]; then
+    printf '%s\n' "$OUT" >"$CLI_OUT" 2>/dev/null || true
+fi
 printf '%s\n' "$OUT" | sed 's/^/    /' | head -30
 summary_of() { printf '%s\n' "$OUT" | grep -E '^online [0-9]+/[0-9]+$' | tail -1; }
 printf '%s\n' "$OUT" | grep -q "gateway online" || smoke_fail "冒烟断言失败: gateway 非 online（${_i} 轮采样）"
