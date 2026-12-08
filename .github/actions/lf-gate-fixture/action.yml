@@ -148,7 +148,12 @@ inputs:
     # 103dcf9，全树无 engine/health.rs，G30 的 TUI 行数判据在装配快照里读不到
     # 本次拆分，发行件也会带上越过 800 行上限的旧面；tui 的 crate 版本仍为
     # 0.1.21，scripts/airymaxrt 两 pin 逐字节一致，AF1 双面判据不因本前推而变。
-    default: '9fe2e5dad4ccd434b4fe4d9b87d2914af9503de3'
+    # 998b65e：tui gitlink 前推至 e3aff7d 之后的四处门禁收口快照（记忆镜像
+    # 只读、写入归 run 侧与 CLI；鼠标默认捕获；暂停说明消费
+    # run_end.stop_reason；scripts/airymaxrt 与 latest 发布面逐字节一致）。
+    # 旧 pin 9fe2e5d 的 tui 仍带 V2.2/W3/AF1/N7-3 四项缺口，门禁验证的
+    # 装配快照与发行件都会停在缺陷面；tui 的 crate 版本仍为 0.1.21。
+    default: '998b65e01b7a45c6ab017d25709fdf6ecb947d34'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
