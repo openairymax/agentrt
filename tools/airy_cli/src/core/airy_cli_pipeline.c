@@ -89,7 +89,7 @@ airy_err_t cli_setup_runtime(cli_runtime_ctx_t *rt)
         AIRY_LOG_WARN("airy_cli: chat adapter create failed, "
                       "falling back to task-only mode");
 
-    /* M1-1c：CLI 不再进程内持有 lang_gateway（推理语言网关服务面化至
+    /* M1-1c：CLI 不再进程内持有 language-policy（推理语言策略服务面化至
      * think_d，经 gateway → think.lang_process 调用）。输入标准化与
      * 输出后处理在 main.c / cli_chat_finalize.c 经 cli_gw_call 完成。 */
 

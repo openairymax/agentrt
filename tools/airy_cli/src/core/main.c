@@ -26,7 +26,7 @@
  *   airy_cli_taskflow.c  任务执行管线（规划 → DAG → 提交 → 轮询 → 等待 → 结果）
  *
  * 2026-10-21 入口阶段化：main() 只保留「装配 → 主循环 → 收尾」骨架，
- *   启动、取行、内置命令、语言网关、单回合、收尾各为一个 static 阶段函数；
+ *   启动、取行、内置命令、语言策略、单回合、收尾各为一个 static 阶段函数；
  *   取行与空白行判定在 -p 与交互两路共用，消除重复扫描。
  */
 
@@ -94,7 +94,7 @@ static void cli_sigint_handler(int sig)
 
 llm_svc_adapter_t *g_chat_adapter = NULL;
 
-/* 1.3 推理语言网关：全局句柄（cli_setup_runtime 创建后赋值）+ 最新一轮
+/* 1.3 推理语言策略：全局句柄（cli_setup_runtime 创建后赋值）+ 最新一轮
  * 语言约束注入物（输入环节 process 填充，cli_chat.c 消费；每轮覆盖前释放）。 */
 char *g_cli_lang_sys_prompt = NULL;
 int g_cli_lang_output = 0;
@@ -121,8 +121,8 @@ typedef struct {
     char input[8192];
 } cli_loop_t;
 
-/* 1.3 推理语言 wire 值 → 展示名（lang_gateway.h 枚举：0=未知/1=中文/2=英文）。
- * M1-1c 后 CLI 不再直连 lang_gateway 库，本地保留渲染层映射。 */
+/* 1.3 推理语言 wire 值 → 展示名（language_policy.h 枚举：0=未知/1=中文/2=英文）。
+ * M1-1c 后 CLI 不再直连 language-policy 库，本地保留渲染层映射。 */
 static const char *cli_lang_name(int lang)
 {
     switch (lang) {
@@ -289,10 +289,10 @@ static void cli_lang_apply(const char *res)
     }
 }
 
-/* 1.3 推理语言网关服务面化（M1-1c）：CLI 不持 lang_gateway 句柄，
+/* 1.3 推理语言策略服务面化（M1-1c）：CLI 不持 language-policy 句柄，
  * 输入标准化经 gateway → think.lang_process（think_d 承载）。
  * 网关不可达/失败时静默降级：语言约束缺失不阻塞对话主流程。 */
-static void cli_lang_gw(const char *input)
+static void cli_language_policy(const char *input)
 {
     cJSON *lp = cJSON_CreateObject();
     cJSON *lt = cJSON_CreateString(input);
@@ -315,7 +315,7 @@ static void cli_lang_gw(const char *input)
 }
 #endif /* AIRY_HAS_CJSON */
 
-/* 单回合：状态渲染 → 语言网关 → 蓝图三级路由 → 对话/任务分支。
+/* 单回合：状态渲染 → 语言策略 → 蓝图三级路由 → 对话/任务分支。
  * 返回 0 = 本轮完成；1 = 本轮未拿到可用结果（-p 的进程退出码由此决定）。 */
 static int cli_turn(cli_loop_t *l)
 {
@@ -324,7 +324,7 @@ static int cli_turn(cli_loop_t *l)
 
     cli_print_status("For Thee", l->input);
 #ifdef AIRY_HAS_CJSON
-    cli_lang_gw(l->input);
+    cli_language_policy(l->input);
 #endif
     /* 4.0b Blueprint scheduling three-tier routing（0.1.9 M3：经
      * gateway → sched_d sched.plan RPC，CLI 不再持有本地 roadmap） */

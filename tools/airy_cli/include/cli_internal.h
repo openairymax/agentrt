@@ -109,7 +109,7 @@ typedef enum { CLI_DAG_POLL_ACTIVE = 0, CLI_DAG_POLL_DONE, CLI_DAG_POLL_ERROR } 
 extern volatile sig_atomic_t g_cli_cancel;
 extern llm_svc_adapter_t *g_chat_adapter;
 
-/* 1.3 推理语言网关服务面化（M1-1c）：CLI 不再持有 lang_gateway 句柄，
+/* 1.3 推理语言策略服务面化（M1-1c）：CLI 不再持有 language-policy 句柄，
  * 输入标准化/输出后处理经 gateway → think.lang_*（think_d 承载）；
  * g_cli_lang_sys_prompt 为 OWNER，每轮输入覆盖前释放；g_cli_lang_output
  * 为 wire 语言值（0=未知/1=中文/2=英文）。 */

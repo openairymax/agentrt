@@ -911,7 +911,7 @@ if(AIRY_BUILD_ALL)
     option(BUILD_ATOMS "Build atoms module (core kernel components)" ON)
     option(BUILD_COMMONS "Build commons module (common utilities)" ON)
     option(BUILD_CUPOLAS "Build cupolas module (security framework)" ON)
-    option(BUILD_LANG_GATEWAY "Build lang_gateway module (inference language gateway)" ON)
+    option(BUILD_LANGUAGE_POLICY "Build language-policy module (inference language policy)" ON)
     option(BUILD_COGNITION_STRATEGY "Build cognition dispatch strategy product library" ON)
     # canary 自演进门控（r13 §7.0.2）：C11 + libc 零 agentrt 依赖，
     # 三平台默认可构建，无平台支持矩阵门控。
@@ -941,7 +941,7 @@ if(AIRY_BUILD_ALL)
     airy_print_info("[MODULE]   atoms:    ${BUILD_ATOMS}")
     airy_print_info("[MODULE]   commons:  ${BUILD_COMMONS}")
     airy_print_info("[MODULE]   cupolas:  ${BUILD_CUPOLAS}")
-    airy_print_info("[MODULE]   lang_gw:  ${BUILD_LANG_GATEWAY}")
+    airy_print_info("[MODULE]   language_policy:  ${BUILD_LANGUAGE_POLICY}")
     airy_print_info("[MODULE]   cog_strat:${BUILD_COGNITION_STRATEGY}")
     airy_print_info("[MODULE]   canary:   ${BUILD_CANARY}")
     airy_print_info("[MODULE]   daemon:   ${BUILD_DAEMON}")
@@ -1015,31 +1015,31 @@ if(AIRY_BUILD_ALL)
         endforeach()
     endif()
 
-    # lang_gateway 源目录探测（M5-2 策略载荷迁出，台账 §256；与 cupolas
-    # 同构：显式 -D 变量 → LANG_GW_ROOT 环境 → AIRY_PRODUCTS_CANDS）。
-    # LANG_GW_SRC_DIR 必须先于 add_subdirectory(atoms) 就绪：coreloopthree
+    # language-policy 源目录探测（M5-2 策略载荷迁出，台账 §256；与 cupolas
+    # 同构：显式 -D 变量 → LANGUAGE_POLICY_ROOT 环境 → AIRY_PRODUCTS_CANDS）。
+    # LANGUAGE_POLICY_SRC_DIR 必须先于 add_subdirectory(atoms) 就绪：coreloopthree
     # 桥接块在配置期以变量门探测（TARGET 门在本目录时序恒假，见
-    # coreloopthree 桥接注释）。LANG_GW_CONTRACT_DIR 为产品库消费机制核
+    # coreloopthree 桥接注释）。LANGUAGE_POLICY_CONTRACT_DIR 为产品库消费机制核
     # 契约头的锚点，随 AIRY_ATOMS_PREBUILT_DIR 双态（同 AIRY_COREKERN_INCLUDE_DIR）。
-    if(NOT LANG_GW_SRC_DIR AND DEFINED ENV{LANG_GW_ROOT})
-        set(LANG_GW_SRC_DIR "$ENV{LANG_GW_ROOT}")
+    if(NOT LANGUAGE_POLICY_SRC_DIR AND DEFINED ENV{LANGUAGE_POLICY_ROOT})
+        set(LANGUAGE_POLICY_SRC_DIR "$ENV{LANGUAGE_POLICY_ROOT}")
     endif()
-    if(NOT LANG_GW_SRC_DIR)
+    if(NOT LANGUAGE_POLICY_SRC_DIR)
         foreach(_prod IN LISTS AIRY_PRODUCTS_CANDS)
-            if(EXISTS "${_prod}/lang_gateway/CMakeLists.txt")
-                set(LANG_GW_SRC_DIR "${_prod}/lang_gateway")
+            if(EXISTS "${_prod}/language-policy/CMakeLists.txt")
+                set(LANGUAGE_POLICY_SRC_DIR "${_prod}/language-policy")
                 break()
             endif()
         endforeach()
     endif()
     if(AIRY_ATOMS_PREBUILT_DIR)
-        set(LANG_GW_CONTRACT_DIR "${AIRY_ATOMS_PREBUILT_DIR}/atoms/coreloopthree/include")
+        set(LANGUAGE_POLICY_CONTRACT_DIR "${AIRY_ATOMS_PREBUILT_DIR}/atoms/coreloopthree/include")
     else()
-        set(LANG_GW_CONTRACT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/atoms/coreloopthree/include")
+        set(LANGUAGE_POLICY_CONTRACT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/atoms/coreloopthree/include")
     endif()
 
     # cognition 分发策略产品库源目录探测（M5-4 策略载荷迁出，台账 §261；
-    # 与 lang_gateway 同构：显式 -D 变量 → COG_ROOT 环境 →
+    # 与 language-policy 同构：显式 -D 变量 → COG_ROOT 环境 →
     # AIRY_PRODUCTS_CANDS）。COG_CONTRACT_DIR 为产品库消费机制核契约头
     # 的锚点，随 AIRY_ATOMS_PREBUILT_DIR 双态。
     if(NOT COG_SRC_DIR AND DEFINED ENV{COG_ROOT})
@@ -1115,13 +1115,13 @@ if(AIRY_BUILD_ALL)
         airy_print_warn("cupolas module not mounted (products/cupolas or -DCUPOLAS_SRC_DIR)")
     endif()
 
-    # lang_gateway 产品库挂载（M5-2，台账 §256）：须在 atoms 之后
+    # language-policy 产品库挂载（M5-2，台账 §256）：须在 atoms 之后
     # （airy_common/airy_ipc_ops 目标就绪——产品库 PUBLIC 链接二者）、
     # daemons 之前（think_d 经链接核传递获得产品库与头传播）。
-    if(BUILD_LANG_GATEWAY AND LANG_GW_SRC_DIR AND EXISTS "${LANG_GW_SRC_DIR}/CMakeLists.txt")
-        add_subdirectory("${LANG_GW_SRC_DIR}" lang_gateway)
+    if(BUILD_LANGUAGE_POLICY AND LANGUAGE_POLICY_SRC_DIR AND EXISTS "${LANGUAGE_POLICY_SRC_DIR}/CMakeLists.txt")
+        add_subdirectory("${LANGUAGE_POLICY_SRC_DIR}" language-policy)
     else()
-        airy_print_warn("lang_gateway module not mounted (products/lang_gateway or -DLANG_GW_SRC_DIR)")
+        airy_print_warn("language-policy module not mounted (products/language-policy or -DLANGUAGE_POLICY_SRC_DIR)")
     endif()
 
     # cognition 分发策略产品库挂载（M5-4，台账 §261）：须在 atoms 之后
