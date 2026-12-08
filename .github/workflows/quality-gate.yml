@@ -133,12 +133,12 @@ jobs:
           git -C "$UMB/docs" config submodule.docs-workload.url \
             https://atomgit.com/openairymax/docs-workload.git
           git -C "$UMB/docs" submodule update --init --depth 1 -- docs-workload \
-            || echo "::warning::docs docs-workload submodule unavailable, Gate 7 will fail"
+            || { echo "::error::docs docs-workload submodule unavailable, Gate 7 unjudgeable"; exit 1; }
           # docs-closed 承载受辖文档本体（如 0.1.20 方案）：Gate 45
           # DocConsistency 以「受辖文档缺席（fail-closed）」判红，其根因
           # 即此处未 init（run 40884260525 实证）。闭源属性与 docs-linux
           # 同（无公网镜像，匿名 https 被拒），走同一 oauth2 覆写模式；
-          # token 缺失时退回匿名并显式告警。
+          # token 缺失时退回匿名，取不到即本步直接判红（不降级为告警）。
           if [ -n "${ATOMGIT_TOKEN:-}" ]; then
             git -C "$UMB/docs" config submodule.docs-closed.url \
               "https://oauth2:${ATOMGIT_TOKEN}@atomgit.com/openairymax/docs-closed.git"
@@ -147,15 +147,15 @@ jobs:
               https://atomgit.com/openairymax/docs-closed.git
           fi
           git -C "$UMB/docs" submodule update --init --depth 1 -- docs-closed \
-            || echo "::warning::docs docs-closed submodule unavailable, Gate 45 will fail"
+            || { echo "::error::docs docs-closed submodule unavailable, Gate 45 unjudgeable"; exit 1; }
           # docs-workload 的 50-engineering-standards 是指向
           # ../docs-linux/50-engineering-standards 的 symlink（跨子
           # 模块依赖），docs-linux 不 init 则 symlink 悬空，Gate 7
           # 依旧找不到 09-ssot-registry.md。docs-linux 在 atomgit 为
           # 私有仓（匿名 https 被拒：could not read Username），带
           # ATOMGIT_TOKEN 走 oauth2 basic auth（同 sync-mirror.sh
-          # src_url_authed 的已验证模式）；token 缺失时退回匿名并
-          # 显式告警。Actions 对日志中 secret 自动掩码。
+          # src_url_authed 的已验证模式）；token 缺失时退回匿名，取不到
+          # 即本步直接判红。Actions 对日志中 secret 自动掩码。
           if [ -n "${ATOMGIT_TOKEN:-}" ]; then
             git -C "$UMB/docs" config submodule.docs-linux.url \
               "https://oauth2:${ATOMGIT_TOKEN}@atomgit.com/openairymax/docs-linux.git"
@@ -164,7 +164,7 @@ jobs:
               https://atomgit.com/openairymax/docs-linux.git
           fi
           git -C "$UMB/docs" submodule update --init --depth 1 -- docs-linux \
-            || echo "::warning::docs docs-linux submodule unavailable, Gate 7 will fail"
+            || { echo "::error::docs docs-linux submodule unavailable, Gate 7 unjudgeable"; exit 1; }
           ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
           # 本腿对 products 取 github main HEAD（非 pin）。推送时序纪律：
           # agentrt push 即触发本 workflow，若伞仓链（products/aw/ah/伞仓）
@@ -176,14 +176,14 @@ jobs:
           for r in ecosystem sdk products; do
             git clone -q --depth 1 "https://github.com/openairymax/$r.git" \
               "$UMB/agent-workload/$r" \
-              || echo "::warning::$r mirror unavailable, cross-repo check will skip it"
+              || { echo "::error::$r mirror unavailable, cross-repo gates unjudgeable"; exit 1; }
           done
           # L-9 补丁回流判据以 commit 是否在 HEAD 祖先链上为唯一口径；浅克隆
           # 只带一条提交，历史回流点一律「not found」（run 464e29 实证）。
           # products 体量小，取全历史；其余两仓无祖先链判据，维持浅克隆。
           if [ -d "$UMB/agent-workload/products/.git" ]; then
             git -C "$UMB/agent-workload/products" fetch -q --unshallow \
-              || echo "::warning::products history not deepened, L-9 will fail"
+              || { echo "::error::products history not deepened, L-9 unjudgeable"; exit 1; }
           fi
           # sdk 的 tui 子模块承载启动器与 TUI 判据面：G38-4 的
           # launcher_profile_parse 直接读取 tui/scripts/airymaxrt。顶层
@@ -191,7 +191,7 @@ jobs:
           # tui 为公开仓，相对 URL 经 https 匿名解析，与 sdk 主仓同通道。
           if [ -d "$UMB/agent-workload/sdk" ]; then
             git -C "$UMB/agent-workload/sdk" submodule update --init --depth 1 -- tui \
-              || echo "::warning::sdk tui submodule unavailable, G38 launcher probe will fail"
+              || { echo "::error::sdk tui submodule unavailable, G38 launcher probe unjudgeable"; exit 1; }
             # sdk-python 承载 `agentrt` Python 包：Gate 46 的 skills 守卫在
             # 插件模块内 `from agentrt.plugin_types import ...`，其源码兜底
             # 路径正是 agent-workload/sdk/sdk-python。未 init 时该目录为空，
@@ -199,7 +199,7 @@ jobs:
             # （run 41122590599 实证）。sdk-python 为私有仓，相对 URL 经
             # .netrc 的 GH_TOKEN 解析，与 ecosystem 第二层子模块同通道。
             git -C "$UMB/agent-workload/sdk" submodule update --init --depth 1 -- sdk-python \
-              || echo "::warning::sdk sdk-python submodule unavailable, Gate 46 will fail"
+              || { echo "::error::sdk sdk-python submodule unavailable, Gate 46 unjudgeable"; exit 1; }
           fi
           # ecosystem 的第二层子模块（agents/manager/…）承载门禁的直接数据源：
           #   Gate 5 工具 schema 双源之一 agents/airymax_agents/base.py，
@@ -209,7 +209,7 @@ jobs:
           # 经 .netrc 的 GH_TOKEN 认证解析到 openairymax/<repo>。
           if [ -d "$UMB/agent-workload/ecosystem" ]; then
             git -C "$UMB/agent-workload/ecosystem" submodule update --init --recursive \
-              || echo "::warning::ecosystem nested submodules unavailable, Gate 5/7 will fail"
+              || { echo "::error::ecosystem nested submodules unavailable, Gate 5/7 unjudgeable"; exit 1; }
           fi
           # §254a：cupolas 叶子挂点迁出至 products 装配仓，Gate M（R-6 PDP
           # 双 Schema）直接消费 products/cupolas/src/permission/，Compile /
