@@ -207,17 +207,32 @@ clone_sibling() {
 # HEAD 必须等于 pin、需物化的子模块不得空树，否则发行装配的快照与门禁验证的
 # 快照不同一，本脚本宁红不降级。认证复用脚本顶部写入的 ~/.netrc。
 pin_sibling() {
-  local name="$1" dir="$2" sha="$3" miss
+  local name="$1" dir="$2" sha="$3" miss attempt=1
   if [ -e "$dir" ]; then
     echo "layout: $dir already present"
     return 0
   fi
-  git clone -q --no-checkout --depth 1 \
-    "https://github.com/openairymax/${name}.git" "$dir" || return 1
-  git -C "$dir" fetch -q --depth 1 origin "$sha" || return 1
-  git -C "$dir" checkout -q "$sha" || return 1
-  [ "$(git -C "$dir" rev-parse HEAD)" = "$sha" ] || return 1
-  git -C "$dir" submodule update --init --recursive --depth 1 || return 1
+  # 镜像竞态同样命中 pin 检出：宿主仓先到、sibling 的该 SHA 尚未同步时
+  # fetch 立即 128。与叶子子模块同一容错策略（有限重试、失败即红），
+  # 每轮重建目录，避免半成品被 git 视作已初始化。
+  while :; do
+    rm -rf "$dir"
+    if git clone -q --no-checkout --depth 1 \
+         "https://github.com/openairymax/${name}.git" "$dir" &&
+       git -C "$dir" fetch -q --depth 1 origin "$sha" &&
+       git -C "$dir" checkout -q "$sha" &&
+       [ "$(git -C "$dir" rev-parse HEAD)" = "$sha" ] &&
+       git -C "$dir" submodule update --init --recursive --depth 1; then
+      break
+    fi
+    if [ "$attempt" -ge 3 ]; then
+      echo "::error::pin: materialize ${name}@${sha:0:7} failed after 3 attempts"
+      return 1
+    fi
+    echo "warn: pin ${name}@$(printf '%.7s' "$sha") failed, retry $attempt/3 in 20s"
+    attempt=$((attempt + 1))
+    sleep 20
+  done
   miss=$(empty_paths "$dir")
   if [ -n "$miss" ]; then
     echo "::error::pin: submodule worktree empty:$miss"
