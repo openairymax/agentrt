@@ -485,10 +485,10 @@ inputs:
     # munmap；language-policy 文档改为仅 System Prompt 注入；memoryrovol
     # 规则读取返回 ENOTSUP、已知向量顺序消去。判据消费路径只涉测试与
     # 策略语义，不触 verify_release_gates.sh 的源文件结构判据。
-    # 9f28d09：cupolas 执行面补 fail-closed 能力门（system/
+    # 50410b1：cupolas 执行面 fail-closed 能力门（system/
     # command_execution/workbench）、entitlements 仲裁前置验签与有效期，
-    # 工作台结果零初始化并移出全局锁；e2e 策略夹具同步补该授权三元组。
-    default: '9f28d09f7f946ed67a5dd9249316cd8b7130e79d'
+    # 工作台结果零初始化并移出全局锁；守卫与授权书服务测试同步新契约。
+    default: '50410b118f9024c2da95d0628f586a7fc43d6225'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
