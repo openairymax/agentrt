@@ -18,3 +18,9 @@ rules:
   - agent: "tool_d"
     tool: "shell_run"
     effect: "allow"
+  # cupolas 本机执行门（facade）的显式放行：主体 system 对
+  # workbench 的 command_execution 能力。其余三元组保持默认拒绝。
+  - agent: "system"
+    action: "command_execution"
+    tool: "workbench"
+    effect: "allow"
