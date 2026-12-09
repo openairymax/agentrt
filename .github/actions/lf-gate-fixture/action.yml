@@ -316,7 +316,10 @@ inputs:
     # 实测收敛（core 77153 / facade 85585，只降不升，欠账行随假实现删除）。
     # 不 bump 则 release-gates 的 LocBudget/g42 仍按 65b6d03 的 78818 判
     # 「实测多 6767 行」，整组红（run 48228588762 实证）。
-    default: '6ece2eca2dbe879f32bbea6845e07dff2ce0c486'
+    # c0319d4：P1-20 安全收口的账目面。执行面能力门与授权书仲裁前置验签
+    # 落账 facade 85585→85595、cupolas 18996→19047，两行 RATCHET-JUSTIFY
+    # 随该提交。不 bump 则 LocBudget/g42 按旧 pin 判「实测多 10/51 行」。
+    default: 'c0319d4d8be9d62cabaa1c207aca3ae4b2e8277e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
