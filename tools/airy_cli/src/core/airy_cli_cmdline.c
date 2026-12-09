@@ -43,7 +43,7 @@ const cli_command_t CLI_COMMANDS[] = {
     {"/a2a", "发现 A2A 智能体", "/a2a", CLI_CAT_RESOURCE, 0, cmd_a2a},
     {"/metrics", "查询观测指标", "/metrics", CLI_CAT_SYSTEM, 0, cmd_metrics},
     {"/alerts", "查看监控告警", "/alerts", CLI_CAT_SYSTEM, 0, cmd_alerts},
-    {"/tasks", "调度状态与检查点", "/tasks", CLI_CAT_SYSTEM, 0, cmd_tasks},
+    {"/tasks", "调度状态", "/tasks", CLI_CAT_SYSTEM, 0, cmd_tasks},
     {"/info", "系统信息", "/info", CLI_CAT_SYSTEM, 0, cmd_info},
     {"/notify", "发布通知：/notify <topic> <msg>", "/notify <topic> <msg>", CLI_CAT_SECURITY, 1, cmd_notify},
     {"/vault", "凭据保险库：/vault list", "/vault list", CLI_CAT_SECURITY, 1, cmd_vault},

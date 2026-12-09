@@ -404,4 +404,5 @@ int cmd_mem(const char *arg, void *ctx)
 int cmd_a2a(const char *arg, void *ctx)      { (void)ctx; cli_rpc_print("a2a", "discover_agents", NULL); return 0; }
 int cmd_metrics(const char *arg, void *ctx)   { (void)ctx; cli_rpc_print("observe", "query_metrics", NULL); return 0; }
 int cmd_alerts(const char *arg, void *ctx)    { (void)ctx; cli_rpc_print("monit", "get_alerts", NULL); return 0; }
-int cmd_tasks(const char *arg, void *ctx)     { (void)ctx; cli_rpc_print("sched", "get_stats", NULL); cli_rpc_print("sched", "checkpoint_save", NULL); return 0; }
+/* 只读状态查询：不得顺带写入检查点（读命令带写副作用会污染调度状态）。 */
+int cmd_tasks(const char *arg, void *ctx)     { (void)arg; (void)ctx; cli_rpc_print("sched", "get_stats", NULL); return 0; }
