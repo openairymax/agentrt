@@ -4,7 +4,7 @@
 # ============================================================================
 # agentrt-e2e-regression.sh — 全 daemon 命名空间 RPC 方法端到端回归测试
 #
-# 经 gateway JSON-RPC（默认 http://127.0.0.1:8080）逐一调用全部命名空间方法，
+# 经 gateway JSON-RPC（默认 http://127.0.0.1:2027）逐一调用全部命名空间方法，
 # 断言成功响应特征或预期错误码，输出 PASS/FAIL/SKIP 汇总。
 #
 # 安全策略：
@@ -24,9 +24,16 @@
 set -u
 
 # 安装栈 gateway 实监听 2027（AIRY_PORT_GATEWAY_HTTP）；8080 仅为部署层
-# 公网映射，本机 e2e 直连时用 2027。
-GW="${AIRY_GATEWAY_URL:-http://127.0.0.1:2027}"
+# 公网映射，本机 e2e 直连时用安装栈落盘的 run/gateway.port，读不到才取
+# 2027，避免脚本缺省与安装配置不一致导致首跑全红。
 AIRY_HOME="${AIRY_HOME:-$HOME/.airymaxrt}"
+_e2e_port() {
+    local f="$AIRY_HOME/run/gateway.port"
+    [ -r "$f" ] || return 0
+    sed -n '1s/[^0-9]//gp' "$f" 2>/dev/null | head -1
+}
+_port="$(_e2e_port)"
+GW="${AIRY_GATEWAY_URL:-http://127.0.0.1:${_port:-2027}}"
 SKIP_EXTERNAL=0
 [ "${1:-}" = "--skip-external" ] && SKIP_EXTERNAL=1
 

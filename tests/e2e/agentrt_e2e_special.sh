@@ -17,8 +17,16 @@
 
 set -u
 
-GW="${AIRY_GATEWAY_URL:-http://127.0.0.1:8080}"
+# 端口以安装栈落盘的 run/gateway.port 为准，读不到再取安装默认 2027。
+# 8080 只是部署层公网映射，本机直连不得作为缺省，否则首跑全红。
 AIRY_HOME="${AIRY_HOME:-$HOME/.airymaxrt}"
+_e2e_port() {
+    local f="$AIRY_HOME/run/gateway.port"
+    [ -r "$f" ] || return 0
+    sed -n '1s/[^0-9]//gp' "$f" 2>/dev/null | head -1
+}
+_port="$(_e2e_port)"
+GW="${AIRY_GATEWAY_URL:-http://127.0.0.1:${_port:-2027}}"
 TS=$(date +%s)
 
 PASS=0; FAIL=0; SKIP=0
