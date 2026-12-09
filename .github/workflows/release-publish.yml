@@ -161,14 +161,34 @@ jobs:
 
       - name: Publish to atomgit (SSoT upload + latest/ pointer switch)
         run: |
+          set -o pipefail
           test -n "$(ls dist/agentrt-${{ env.VERSION }}-*.tar.gz 2>/dev/null)" || {
             echo "::error::publish-dist 无 tar.gz 制品，中止发布"; exit 1
           }
+          # 全量输出落盘再 tee：本段是唯一无步骤级日志归档的发布器，
+          # 0.1.21 一次失败只留下 exit code 1，终验失败点无从取证。落盘后
+          # 失败步骤把整段 tail 进 ci-debug issue 并随 artifact 归档。
           # SKIP_SIGN=1：签名集已由 finalize-dist 固化于 publish-dist，
           # 本段只上传 + 更新 latest/，绝不再重签（避免跨端字节漂移）。
           # RELEASE_NOTES_FILE 与 finalize 同源（manifest 幂等不重生成）。
           SKIP_SIGN=1 RELEASE_NOTES_FILE="$PWD/dist/notes.txt" \
-            bash _tools/scripts/ci/release/publish-release.sh "${{ env.VERSION }}" dist
+            bash _tools/scripts/ci/release/publish-release.sh "${{ env.VERSION }}" dist \
+            2>&1 | tee /tmp/publish-atomgit.log
+
+      - name: Dump publish-atomgit log to ci-debug issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/ci-debug-dump.sh publish-atomgit /tmp/publish-atomgit.log || true
+
+      - name: Upload publish-atomgit log artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-atomgit-logs
+          path: /tmp/publish-atomgit.log
+          if-no-files-found: ignore
+          retention-days: 14
 
   # B12（0.1.18，N-5）：npm 薄壳通道 publish。needs publish-atomgit——数据
   # 权威面（含阶段 4.6 的 download/latest/ 附件刷新）成功后才允许动 npm，
