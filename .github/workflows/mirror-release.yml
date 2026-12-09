@@ -180,7 +180,11 @@ jobs:
   mirror-gitee:
     name: Mirror ${{ inputs.version || github.event.client_payload.version }} to Gitee (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 分片时限按实测带宽留出重试余量：对端持续约 19.4KB/s 时，
+    # 单件 ~35MB 需 ~30min，最重片（3 个平台包 + 共享小件）约 ~100min。
+    # 120min 只剩一次窄窗重试，边缘抖动即触顶；放宽到 180min，
+    # 真正假死仍由 CURL_STALL 与脚本内重试上限兜底。
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
