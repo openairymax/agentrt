@@ -633,10 +633,12 @@ jobs:
 
   # ==================== Windows 跨平台构建门禁 ====================
   windows-build:
-    # hosted runner 争抢治理：windows 腿与 release.yml windows leg 共享
-    # ci-windows-runner-bus，串行防 MSVC 构建双重占满 windows 配额。
+    # hosted runner 争抢治理：组按 workflow 隔离，组内串行防同一流水线的
+    # MSVC 腿并跑。不能与发行矩阵共用跨 workflow 的组：并发组只保留
+    # 1 个运行 + 1 个等待，第三条腿进组会取消既有等待者，把本门禁整轮
+    # 判成 cancelled，tag 上的 ci-green 随即判红（实证 run 48252780291）。
     concurrency:
-      group: ci-windows-runner-bus
+      group: ci-windows-runner-bus-${{ github.workflow }}
       cancel-in-progress: false
     runs-on: windows-latest
     # 超时护栏：同 macOS，防 ctest/构建挂死到 6h

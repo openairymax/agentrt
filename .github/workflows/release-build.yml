@@ -532,10 +532,11 @@ jobs:
   build-windows-x86-64:
     # Windows 为完整产品腿：tag/dispatch 均入发布矩阵，zip 经 release 聚合
     # 进入 publish REQUIRED_BIN/SUBTREE 预检（任一 daemon/CLI/TUI/python
-    # 缺失即中止发布）。与 build-test windows-build 共享
-    # ci-windows-runner-bus，防 MSVC 腿双 workflow 并跑占满 hosted 配额。
+    # 缺失即中止发布）。组按 workflow 隔离：跨 workflow 共用同一组会让
+    # 本矩阵第二条 Windows 腿进组时取消 Build & Test 的等待作业，直接
+    # 打红 tag 上的 ci-green（实证 run 48252731845）。组内由 needs 串行。
     concurrency:
-      group: ci-windows-runner-bus
+      group: ci-windows-runner-bus-${{ github.workflow }}
       cancel-in-progress: false
     runs-on: windows-latest
     # gate 语义：构建失败/zip 不完整即本腿失败（不静默缺件）。
@@ -700,12 +701,12 @@ jobs:
   # 构建。x64 宿主硬件兼容 i386，32 位用户态环境（受限旧机、WOW64 兼容面）
   # 仍可安装。
   build-windows-x86-32:
-    # 与 x64 腿显式 needs 串行：同一 run 内两腿永不共时请求
-    # ci-windows-runner-bus（同组并发会互顶取消）；跨 workflow 仍由本腿占组
-    # 与 build-test windows-build 公平串行。
+    # 与 x64 腿显式 needs 串行：同一 run 内两腿永不共时请求 Windows 组；
+    # 同组并发会互顶取消，故组名同样按 workflow 隔离，避免与其它流水线
+    # 的等待作业互相取消。
     needs: build-windows-x86-64
     concurrency:
-      group: ci-windows-runner-bus
+      group: ci-windows-runner-bus-${{ github.workflow }}
       cancel-in-progress: false
     runs-on: windows-latest
     continue-on-error: false
