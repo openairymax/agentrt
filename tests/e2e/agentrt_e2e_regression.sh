@@ -16,14 +16,16 @@
 #   - <ns>.shutdown 一律跳过（会真实退出 daemon）
 #
 # 用法：
-#   agentrt_e2e_regression.sh                 # 默认 gateway http://127.0.0.1:8080
-#   AIRY_GATEWAY_URL=http://127.0.0.1:8080 agentrt_e2e_regression.sh
+#   agentrt_e2e_regression.sh                 # 默认 gateway http://127.0.0.1:2027
+#   AIRY_GATEWAY_URL=http://127.0.0.1:2027 agentrt_e2e_regression.sh
 #   agentrt_e2e_regression.sh --skip-external # 跳过写方法错误路径验证（仅只读）
 # ============================================================================
 
 set -u
 
-GW="${AIRY_GATEWAY_URL:-http://127.0.0.1:8080}"
+# 安装栈 gateway 实监听 2027（AIRY_PORT_GATEWAY_HTTP）；8080 仅为部署层
+# 公网映射，本机 e2e 直连时用 2027。
+GW="${AIRY_GATEWAY_URL:-http://127.0.0.1:2027}"
 AIRY_HOME="${AIRY_HOME:-$HOME/.airymaxrt}"
 SKIP_EXTERNAL=0
 [ "${1:-}" = "--skip-external" ] && SKIP_EXTERNAL=1
