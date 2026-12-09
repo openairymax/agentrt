@@ -227,8 +227,11 @@ jobs:
           ls -la dist/ | head -40
 
       - name: Prepare shard
-        # 平台包按 LC_ALL=C 排序后轮转切片（i-1 % 4 + 1 == shard）：排序键
-        # 与 glob 展开顺序无关，四片的并集恰好等于全量、交集为空。侧车
+        # 平台包按体积做 LPT 装箱：Gitee 单连接实测仅 ~19KB/s，按名轮转会把
+        # 最重片压到 ~125MB（≈122min，v0.1.21 实测两片因此触顶 120min 被取消），
+        # 而轻片仅 ~60min。改为按字节降序贪心投放到当前最轻的片，四片载荷
+        # 收敛到 ~75MB。排序键固定为「体积降序 + 名升序（LC_ALL=C）」，四片
+        # 各自独立计算也得到同一划分：并集等于全量、交集为空。侧车
         # （.sha256/.sig）与包同名同序，随包同片搬运。
         run: |
           set -euo pipefail
@@ -242,13 +245,25 @@ jobs:
           done
           ls dist/agentrt-"${VERSION}"-*.tar.gz dist/agentrt-"${VERSION}"-*.zip 2>/dev/null \
             | LC_ALL=C sort > "$RUNNER_TEMP/pkgs.lst" || true
-          i=0
+          : > "$RUNNER_TEMP/assigned.lst"
+          if [ -s "$RUNNER_TEMP/pkgs.lst" ]; then
+            while IFS= read -r p; do
+              stat -c '%s %n' "$p"
+            done < "$RUNNER_TEMP/pkgs.lst" \
+              | LC_ALL=C sort -k1,1nr -k2,2 \
+              | awk -v shard="${{ matrix.shard }}" '
+                  {
+                    bin = 1
+                    for (b = 2; b <= 4; b++) if (load[b] < load[bin]) bin = b
+                    load[bin] += $1
+                    if (bin == shard) { $1 = ""; sub(/^ /, ""); print }
+                  }' > "$RUNNER_TEMP/assigned.lst"
+          fi
           while IFS= read -r p; do
-            i=$((i + 1))
-            [ $(( (i - 1) % 4 + 1 )) -eq "${{ matrix.shard }}" ] || continue
+            [ -n "$p" ] || continue
             cp -l "$p" dist-shard/ 2>/dev/null || cp -f "$p" dist-shard/
             cp -f "$p.sha256" "$p.sig" dist-shard/ 2>/dev/null || true
-          done < "$RUNNER_TEMP/pkgs.lst"
+          done < "$RUNNER_TEMP/assigned.lst"
           echo "shard ${{ matrix.shard }} 载荷："
           ls -l dist-shard/ | sed 's/^/  /'
 
