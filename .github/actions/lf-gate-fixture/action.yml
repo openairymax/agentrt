@@ -153,7 +153,11 @@ inputs:
     # run_end.stop_reason；scripts/airymaxrt 与 latest 发布面逐字节一致）。
     # 旧 pin 9fe2e5d 的 tui 仍带 V2.2/W3/AF1/N7-3 四项缺口，门禁验证的
     # 装配快照与发行件都会停在缺陷面；tui 的 crate 版本仍为 0.1.21。
-    default: '998b65e01b7a45c6ab017d25709fdf6ecb947d34'
+    # be004bf：tui gitlink 前推至 5dfc68d（启动器与发行副本对齐、aux 集
+    # 补 maths_d、board 空态改指 gateway hall.board）。旧 pin 998b65e 的
+    # tui 无上述面，AF1 双面一致判据取旧启动器即报「latest 与 sdk 启动器
+    # 分叉」；不 bump 则门禁验证的不是 0.1.21 发行所用的启动器。
+    default: 'be004bf17a978de32c63fd8241b8295d528b3277'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -307,7 +311,12 @@ inputs:
     # 65b6d03：facade pin 78769 → 78818（+49，daemons fa50de2e 的流式
     # ErrorModel 帧与 protocols 5eccbd8/4ed7bde 的 A2A 归属修复），
     # RATCHET-JUSTIFY 随该提交。不 bump 则 LocBudget/g42 判「实测多 49 行」。
-    default: '65b6d03e924d8d33f476fb618ac96286ecd62d26'
+    # 6ece2ec：0.1.21 复审缺陷闭批的账目面。89bf1c1 先把三账按收敛后的
+    # 真实谱系重取数（core 77167 / facade 85721），6ece2ec 再按闭批后的
+    # 实测收敛（core 77153 / facade 85585，只降不升，欠账行随假实现删除）。
+    # 不 bump 则 release-gates 的 LocBudget/g42 仍按 65b6d03 的 78818 判
+    # 「实测多 6767 行」，整组红（run 48228588762 实证）。
+    default: '6ece2eca2dbe879f32bbea6845e07dff2ce0c486'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -468,7 +477,15 @@ inputs:
     # 5f95376：无匹配守卫时尊重显式授权（SAFETY_EVENT_FLAG_AUTHORIZED），
     # 未置位仍 fail-closed；同页附带 cupolas 无口令拒启。旧 pin 下插件加载
     # 在无 permission_rules.yaml 的环境恒被拒，tool_d 插件用例整组红。
-    default: '5f95376cc0a92f764041bb8097b62f037bbf5426'
+    # cf82219：0.1.21 全量复审缺陷闭批的产品面。cognition 计划/节点改
+    # SAFE_CALLOC_ARRAY 零初始化，并随核心策略面收窄（create_take 去 coord
+    # 形参）——旧 pin 的测试树仍按 4 参调用，新头下四腿同一编译错误
+    # （build-test 实证 "too many arguments ... expected 3, have 4"）；
+    # cupolas 条件规则命中 fail-closed 归 DENY、受保护内存按请求长度
+    # munmap；language-policy 文档改为仅 System Prompt 注入；memoryrovol
+    # 规则读取返回 ENOTSUP、已知向量顺序消去。判据消费路径只涉测试与
+    # 策略语义，不触 verify_release_gates.sh 的源文件结构判据。
+    default: 'cf822193cb1daa005be0acc4992012ba5368b717'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
