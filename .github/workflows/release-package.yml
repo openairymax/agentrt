@@ -46,6 +46,9 @@ jobs:
     # （focal amd64 交叉，零 QEMU），与其余 Linux 腿同在依赖图上，任一红即
     # 阻断发布。
     runs-on: ubuntu-latest
+    # 汇聚只做下载与解包，正常数分钟；显式上限防止制品源端卡死把作业拖到
+    # 平台默认 360 分钟，门禁结论在此之前无法对外给出。
+    timeout-minutes: 45
     # tag 推送或手动 dispatch（手动时版本来自 inputs.version）皆可触发。
     # success() 必须显式写出：带 needs 的作业一旦自定义 if，即替换掉默认的
     # success() 判据（官方语义：作业只按 if 条件决定是否运行，不再继承前置
@@ -200,6 +203,9 @@ jobs:
     needs: [release]
     if: success() && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    # 干净机安装 + 启停核验含容器内构建与网络安装，正常 10-20 分钟；上限
+    # 取 90 分钟，既留出慢网余量，又保证外部源失速时能在发布窗口内失败。
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
@@ -333,6 +339,9 @@ jobs:
     if: success() && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment: release
+    # 签名与清单生成为本地计算，唯一外部依赖是密钥解密；60 分钟足够，
+    # 超时即判失败而非无限等待人工 Approve 后的僵尸作业。
+    timeout-minutes: 60
     permissions:
       contents: read
     env:
