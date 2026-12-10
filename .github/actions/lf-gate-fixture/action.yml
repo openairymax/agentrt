@@ -496,7 +496,11 @@ inputs:
     # 裸 memcpy 直接编译失败）、权限默认收敛为拒绝；memoryrovol gitlink
     # 前移到独立仓 CI 收口提交，其集成验证由本仓 memory-l3-l4 作业按该
     # gitlink 取证，pin 不另设副本。
-    default: 'f5ab1151e70ed6a9cc9a98772aa3d124eb1fc105'
+    # 7d2acd0：在 f5ab115 之上前移 memoryrovol gitlink——独立构建补齐
+    # memory_core.c 与平台时钟源（此前静态库可出、可执行目标链接期必留
+    # memory_alloc/airy_time_* 未定义），并去掉一个树内并不存在的转义
+    # extern。pin 仍与 agent-workload 记录的 products gitlink 同源。
+    default: '7d2acd073050ac3812dec591087d3e62cc555bcc'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
