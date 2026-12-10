@@ -442,3 +442,99 @@ jobs:
 
       - name: Release topology
         run: python3 .github/scripts/check-release-topology.py
+
+  # ==================== 记忆 L3/L4 集成验证（商业件） ====================
+  # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
+  # 独立仓又因私有 atoms 头无法自建：源码与测试俱在树中，流水线却从未编译
+  # 执行过它们。本作业把这段证据补上——按 products pin 解析 memoryrovol
+  # gitlink（与发行装配同一快照），在真实平台树上以源码 PRO 模式编译并执行
+  # ctest；L3/L4 用例未注册或未执行即判红。
+  memory-l3-l4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (agentrt host, minimal)
+        uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      # atoms 为私有仓：本作业的平台头文件由置顶脚本经 GH_TOKEN 检出，
+      # 这正是独立仓 CI 拿不到、而集成平面拿得到的唯一差异。
+      - name: Init submodules (agentrt leaves)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/init-submodules.sh
+
+      # products 按 fixture 锁定 SHA 物化，memoryrovol 的 gitlink 随该快照
+      # 解析——pin 与发行装配同源，禁止在 workflow 内复制第二个 SHA。
+      - name: Fetch products snapshot (lf-gate-fixture pin)
+        uses: ./.github/actions/lf-gate-fixture
+        with:
+          gh_token: ${{ secrets.GH_TOKEN }}
+          legs: products
+
+      - name: Materialize MemoryRovol at the products gitlink
+        run: |
+          set -euo pipefail
+          sha=$(git -C agent-workload/products ls-tree HEAD memoryrovol \
+                | awk '{print $3}')
+          case "$sha" in
+            '' | *[!0-9a-f]*)
+              echo "::error::memoryrovol gitlink unreadable from products pin"
+              exit 1
+              ;;
+          esac
+          # 本仓在 GitHub 为公开仓，匿名 https 可取；gitlink 指向 dev/hubs-01
+          # 的提交，按 SHA fetch 得到 detached 快照。
+          git init -q agent-workload/memoryrovol
+          git -C agent-workload/memoryrovol remote add origin \
+            https://github.com/openairymax/memoryrovol.git
+          for _try in 1 2 3 4 5; do
+            git -C agent-workload/memoryrovol fetch -q --depth 1 origin "$sha" \
+              && break
+            sleep 20
+          done
+          git -C agent-workload/memoryrovol checkout -q "$sha"
+          test -f agent-workload/memoryrovol/include/memoryrovol.h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake libsqlite3-dev libcjson-dev \
+            libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
+
+      # 独立构建要求 AGENTRT_ROOT 下存在 agentrt/commons（顶层 CMakeLists
+      # 的布局判据）；工作区本身就是 agentrt 仓根，建一层链接即可，不复制
+      # 整棵树。FULL_LOCAL 是源码 PRO 构建的本地全功能档：无许可文件时
+      # L3/L4 特性默认锁在 L1+L2，不打开则用例必然因特性未解锁而红，测到
+      # 的就不是算法本身。
+      - name: Configure standalone MemoryRovol
+        run: |
+          mkdir -p "$RUNNER_TEMP/mem"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/mem/agentrt"
+          cmake -S agent-workload/memoryrovol -B build/mem \
+            -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release \
+            -DMEMORYROVOL_FULL_LOCAL=ON \
+            -DAGENTRT_ROOT="$RUNNER_TEMP/mem"
+
+      - name: Build
+        run: cmake --build build/mem --parallel "$(nproc)"
+
+      - name: Run MemoryRovol test suite
+        run: ctest --test-dir build/mem --output-on-failure
+
+      # ctest 对「测试集合为空」恒返回 0：OSS 开关、条件表达式或目标改名
+      # 任一处漂移，本作业都会在全绿外观下退化成空跑。L3/L4 逐个点名。
+      - name: Assert L3/L4 cases executed
+        run: |
+          set -euo pipefail
+          listed=$(ctest --test-dir build/mem -N)
+          for t in test_layer3_structure test_layer4_pattern e2e_l3_l4; do
+            grep -qE "Test +#[0-9]+: ${t}\$" <<<"$listed" || {
+              echo "::error::${t} not registered in the build"
+              exit 1
+            }
+          done
+          grep -E 'Test +#[0-9]+:' <<<"$listed" | sed 's/^/  /'
