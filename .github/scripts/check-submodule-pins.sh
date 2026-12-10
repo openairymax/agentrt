@@ -47,6 +47,15 @@ pinned() {
     return 1
 }
 
+# ls-tree 失败或树里没有任何 gitlink 时，下面的 while 会零次执行并以
+# fail=0 退出——发行前置的「指针可达」判据静默放行。先把枚举结果落成
+# 变量并断言非空，把 fail-open 改成 fail-closed。
+if ! tree=$(git -C "$BASE" ls-tree HEAD); then
+    die "git ls-tree HEAD failed under $BASE"
+fi
+links=$(printf '%s\n' "$tree" | awk '$2 == "commit"')
+[ -n "$links" ] || die "no submodule gitlinks under $BASE HEAD (tree not checked out?)"
+
 while read -r _mode type sha path; do
     [ "$type" = "commit" ] || continue
     url=$(git config -f "$BASE/.gitmodules" --get "submodule.$path.url") || {
@@ -84,6 +93,6 @@ while read -r _mode type sha path; do
         echo "::error::$path pin $sha is not reachable in $owner/$name: $ERR"
         fail=1
     fi
-done < <(git -C "$BASE" ls-tree HEAD | awk '$2 == "commit"')
+done <<< "$links"
 
 exit "$fail"
