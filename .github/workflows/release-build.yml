@@ -28,7 +28,7 @@ jobs:
   # 同一批工作流（同一棵树，仅触发方式不同），补验缺席或未终态仍判红。
   # 门禁清单在脚本内单点声明，严禁在此复制。
   ci-green:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 门禁最坏 150min/作业 + 队列余量；超时即红，不无限占用 runner
     timeout-minutes: 260
     permissions:
@@ -79,7 +79,7 @@ jobs:
       matrix:
         include:
           - leg: x86-64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             image: ghcr.io/openairymax/agentrt-qemu-toolchain:amd64-20260906-1@sha256:99d3ac35030b3a19ef36277b443e011005224ee53b6187e8a60ca40b429def82
             platform: linux/amd64
             container_leg: x86-64
@@ -117,7 +117,7 @@ jobs:
           # ③ 「canary 不入 needs」的原判据要求在制品外另立旁路，与 release
           # 单 run 的原子性冲突。故本条以裁决结项，行为保持不变。
           - leg: riscv64-cross
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             image: ubuntu:20.04
             platform: linux/amd64
             container_leg: riscv64-cross
@@ -215,7 +215,7 @@ jobs:
                 qemu-riscv64-static -L "$SMOKE" "$PWD/$STAGE_DIR/bin/airy_cli" --version \
                 || { echo "::error::[riscv-64] qemu 冒烟失败（产物不可执行）"; exit 1; }
           - leg: x86-32
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             image: ghcr.io/openairymax/agentrt-qemu-toolchain:i386-20260906-1@sha256:1266ca270863b1a79a341acd65ca867a745f068ede80fa6f6c099ba8cbd3b76b
             platform: linux/386
             container_leg: x86-32

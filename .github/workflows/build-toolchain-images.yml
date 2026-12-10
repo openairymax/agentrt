@@ -73,11 +73,11 @@ jobs:
             docker_platform: linux/arm/v7
             dockerfile: ubuntu.Dockerfile
           - platform: amd64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             docker_platform: linux/amd64
             dockerfile: ubuntu.Dockerfile
           - platform: i386
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             docker_platform: linux/386
             dockerfile: debian-i386.Dockerfile
     # dispatch 平台过滤不能用 job 级 if（matrix context 在 job if 中不可

@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   asan-ubsan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       # 构建目录位于源码树外（工作区上级目录）

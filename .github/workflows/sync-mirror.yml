@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 超时护栏：镜像同步含全历史克隆（fetch-depth 0）+ 多远端推送，
     # 无 timeout 时挂死会拖到 GitHub 默认 6h 上限。
     timeout-minutes: 30

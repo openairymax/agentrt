@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   syscall-codegen-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -68,7 +68,7 @@ jobs:
   # 独立成 job 而非并入 syscall-codegen-check：job 名即 required check
   # 名，两套 SSoT 各自语义单一，互不牵连。
   daemon-codegen-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -123,7 +123,7 @@ jobs:
   # 故本 job 克隆伞仓 GitHub 镜像到临时区并初始化子模块后运行校验。
   ssot-registry-validate:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout (agentrt host, minimal)

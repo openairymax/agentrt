@@ -31,7 +31,7 @@ concurrency:
 jobs:
   # ==================== Linux 全量构建 + 测试 + 覆盖率门禁 ====================
   linux-build-test-coverage:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 超时护栏：构建+ctest+覆盖率合计上限，防挂死无结论
     timeout-minutes: 150
     env:
@@ -386,7 +386,7 @@ jobs:
   # 不跑覆盖率：覆盖率是产品面的属性，与本腿要判的可拔插性无关，重复
   # 插桩只翻倍本腿运行时长而不增加判据信号。
   linux-canary-off-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       # 与 ON 腿分目录：两腿并发时同一 BUILD_DIR 会互相踩踏 cmake 缓存

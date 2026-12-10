@@ -50,7 +50,7 @@ concurrency:
 
 jobs:
   quality-gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Checkout (agentrt host, minimal)
@@ -310,7 +310,7 @@ jobs:
   # HEAD 快照漂移——上游推进即一时绿一时红、本地复现不可得）；脚本对
   # 缺料仅限本地 skip，CI 侧兜底即该 action 的 test 兜底行。
   release-gates:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout (agentrt host, minimal)
@@ -394,7 +394,7 @@ jobs:
   # 等到 tag 推送才暴露。本作业把解析前移到每次推送，且 linter 版本与
   # sha256 双固定——校验器自身不能成为供应链变量。
   workflow-lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout (agentrt host, minimal)
@@ -422,7 +422,7 @@ jobs:
   # ==================== 仓库一致性（版本与发行图） ====================
   # 两处判据都是「错一次就要等发版才疼」的静态事实，放在每次推送前校验。
   ci-consistency:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout (agentrt host, minimal)
@@ -450,7 +450,7 @@ jobs:
   # gitlink（与发行装配同一快照），在真实平台树上以源码 PRO 模式编译并执行
   # ctest；L3/L4 用例未注册或未执行即判红。
   memory-l3-l4:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout (agentrt host, minimal)

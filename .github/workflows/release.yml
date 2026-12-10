@@ -50,7 +50,7 @@ jobs:
   # Quality Gates 45239752727 判红即该违规）。本作业只读检出，复用同一个
   # check-release-notes.sh（判定实现单点，不复制规则），秒级失败。
   preflight:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
