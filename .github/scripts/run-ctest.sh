@@ -63,6 +63,22 @@ done
 case "$TMO" in ''|*[!0-9]*) die "超时须为整数秒: ${TMO}" ;; esac
 case "$LOG" in ''|*[!A-Za-z0-9_./:-]*) die "日志路径含非法字符: ${LOG}" ;; esac
 
+# 选择集为空时 ctest 以 rc=0 退出：用例被改名或正则漂移会让门禁静默
+# 放行。先按同一 -R/-E 条件枚举用例，零条即判参数/环境错误，绝不报绿。
+# --rerun 模式的选择集来自上一轮失败记录，必然非空，无需枚举。
+if [ "$RERUN" = 0 ]; then
+    SEL=()
+    [ -n "$CFG" ] && SEL+=(-C "$CFG")
+    [ -n "$RE" ] && SEL+=(-R "$RE")
+    [ -n "$EX" ] && SEL+=(-E "$EX")
+    TOTAL=$(ctest --test-dir "$BLD" -N ${SEL[@]+"${SEL[@]}"} 2>/dev/null \
+        | sed -n 's/^Total Tests: //p' | head -1)
+    case "$TOTAL" in
+        ''|*[!0-9]*) die "无法枚举用例（--build-dir=${BLD}）" ;;
+        0) die "选择集为空：--regex='${RE}' --exclude='${EX}' 未命中任何用例" ;;
+    esac
+fi
+
 # 并发度按实际核数自适应：容器/受限端侧不因硬编码 -j 把内存打爆，
 # 大机器也不靠在 workflow 里重复写三份 nproc。
 pcore() {
