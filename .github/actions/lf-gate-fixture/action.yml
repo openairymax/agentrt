@@ -491,7 +491,12 @@ inputs:
     # 50410b1：cupolas 执行面 fail-closed 能力门（system/
     # command_execution/workbench）、entitlements 仲裁前置验签与有效期，
     # 工作台结果零初始化并移出全局锁；守卫与授权书服务测试同步新契约。
-    default: '50410b118f9024c2da95d0628f586a7fc43d6225'
+    # f5ab115：products 主干 tip（与 agent-workload 记录的 gitlink 同源）——
+    # cupolas 授权书与签名旁路的内存复制改走 AIRY_MEMCPY（毒化面要求下
+    # 裸 memcpy 直接编译失败）、权限默认收敛为拒绝；memoryrovol gitlink
+    # 前移到独立仓 CI 收口提交，其集成验证由本仓 memory-l3-l4 作业按该
+    # gitlink 取证，pin 不另设副本。
+    default: 'f5ab1151e70ed6a9cc9a98772aa3d124eb1fc105'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
