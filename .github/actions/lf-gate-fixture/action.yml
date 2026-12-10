@@ -329,7 +329,9 @@ inputs:
     # a3dfac27：严格 shell 解释器修正的账目面（bash 承载 pipefail，无 bash
     # 退化 set -e；facade 86115→86145、tool_d 19415→19456）与 ef026e67 的
     # Gate 41 豁免登记。不 bump 则 release-gates 仍按 9a05473 的旧账判红。
-    default: 'a3dfac270e596f82325dd39c95127635c41570ff'
+    # 53adfd59：monit 清单补声明 trace_list 的派生产物复账（facade 86145→
+    # 86146）。不 bump 则 release-gates 的 LocBudget/g42 按旧 pin 判红。
+    default: '53adfd5921870cef0349653c42c1677b7a7abe43'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
