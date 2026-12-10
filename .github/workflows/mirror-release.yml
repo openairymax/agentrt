@@ -174,9 +174,10 @@ jobs:
           AIRY_INSTALLER_SRC: ${{ github.workspace }}/scripts/install.sh
           AIRY_INSTALLER_PS1_SRC: ${{ github.workspace }}/scripts/install.ps1
           # 续传同样会走到阶段 5 快照提交：以自然人身份 `commit -s`，
-          # 避免 agentrt-bot 无署名提交触发 g47 的 R2。
-          AIRY_SNAP_NAME: Decheng Li
-          AIRY_SNAP_EMAIL: lidecheng@spharx.cn
+          # 避免 agentrt-bot 无署名提交触发 g47 的 R2；与 release-publish
+          # 的 AIRY_SNAP_* 同源，两条发布通道落同一署名身份。
+          AIRY_SNAP_NAME: 'Liren Wang'
+          AIRY_SNAP_EMAIL: 'wangliren@spharx.cn'
         run: |
           set -euo pipefail
           if [ -z "${ATOMGIT_TOKEN:-}" ]; then
