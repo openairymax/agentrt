@@ -323,7 +323,10 @@ inputs:
     # （core 77294 / facade 86114 / cupolas 19359）。不 bump 则 release-gates
     # 的 LocCeiling/LocBudget/g42 按 c0319d4 的旧账判红（run 48467330647
     # 实证：LocCeiling、LocBudget、LedgerConsistency 三门同时 FAILED）。
-    default: '846787490a0f206a1898650261ea3cb58708b51e'
+    # 9a05473：随包补发 config/plugin-permissions.conf 模板（tool_d 插件
+    # 授权的唯一来源；缺失即全拒并告警）。不 bump 则 release-gates 仍按
+    # 旧 pin 装配，包内缺件。
+    default: '9a054731be1fb04d5bd14f79096fe921de39e047'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源

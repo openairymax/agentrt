@@ -43,7 +43,8 @@ runs:
           agent-workload/ecosystem/manager/configs/agentrt.yaml \
           agent-workload/ecosystem/manager/model/model.yaml \
           _tools/scripts/ops/templates/secrets.env.example \
-          _tools/scripts/ops/templates/permission_rules.yaml; do
+          _tools/scripts/ops/templates/permission_rules.yaml \
+          _tools/scripts/ops/templates/plugin-permissions.conf; do
           if [ -f "$_cfg" ]; then
             cp -f "$_cfg" "${PKG_DIR}/config/" || { echo "::error::config 模板拷贝失败: $_cfg"; exit 1; }
           else
