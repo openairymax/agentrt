@@ -545,18 +545,14 @@ jobs:
         with:
           gh_token: ${{ secrets.GH_TOKEN }}
 
+      # 依赖安装收敛到 install-brew-deps.sh（单次有界 + 重试 + 失败取证），
+      # 与发行腿同源：包集只在此一处声明，避免门禁与发行的 brew 环境漂移。
       # PyYAML 显式声明：门禁 AI1 组解析 CI YAML 硬依赖（macOS #355
       # 实证 ModuleNotFoundError）；brew python 为 externally-managed，
       # 需 --break-system-packages 装入 PATH 上的 python3
       - name: Install build dependencies (Homebrew)
         run: |
-          # 共享 runner 上前一次被中断的 brew 事务会在 tmp/.cellar 留下半成品，
-          # 重入时报 "File exists"。临时暂存区可丢弃，清掉后重装，
-          # 避免代码无变化却因宿主机状态变红。
-          brew_stage="$(brew --prefix)/var/homebrew/tmp/.cellar"
-          if [ -d "$brew_stage" ]; then rm -rf "$brew_stage"; fi
-          brew install cmake ninja pkgconf sqlite cjson curl openssl zlib zstd \
-            libmicrohttpd libwebsockets libevent nghttp2
+          bash .github/scripts/install-brew-deps.sh
           python3 -m pip install --break-system-packages pyyaml
 
       # openssl / zlib / sqlite 为 keg-only，需显式导出 pkg-config 路径供 find_package 使用
