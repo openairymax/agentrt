@@ -6,7 +6,10 @@ name: Mirror Release Artifacts
 #   1. 历史版本回填（镜像机制建立前各版）；
 #   2. 镜像修复重跑：publish-mirror.sh 幂等（同名同大小跳过），安全重放；
 #   3. 发布说明修订/纠偏：notes 入参一次性对齐 GH/Gitee（publish-mirror.sh
-#      的 RELEASE_NOTES）与 atomgit（AIRY_NOTES_ONLY=1 只改正文）。
+#      的 RELEASE_NOTES）与 atomgit（AIRY_NOTES_ONLY=1 只改正文）；
+#   4. atomgit 续传（atomgit_resume=1）：正式发布在附件上传段中断后，用
+#      同一 run 的 publish-dist 只补缺失附件并完成 latest/ 指针切换——
+#      不重建产物、不重推 tag，已落地附件免重传（AIRY_FORCE_UPLOAD=0）。
 #
 # 制品来源（优先级）：
 #   a) release.yml 对应 run 的 release-dist 工件（90 天保留期内首选）；
@@ -43,6 +46,11 @@ on:
         description: 'release.yml run id（可选）：精确下载该 run 的 publish-dist 工件'
         required: false
         type: string
+      atomgit_resume:
+        description: 'atomgit 续传（默认关）：用 release_run_id 的 publish-dist 补缺失附件并切换 latest/ 指针'
+        required: false
+        type: boolean
+        default: false
   # 程序化触发通道。workflow_dispatch 的 REST 端点要求经典 PAT 的
   # `workflow` scope（fine-grained PAT 一律 403 "Resource not accessible
   # by integration"），而 repository_dispatch 只需 contents 写权限即可触发
@@ -76,6 +84,8 @@ env:
   # 若跨事件名并置比较，dispatch 触发时 inputs.* 为 null 会被判成
   # 「显式 false」，回填通道静默关闭（v0.1.18 引导失效实证）。
   FETCH_MISSING: ${{ ((github.event_name == 'workflow_dispatch' && inputs.fetch_missing == false) || (github.event_name == 'repository_dispatch' && github.event.client_payload.fetch_missing == false)) && '0' || '1' }}
+  # 续传开关归一：dispatch 缺省字段为 null，显式 true 才开启（默认只对齐正文）。
+  ATOMGIT_RESUME: ${{ ((github.event_name == 'workflow_dispatch' && inputs.atomgit_resume == true) || (github.event_name == 'repository_dispatch' && github.event.client_payload.atomgit_resume == true)) && '1' || '0' }}
 
 jobs:
   mirror:
@@ -147,29 +157,40 @@ jobs:
         run: |
           bash _tools/scripts/ci/release/publish-mirror.sh "${VERSION}" dist
 
-      - name: Align atomgit (SSoT) release body
+      - name: Sync atomgit (SSoT) release
         # 三端正文一致性对齐：atomgit 是 SSoT，正文对齐由 publish-release.sh
         # 的幂等 PATCH 承担（AIRY_NOTES_ONLY=1 只改正文，不签名/不上传）。
         # 正文来源：显式 notes 优先，其次本次 dist 的 notes.txt（release.yml
         # 生成）；两者皆缺则跳过——脚本内的兜底是占位串 "AgentRT <tag>"，
         # 一旦落库即把 SSoT 正文清空，故必须在入口 fail-closed。
+        # 续传（ATOMGIT_RESUME=1）：同一 dist 走完整发布链——AIRY_FORCE_UPLOAD=0
+        # 使已落地附件免重传、只补缺失件，附件齐后由脚本切换 latest/ 指针
+        # 并做别名终验；SKIP_SIGN=1 复用 finalize 固化的规范签名集。
         env:
           ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
           ATOMGIT_REPO: openairymax/agentrt
-          AIRY_NOTES_ONLY: '1'
           RELEASE_NOTES: ${{ env.NOTES }}
           RELEASE_NOTES_FILE: ${{ github.workspace }}/dist/notes.txt
+          AIRY_INSTALLER_SRC: ${{ github.workspace }}/scripts/install.sh
+          AIRY_INSTALLER_PS1_SRC: ${{ github.workspace }}/scripts/install.ps1
         run: |
           set -euo pipefail
           if [ -z "${ATOMGIT_TOKEN:-}" ]; then
-            echo "::warning::未配置 ATOMGIT_TOKEN，跳过 atomgit 正文对齐"
+            echo "::warning::未配置 ATOMGIT_TOKEN，跳过 atomgit 同步"
             exit 0
           fi
           if [ -z "${RELEASE_NOTES:-}" ] && [ ! -s "${RELEASE_NOTES_FILE}" ]; then
-            echo "::warning::notes 未传入且 dist/notes.txt 缺失，跳过 atomgit 正文对齐（不以占位正文覆盖 SSoT）"
+            echo "::warning::notes 未传入且 dist/notes.txt 缺失，跳过 atomgit 同步（不以占位正文覆盖 SSoT）"
             exit 0
           fi
-          bash _tools/scripts/ci/release/publish-release.sh "${VERSION}" dist
+          if [ "${ATOMGIT_RESUME}" = "1" ]; then
+            test -n "$(ls dist/agentrt-"${VERSION}"-*.tar.gz 2>/dev/null)" || {
+              echo "::error::续传需 release_run_id 对应的 publish-dist 制品，dist 无 tar.gz"; exit 1; }
+            SKIP_SIGN=1 AIRY_FORCE_UPLOAD=0 \
+              bash _tools/scripts/ci/release/publish-release.sh "${VERSION}" dist
+            exit 0
+          fi
+          AIRY_NOTES_ONLY=1 bash _tools/scripts/ci/release/publish-release.sh "${VERSION}" dist
 
   # Gitee 附件上传分片：9 个平台包合计 ~300MB，单 job 串行上传的失败半径
   # 过大——2026-11-25 run 45686577824 在 45min 时 runner 失联，整面回填归零，
@@ -179,6 +200,9 @@ jobs:
   # 窗口收敛由主 job 统一执行（SKIP_PRUNE），避免多片并发删除同一超窗版本。
   mirror-gitee:
     name: Mirror ${{ inputs.version || github.event.client_payload.version }} to Gitee (shard ${{ matrix.shard }}/4)
+    # 续传模式只补 atomgit 附件：Gitee 侧已由同一 dist 镜像完成，重跑虽幂等
+    # 但需数小时慢链路上传，无谓占用窗口。
+    if: ${{ !(inputs.atomgit_resume == true || github.event.client_payload.atomgit_resume == true) }}
     runs-on: ubuntu-24.04
     # 分片时限按实测带宽留出重试余量：对端持续约 19.4KB/s 时，
     # 单件 ~35MB 需 ~30min，最重片（3 个平台包 + 共享小件）约 ~100min。
