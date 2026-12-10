@@ -70,6 +70,10 @@ jobs:
   build-linux:
     name: build-linux (${{ matrix.leg }})
     runs-on: ${{ matrix.runner }}
+    # 超时护栏：与本仓其余工作流同口径。实测单腿最坏 22min（arm-32，
+    # 2026-12-09 v0.1.21 发布 run），容器冷拉镜像与 qemu 冒烟各留余量；
+    # 封顶 120min 使"镜像拉取/冒烟挂死"以失败态终止，而非静默占用 runner。
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -413,6 +417,9 @@ jobs:
       group: ${{ matrix.bus }}
       cancel-in-progress: false
     runs-on: ${{ matrix.runner }}
+    # 超时护栏：实测单腿最坏 7.8min（2026-12-09 发布 run），brew 冷装与
+    # dylib 自含冒烟各留余量；封顶 60min 防 hang 取代默认 360min。
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -539,6 +546,9 @@ jobs:
       group: ci-windows-runner-bus-${{ github.workflow }}
       cancel-in-progress: false
     runs-on: windows-latest
+    # 超时护栏：实测单腿 7.9min（2026-12-09 发布 run，vcpkg 缓存命中）；
+    # 冷缓存全量编译依赖面更宽，封顶 90min 防 hang 取代默认 360min。
+    timeout-minutes: 90
     # gate 语义：构建失败/zip 不完整即本腿失败（不静默缺件）。
     continue-on-error: false
     env:
@@ -709,6 +719,8 @@ jobs:
       group: ci-windows-runner-bus-${{ github.workflow }}
       cancel-in-progress: false
     runs-on: windows-latest
+    # 超时护栏：与 x64 腿同口径（90min，冷 vcpkg 缓存留余量）。
+    timeout-minutes: 90
     continue-on-error: false
     env:
       # 构建目录位于源码树外；与 x64 腿异目录防 generator 互踩
