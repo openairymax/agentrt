@@ -454,23 +454,15 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          # 与 build-test.yml 同源：包集、有界执行与失败取证只在
-          # install-brew-deps.sh 内声明一次。
-          bash .github/scripts/install-brew-deps.sh
+          # 与 build-test.yml 同源：base keg 断言 + 产品依赖自编译锁版本，
+          # 只在 install-macos-deps.sh 内声明一次。
+          bash .github/scripts/install-macos-deps.sh
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
 
       - name: Configure
         run: |
-          export PKG_CONFIG_PATH="$(brew --prefix openssl)/lib/pkgconfig:$(brew --prefix zlib)/lib/pkgconfig:$(brew --prefix sqlite)/lib/pkgconfig:$(brew --prefix curl)/lib/pkgconfig"
-          # brew openssl 为 keg-only：libwebsockets.h 直接 #include <openssl/ssl.h>
-          # 不经 pkg-config 的 TU 需要显式 -I/-L（CFLAGS/LDFLAGS 是
-          # CMAKE_C_FLAGS / CMAKE_EXE_LINKER_FLAGS 的环境初值，全 target 生效）
-          # arm64 Homebrew 头文件在 $(brew --prefix)/include，clang 不自动搜索，
-          # 一并 -I。
-          export CFLAGS="-I$(brew --prefix)/include -I$(brew --prefix openssl)/include"
-          # Apple Silicon 默认不搜 /opt/homebrew/lib：gateway_d 链接
-          # -lmicrohttpd 等裸库名需 -L$(brew --prefix)/lib。
-          export LDFLAGS="-L$(brew --prefix)/lib -L$(brew --prefix openssl)/lib"
+          # PKG_CONFIG_PATH / CFLAGS / LDFLAGS / CMAKE_PREFIX_PATH 由依赖
+          # 步骤写入 GITHUB_ENV（keg-only openssl 等全在此收口）。
           cmake -S . -B ${{ env.BUILD_DIR }} \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_TESTS=OFF \

@@ -545,30 +545,23 @@ jobs:
         with:
           gh_token: ${{ secrets.GH_TOKEN }}
 
-      # 依赖安装收敛到 install-brew-deps.sh（单次有界 + 重试 + 失败取证），
-      # 与发行腿同源：包集只在此一处声明，避免门禁与发行的 brew 环境漂移。
+      # 依赖安装收敛到 install-macos-deps.sh（与发行腿同源）。macOS 腿的
+      # 第三方库一律自编译并锁版本（cJSON 1.7.18 / libmicrohttpd 1.0.1 /
+      # nghttp2 1.59.0 / libwebsockets 4.3.3，与 Linux 腿同源）；base keg
+      # 只断言不升级——Homebrew Tier 3 上 brew 依赖求解会把整条链拖入源码
+      # 编译（2026-12-10 门禁 78 分钟仍是 in_progress 的实证）。
       # PyYAML 显式声明：门禁 AI1 组解析 CI YAML 硬依赖（macOS #355
       # 实证 ModuleNotFoundError）；brew python 为 externally-managed，
       # 需 --break-system-packages 装入 PATH 上的 python3
-      - name: Install build dependencies (Homebrew)
+      - name: Install build dependencies (macOS)
         run: |
-          bash .github/scripts/install-brew-deps.sh
+          bash .github/scripts/install-macos-deps.sh
           python3 -m pip install --break-system-packages pyyaml
 
-      # openssl / zlib / sqlite 为 keg-only，需显式导出 pkg-config 路径供 find_package 使用
+      # keg-only 依赖的 pkg-config / -I / -L 由上一步写入 GITHUB_ENV，
+      # 此处不再写真值，避免门禁与发行两腿各自解析、彼此漂移。
       - name: Configure (clang, BUILD_TESTS=ON)
         run: |
-          # curl 与 openssl/zlib/sqlite 同为 brew keg-only，须显式导出 pkg-config 路径，
-          # 否则 find_package(CURL) 与 pkg_check_modules(libcurl) 均落空，
-          # AIRY_HAS_CURL=FALSE 导致 macOS 构建静默剔除 HTTP/联网功能
-          export PKG_CONFIG_PATH="$(brew --prefix openssl)/lib/pkgconfig:$(brew --prefix zlib)/lib/pkgconfig:$(brew --prefix sqlite)/lib/pkgconfig:$(brew --prefix curl)/lib/pkgconfig"
-          # 与 release.yml 对齐：keg-only openssl 头文件、Apple Silicon 下裸库名
-          # （-lmicrohttpd 等）需显式 -I/-L，否则 build-test 与 release 环境
-          # 漂移，门禁绿但发布红
-          # arm64 Homebrew 头文件在 $(brew --prefix)/include，clang 不自动搜索：
-          # 缺该 -I 时 microhttpd.h 等非 keg-only 头同样报 file not found。
-          export CFLAGS="-I$(brew --prefix)/include -I$(brew --prefix openssl)/include"
-          export LDFLAGS="-L$(brew --prefix)/lib -L$(brew --prefix openssl)/lib"
           cmake -S . -B ${{ env.BUILD_DIR }} \
             -DCMAKE_BUILD_TYPE=Debug \
             -DBUILD_TESTS=ON \
