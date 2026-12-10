@@ -326,7 +326,10 @@ inputs:
     # 9a05473：随包补发 config/plugin-permissions.conf 模板（tool_d 插件
     # 授权的唯一来源；缺失即全拒并告警）。不 bump 则 release-gates 仍按
     # 旧 pin 装配，包内缺件。
-    default: '9a054731be1fb04d5bd14f79096fe921de39e047'
+    # a3dfac27：严格 shell 解释器修正的账目面（bash 承载 pipefail，无 bash
+    # 退化 set -e；facade 86115→86145、tool_d 19415→19456）与 ef026e67 的
+    # Gate 41 豁免登记。不 bump 则 release-gates 仍按 9a05473 的旧账判红。
+    default: 'a3dfac270e596f82325dd39c95127635c41570ff'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
