@@ -500,7 +500,11 @@ inputs:
     # memory_core.c 与平台时钟源（此前静态库可出、可执行目标链接期必留
     # memory_alloc/airy_time_* 未定义），并去掉一个树内并不存在的转义
     # extern。pin 仍与 agent-workload 记录的 products gitlink 同源。
-    default: '7d2acd073050ac3812dec591087d3e62cc555bcc'
+    # f902af9：再前移 memoryrovol gitlink——独立构建补入 platform_time.c 与
+    # memory_debug_core.c（memory_core.o 的调试链表与泄漏时间戳分别依赖
+    # free_debug_node 与 airy_time_wall_ms，缺件即链接期未定义）；pin 与
+    # agent-workload 的 products gitlink 同源。
+    default: 'f902af97eb0970ab9cd0458f72a2d626228cc1d4'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
