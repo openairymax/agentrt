@@ -156,15 +156,15 @@ jobs:
               tests) log=/tmp/ctest.log; rlog=/tmp/ctest-rerun.log ;;
               tools) log=/tmp/ctest-tools.log; rlog=/tmp/ctest-tools-rerun.log ;;
             esac
+            rc=0
             bash "$GATE" run --leg "$leg" --verdict-dir "$VDIR" -- \
-              bash "$RUN" --tag "$leg" --log "$log" "$@"
-            rc=$?
+              bash "$RUN" --tag "$leg" --log "$log" "$@" || rc=$?
             if [ $rc -eq 0 ]; then
               return 0
             fi
             echo "::error::A-4 $leg 腿 FAILED rc=$rc (attempt 1)，自动 rerun-failed…"
-            bash "$RUN" --tag "$leg" --rerun --log "$rlog"
-            rc2=$?
+            rc2=0
+            bash "$RUN" --tag "$leg" --rerun --log "$rlog" || rc2=$?
             if [ $rc2 -eq 0 ]; then
               echo "::warning::A-4 $leg 腿 attempt1 失败但 rerun-failed 全过（flaky），用例层放行；隔离结论由 verify 终判"
               return 0
