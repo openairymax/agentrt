@@ -169,6 +169,10 @@ jobs:
               echo "::warning::A-4 $leg 腿 attempt1 失败但 rerun-failed 全过（flaky），用例层放行；隔离结论由 verify 终判"
               return 0
             fi
+            # 落盘判红标记：取证步骤据此只对真正失败的腿开 ci-debug issue。
+            # 仅凭"日志文件存在"取证会把通过腿的日志也开成 issue（实证 #3172：
+            # tools 腿 14/14 全过仍建单），污染故障台账并掩盖真红因。
+            : > "/tmp/ctest-$leg.failed"
             return $rc2
           }
           rc=0
@@ -259,15 +263,30 @@ jobs:
       # issue 匿名 API 可读，供排障拉取）；与 macOS 腿同口径。annotation
       # 每 job 仅保留 ≤10 条 + tail 窗口截断，无法承载断言级明细，故以
       # issue 承载完整日志。
+      # 只对判红腿取证：run_leg 在 rerun 仍失败时写 /tmp/ctest-<leg>.failed，
+      # 无标记即该腿已过，日志仅留 artifact，不再开单。
       - name: Dump ctest logs to ci-debug issue
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
-          [ -f /tmp/ctest.log ] && bash .github/scripts/ci-debug-dump.sh "linux ctest" "/tmp/ctest.log" || true
-          [ -f /tmp/ctest-rerun.log ] && bash .github/scripts/ci-debug-dump.sh "linux ctest rerun" "/tmp/ctest-rerun.log" || true
-          [ -f /tmp/ctest-tools.log ] && bash .github/scripts/ci-debug-dump.sh "linux ctest tools leg" "/tmp/ctest-tools.log" || true
-          [ -f /tmp/ctest-tools-rerun.log ] && bash .github/scripts/ci-debug-dump.sh "linux ctest tools rerun" "/tmp/ctest-tools-rerun.log" || true
+          dump_leg() {
+            leg="$1"; title="$2"
+            case "$leg" in
+              tests) log=/tmp/ctest.log; rlog=/tmp/ctest-rerun.log ;;
+              tools) log=/tmp/ctest-tools.log; rlog=/tmp/ctest-tools-rerun.log ;;
+            esac
+            if [ ! -f "/tmp/ctest-${leg}.failed" ]; then
+              echo "ci-debug: skip ${leg} (leg passed, no issue)"
+              return 0
+            fi
+            [ -f "$log" ] &&
+              bash .github/scripts/ci-debug-dump.sh "$title" "$log" || true
+            [ -f "$rlog" ] &&
+              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" || true
+          }
+          dump_leg tests "linux ctest"
+          dump_leg tools "linux ctest tools leg"
 
       # 日志直传 artifact：ci-debug issue 依赖 GH_TOKEN 与 issue 可见性；
       # artifact 无需凭据即可从 run 页面下载，作为兜底取证通道。
