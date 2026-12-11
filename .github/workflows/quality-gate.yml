@@ -16,7 +16,8 @@ name: Quality Gates
 # WS-9 发布门禁编排器（scripts/verify_release_gates.sh，0.1.19 §3.4
 # 「门禁脚本在而不生效」→ L1 接线 fail-closed，详见该 job 注释）；
 # workflow-lint 静态校验全部工作流（actionlint，版本与 sha256 双固定）；
-# ci-consistency 校验安装器兜底版本漂移与 release.yml 的作业图不变量。
+# ci-consistency 校验安装器兜底版本漂移、release.yml 的作业图不变量，
+# 以及全部工作流的跨文件策略（超时/并发/引用固定/凭据不整包继承）。
 #
 # 纯文档变更跳过；同一 ref 的并发运行自动取消；构建树外化到 runner
 # temp，不落源码区。
@@ -442,6 +443,12 @@ jobs:
 
       - name: Release topology
         run: python3 .github/scripts/check-release-topology.py
+
+      # 跨文件纪律（超时/并发/引用固定/凭据不整包继承）没有单文件 lint
+      # 承担，人工记忆必然漂移：release.yml 三个复用作业曾经就没有外层
+      # 超时。策略闸门把这几条不变量变成每次推送都判的静态事实。
+      - name: Workflow policy
+        run: python3 .github/scripts/check-workflow-policy.py
 
   # ==================== 记忆 L3/L4 集成验证（商业件） ====================
   # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
