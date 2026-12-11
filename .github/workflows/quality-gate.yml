@@ -254,6 +254,18 @@ jobs:
           : > /tmp/quality-gate.log
           printf '# command: bash %s\n# started: %s\n' \
             "$script" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /tmp/quality-gate.log
+          # 取料溯源：台账与门禁脚本来自 tools/docs 镜像 HEAD，而本 run 由
+          # agentrt push 触发，两者不同步时红因会指向一份不是当前树的台账
+          # （run 48804433806 实证：pin 重登记在 run 启动后 40 秒落库，判红
+          # 仍按旧 pin）。把实际取用的各仓 HEAD 写进日志首部，红蓝两侧都能
+          # 直接对齐到判据版本，不必再靠时间戳推断。
+          printf '# prov: %-28s %s\n' agentrt "$GITHUB_SHA" >> /tmp/quality-gate.log
+          for r in tools docs agent-workload/products \
+                   agent-workload/ecosystem agent-workload/sdk; do
+            printf '# prov: %-28s %s\n' "$r" \
+              "$(git -C "$RUNNER_TEMP/airymaxhub/$r" rev-parse HEAD 2>/dev/null \
+                 || echo absent)" >> /tmp/quality-gate.log
+          done
           bash "$script" >> /tmp/quality-gate.log 2>&1
           rc=$?
           printf '# exit code: %s\n' "$rc" >> /tmp/quality-gate.log
