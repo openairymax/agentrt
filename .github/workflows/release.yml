@@ -75,6 +75,9 @@ jobs:
   build:
     needs: [preflight]
     uses: ./.github/workflows/release-build.yml
+    # 外层上限略高于段内最长作业（260min），只兜住段级挂死；
+    # 未声明时走平台默认 360min，挂死既占满 runner 也没有明确红因。
+    timeout-minutes: 300
     secrets:
       GH_PULL_TOKEN: ${{ secrets.GH_PULL_TOKEN }}
       GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -86,6 +89,7 @@ jobs:
   package:
     needs: [build]
     uses: ./.github/workflows/release-package.yml
+    timeout-minutes: 120
     secrets:
       GH_PULL_TOKEN: ${{ secrets.GH_PULL_TOKEN }}
       GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -99,6 +103,7 @@ jobs:
   publish:
     needs: [package]
     uses: ./.github/workflows/release-publish.yml
+    timeout-minutes: 360
     secrets:
       GH_PULL_TOKEN: ${{ secrets.GH_PULL_TOKEN }}
       GH_TOKEN: ${{ secrets.GH_TOKEN }}
