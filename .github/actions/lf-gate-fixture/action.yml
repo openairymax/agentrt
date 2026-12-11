@@ -522,7 +522,10 @@ inputs:
     # memoryrovol 遗忘下限/重排归一面、cupolas 守卫聚合接线与 facade 三分、
     # cognition 空补丁制动（IS-36，迭代耗尽轮不再误报 J-16 停止）。与
     # agent-workload 的 gitlink 逐字一致，恢复「门禁快照 = 装配快照」不变量。
-    default: 'a90346dcc547ca4e97e18961aa46c20fd5d0d341'
+    # 865b4ae：cognition 空补丁制动纠正——计划同一性补比 invariant_guard
+    # （E-04 目的漂移修补只改该标记，漏比会把合法修补误判成空 patch），
+    # 判定改回下一轮消费（第 2 轮即停）。pin 仍与 agent-workload gitlink 同源。
+    default: '865b4ae1f4adfa0035d35336c9cfd99d5744b3b6'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
