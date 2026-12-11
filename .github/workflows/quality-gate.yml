@@ -594,28 +594,29 @@ jobs:
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 
-      # standalone 构建要求 AGENTRT_ROOT 下存在 agentrt/commons（顶层
-      # CMakeLists 的布局判据）；工作区就是 agentrt 仓根，建一层链接即可。
+      # standalone 判据是 AGENTRT_ROOT/commons/CMakeLists.txt 与 VERSION：
+      # AGENTRT_ROOT 必须直接指向 agentrt 仓根（初始化过叶子的工作区），
+      # 不是它的父目录。构建树落 runner 临时区，与源码区彻底分离。
       - name: Configure cognition (standalone)
         run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/cog"
-          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/cog/agentrt"
-          cmake -S agent-workload/products/cognition -B build/cog \
+          cmake -S agent-workload/products/cognition -B "$RUNNER_TEMP/cog_build" \
             -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug \
-            -DAGENTRT_ROOT="$RUNNER_TEMP/cog"
+            -DAGENTRT_ROOT="$GITHUB_WORKSPACE"
 
       - name: Build grad suite
-        run: cmake --build build/cog --target test_grad_strategy --parallel "$(nproc)"
+        run: |
+          cmake --build "$RUNNER_TEMP/cog_build" --target test_grad_strategy \
+            --parallel "$(nproc)"
 
       # ctest 对「测试集合为空」恒返回 0：目标改名或注册条件漂移会让本作业
       # 在全绿外观下退化成空跑，故先点名断言该用例确已注册。
       - name: Run grad suite
         run: |
           set -euo pipefail
-          ctest --test-dir build/cog -N \
+          ctest --test-dir "$RUNNER_TEMP/cog_build" -N \
             | grep -qE 'Test +#[0-9]+: cognition_grad_tests$' || {
               echo "::error::cognition_grad_tests not registered in the build"
               exit 1
             }
-          ctest --test-dir build/cog -R cognition_grad_tests --output-on-failure
+          ctest --test-dir "$RUNNER_TEMP/cog_build" -R cognition_grad_tests \
+            --output-on-failure
