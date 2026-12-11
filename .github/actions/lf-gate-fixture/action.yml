@@ -516,7 +516,13 @@ inputs:
     # memory_debug_core.c（memory_core.o 的调试链表与泄漏时间戳分别依赖
     # free_debug_node 与 airy_time_wall_ms，缺件即链接期未定义）；pin 与
     # agent-workload 的 products gitlink 同源。
-    default: 'f902af97eb0970ab9cd0458f72a2d626228cc1d4'
+    # a90346d：追平发行装配快照。此前 pin 停在 f902af9，而 agent-workload
+    # 记录的 products gitlink 已到 07f0e0c，于是构建腿验的是旧产品件、发行
+    # 装的是新产品件，同一提交有两份不一致的判据源。本次前移一次补齐
+    # memoryrovol 遗忘下限/重排归一面、cupolas 守卫聚合接线与 facade 三分、
+    # cognition 空补丁制动（IS-36，迭代耗尽轮不再误报 J-16 停止）。与
+    # agent-workload 的 gitlink 逐字一致，恢复「门禁快照 = 装配快照」不变量。
+    default: 'a90346dcc547ca4e97e18961aa46c20fd5d0d341'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
