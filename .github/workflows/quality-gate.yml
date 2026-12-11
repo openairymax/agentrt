@@ -557,3 +557,65 @@ jobs:
             }
           done
           grep -E 'Test +#[0-9]+:' <<<"$listed" | sed 's/^/  /'
+
+  # ==================== 认知模块单测（产品层行为判据） ====================
+  # 产品仓 CI 只验装配存在性，发布腿只构建产物：cognition 的单测长期没有
+  # 任何常跑通道，一个确定性失败（迭代耗尽轮仍报 stopped=1）因此存活多轮
+  # 无人发现。产品仓自建同样作业拿不到私有 atoms 叶子（仓库级 secret 需
+  # 管理员权限，实测 GH_TOKEN 为空、子模块克隆 401），故判据落在能取到
+  # 叶子的集成平面：源码按 products pin 解析，与发行装配同一快照。
+  # 只跑 grad 策略套件——IS-36 的判据在此，其余用例随后续批次逐个入闸，
+  # 避免一次引入大量未经收敛的历史红而让整门失效。
+  cognition-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (agentrt host, minimal)
+        uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Init submodules (agentrt leaves)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/init-submodules.sh
+
+      - name: Fetch products snapshot (lf-gate-fixture pin)
+        uses: ./.github/actions/lf-gate-fixture
+        with:
+          gh_token: ${{ secrets.GH_TOKEN }}
+          legs: products
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake libsqlite3-dev libcjson-dev \
+            libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
+
+      # standalone 构建要求 AGENTRT_ROOT 下存在 agentrt/commons（顶层
+      # CMakeLists 的布局判据）；工作区就是 agentrt 仓根，建一层链接即可。
+      - name: Configure cognition (standalone)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cog"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/cog/agentrt"
+          cmake -S agent-workload/products/cognition -B build/cog \
+            -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug \
+            -DAGENTRT_ROOT="$RUNNER_TEMP/cog"
+
+      - name: Build grad suite
+        run: cmake --build build/cog --target test_grad_strategy --parallel "$(nproc)"
+
+      # ctest 对「测试集合为空」恒返回 0：目标改名或注册条件漂移会让本作业
+      # 在全绿外观下退化成空跑，故先点名断言该用例确已注册。
+      - name: Run grad suite
+        run: |
+          set -euo pipefail
+          ctest --test-dir build/cog -N \
+            | grep -qE 'Test +#[0-9]+: cognition_grad_tests$' || {
+              echo "::error::cognition_grad_tests not registered in the build"
+              exit 1
+            }
+          ctest --test-dir build/cog -R cognition_grad_tests --output-on-failure
