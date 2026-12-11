@@ -7,10 +7,12 @@
 浮动分支」「凭据不整包继承」这类跨文件纪律没有任何判据承担，靠人工在
 评审时记住，于是 release.yml 的三个复用作业长期没有 timeout，默认 6
 小时挂死也没有红因。本闸门把这些纪律变成每次推送都跑的静态事实：
-
   1. 顶层 permissions 必须是映射（显式最小权限，不吃仓库默认令牌）；
-  2. 每个作业必须声明正整数 timeout-minutes（默认 360min 过长，
-     挂死的作业会占满 runner 且不产生任何红因）；
+  2. 普通作业必须声明正整数 timeout-minutes（默认 360min 过长，
+     挂死的作业会占满 runner 且不产生任何红因）；复用工作流调用作业
+     （带 uses:）反过来必须**不含** timeout-minutes——GitHub 的可复用
+     作业键白名单里没有它，写了整份文件在推送期即 parse 失败，且这类
+     失败只以「无作业的红色 run」出现，红因不进任何 step 日志；
   3. 顶层 concurrency 必填；唯一触发面是 workflow_call 的阶段文件
      豁免——并发单飞由调用方编排器（release.yml）表达；
   4. 外部 uses: 必须带 @ 且不得指向浮动分支（main/master/latest/HEAD），
@@ -29,6 +31,10 @@ import yaml
 
 FLOATING = {"main", "master", "latest", "head"}
 STAGE_ONLY = {"workflow_call"}
+# GitHub 对「调用可复用工作流」的作业只解析这几个键；任何多余键都会让
+# 整份文件在推送期 parse 失败。actionlint 的 syntax-check 判同一条，两处
+# 都保留：门禁在 actionlint 缺席时仍能独立给出红因。
+CALL_KEYS = {"name", "uses", "with", "secrets", "needs", "if", "permissions"}
 
 
 def fail(msg):
@@ -106,6 +112,14 @@ def check_file(path, problems):
     for job_id, job in doc["jobs"].items():
         if not isinstance(job, dict):
             problems.append(f"{name}: 作业 {job_id} 不是映射")
+            continue
+        if "uses" in job:
+            extra = sorted(set(job) - CALL_KEYS)
+            if extra:
+                problems.append(
+                    f"{name}: 复用作业 {job_id} 含不允许的键 {'/'.join(extra)}"
+                    "（可复用工作流调用只接受 "
+                    "name/uses/with/secrets/needs/if/permissions）")
             continue
         timeout = job.get("timeout-minutes")
         if not isinstance(timeout, int) or timeout <= 0:
