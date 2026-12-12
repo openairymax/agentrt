@@ -179,7 +179,10 @@ inputs:
     # X8-04 / X2-13 / X2-14 / IS-24 / IS-35 的判据面在装配快照里读不到，
     # 发行件也只装进无检索、无同步输出的 TUI；本次改动不触碰
     # scripts/airymaxrt，两 pin 逐字节一致，AF1 双面判据不因本前推而变。
-    default: '3a728e53abbe6d4fa0cbd5cce7c3353da48add21'
+    # 74da5ed：前推至 4ed9846（技能投递失败不再假报成功：通道关闭即报错、
+    # 退避重投、用尽后 System 行披露）。旧 pin 的装配快照仍会声称「已沉淀」
+    # 而重启后丢记录，IS-12 的判据无面可读。
+    default: '74da5ed78fb0f2a81ef034bcb4054ca9bdf2dc25'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
