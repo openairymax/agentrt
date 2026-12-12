@@ -646,7 +646,7 @@ inputs:
     # 公共 API 与判据消费面（gateway-dispatch/cupolas/language-policy）未变；
     # 不同步本 pin 则 memory-l3-l4 构建的仍是单文件旧快照，拆分与泄漏修复
     # 都不在判据面内。
-    default: 'e5d52da6b51e775597ffa62b7c38999a961327d9'
+    default: '3245ae701a2ca486ec749cbebee8b550467fd963'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
