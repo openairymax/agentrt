@@ -393,7 +393,10 @@ inputs:
     # LocBudget/g42 按 77327 判「pin 滞后」，两门禁同时红。
     # 39521bf2：a2a_rpc.c 七项 handler 静态名批次落账（3233→3226）。
     # 不 bump 则 NameLength 判「已缩减 7 项」的常驻噪声，且 CI 与本地台账分叉。
-    default: '39521bf2e25ed73fb323b5f1e7e26069390f871f'
+    # a4635c8c：mem_d 载入端容量取舍修复（daemons 24a00d9c）计入 facade
+    # 86664→86685，RATCHET-JUSTIFY 随该提交。不 bump 则 Gate 18/42 按旧 pin
+    # 判「超账 21 行」，发行腿必红。
+    default: 'a4635c8ceb18a92254e77f883bd37f3c7c70d886'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
