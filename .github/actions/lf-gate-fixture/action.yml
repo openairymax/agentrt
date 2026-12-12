@@ -388,7 +388,10 @@ inputs:
     # 重载改名）与 g24 一条已收敛项（cupolas.c 拆分后 300 行）。
     # 2538a833：Windows 输出泵归并为 sh_finish 后 tool_d 19463→19459、
     # facade 86668→86664，两账随代码向下收敛（ref 与 target 不动）。
-    default: '2538a83334614d263f74b6566b393af7543f5f33'
+    # c29afd59：trace.c 六项静态名批次落账（3239→3233），core 账随签名合并
+    # 收敛至 77326。不 bump 则 NameLength 仍按旧台账判「已缩减 6 项」、
+    # LocBudget/g42 按 77327 判「pin 滞后」，两门禁同时红。
+    default: 'c29afd599c4fcf78e468b8fd87985b50d8073240'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
