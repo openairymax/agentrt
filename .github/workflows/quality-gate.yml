@@ -646,6 +646,99 @@ jobs:
           done
           grep -E 'Test +#[0-9]+:' <<<"$listed" | sed 's/^/  /'
 
+  # ==================== MemoryRovol OSS 档编译与注册判据 ====================
+  # atoms/memory/memoryrovol/CMakeLists.txt:109 的注释声称「CI 的 OSS job
+  # 会传 ON」，实测全部 workflow 无一处传 MEMORYROVOL_OSS=ON——OSS 档
+  # （L1+L2 only，二十余处 #ifdef MEMORYROVOL_OSS）从未被编译过，注释与
+  # 判据面脱节。本作业按同一 products pin 物化源码，用 OSS=ON 独立构建：
+  # 一是让 OSS 分支真正过编译器，二是以 ctest -N 双向断言注册面——L1/L2
+  # 用例必须在列，L3/L4 用例必须缺席（缺席才是 OSS 档的正确形态，反向
+  # 漂移即红），避免「全绿外观下的空跑」。
+  memory-oss:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (agentrt host, minimal)
+        uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Init submodules (agentrt leaves)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/init-submodules.sh
+
+      - name: Fetch products snapshot (lf-gate-fixture pin)
+        uses: ./.github/actions/lf-gate-fixture
+        with:
+          gh_token: ${{ secrets.GH_TOKEN }}
+          legs: products
+
+      - name: Materialize MemoryRovol at the products gitlink
+        run: |
+          set -euo pipefail
+          if git ls-tree HEAD -- agent-workload/memoryrovol | grep -q '^160000'; then
+            sha=$(git ls-tree HEAD -- agent-workload/memoryrovol | awk '{print $3}')
+          elif git ls-tree HEAD -- agent-workload/products/memoryrovol | grep -q '^160000'; then
+            sha=$(git ls-tree HEAD -- agent-workload/products/memoryrovol | awk '{print $3}')
+          else
+            echo "::error::memoryrovol gitlink not found in products snapshot"
+            exit 1
+          fi
+          rm -rf agent-workload/memoryrovol
+          git init -q agent-workload/memoryrovol
+          git -C agent-workload/memoryrovol remote add origin \
+            https://github.com/openairymax/memoryrovol.git
+          for _try in 1 2 3 4 5; do
+            git -C agent-workload/memoryrovol fetch -q --depth 1 origin "$sha" \
+              && break
+            sleep 20
+          done
+          git -C agent-workload/memoryrovol checkout -q "$sha"
+          test -f agent-workload/memoryrovol/include/memoryrovol.h
+
+      - name: Install build dependencies
+        run: |
+          sudo bash .github/scripts/apt-update.sh
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake libsqlite3-dev libcjson-dev \
+            libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
+
+      - name: Configure standalone MemoryRovol (OSS)
+        run: |
+          mkdir -p "$RUNNER_TEMP/mem"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/mem/agentrt"
+          cmake -S agent-workload/memoryrovol -B build/mem-oss \
+            -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release \
+            -DMEMORYROVOL_OSS=ON -DMEMORYROVOL_FULL_LOCAL=ON \
+            -DAGENTRT_ROOT="$RUNNER_TEMP/mem"
+
+      - name: Build (OSS)
+        run: cmake --build build/mem-oss --parallel "$(nproc)"
+
+      - name: Assert OSS test registration
+        run: |
+          set -euo pipefail
+          listed=$(ctest --test-dir build/mem-oss -N)
+          for t in test_memoryrovol_core test_layer1_raw test_layer2_feature \
+                   test_retrieval test_monitoring_wiring; do
+            grep -qE "Test +#[0-9]+: ${t}\$" <<<"$listed" || {
+              echo "::error::${t} not registered in the OSS build"
+              exit 1
+            }
+          done
+          for t in test_layer3_structure test_layer4_pattern e2e_l3_l4 test_forgetting; do
+            if grep -qE "Test +#[0-9]+: ${t}\$" <<<"$listed"; then
+              echo "::error::${t} registered in the OSS build (L3/L4 must be absent)"
+              exit 1
+            fi
+          done
+          grep -E 'Test +#[0-9]+:' <<<"$listed" | sed 's/^/  /'
+
+      - name: Run OSS test suite
+        run: ctest --test-dir build/mem-oss --output-on-failure
+
   # ==================== 认知模块单测（产品层行为判据） ====================
   # 产品仓 CI 只验装配存在性，发布腿只构建产物：cognition 的单测长期没有
   # 任何常跑通道，一个确定性失败（迭代耗尽轮仍报 stopped=1）因此存活多轮
