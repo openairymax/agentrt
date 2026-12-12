@@ -589,6 +589,21 @@ jobs:
           git -C agent-workload/memoryrovol checkout -q "$sha"
           test -f agent-workload/memoryrovol/include/memoryrovol.h
 
+      # G24（§45.58 扫描域补洞）：memoryrovol 在 products 里是 update=none
+      # 的闭源子模块，主门禁数据集不物化它，其 17 件超限文件（含 2274 行的
+      # memoryrovol.c）此前不在任何行数门禁的判据面内。本作业已按 gitlink
+      # 物化源码，故以 --root 复用 tools 的同一份判据与同一份基线，基线键
+      # 空间不变（products/memoryrovol/…，与本地开发树同键），不另设阈值。
+      - name: Assert G24 file-length ceiling (memoryrovol)
+        run: |
+          set -euo pipefail
+          UMB="$RUNNER_TEMP/airymaxhub"
+          mkdir -p "$UMB"
+          git clone -q --depth 1 https://github.com/openairymax/tools.git "$UMB/tools" \
+            || { echo "::error::tools mirror unavailable, G24 memoryrovol unjudgeable"; exit 1; }
+          bash "$UMB/tools/scripts/ci/quality/gates/file-length-check.sh" \
+            --root "products/memoryrovol=$GITHUB_WORKSPACE/agent-workload/memoryrovol"
+
       - name: Install build dependencies
         run: |
           sudo bash .github/scripts/apt-update.sh
