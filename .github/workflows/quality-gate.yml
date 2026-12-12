@@ -621,8 +621,9 @@ jobs:
   # 无人发现。产品仓自建同样作业拿不到私有 atoms 叶子（仓库级 secret 需
   # 管理员权限，实测 GH_TOKEN 为空、子模块克隆 401），故判据落在能取到
   # 叶子的集成平面：源码按 products pin 解析，与发行装配同一快照。
-  # 只跑 grad 策略套件——IS-36 的判据在此，其余用例随后续批次逐个入闸，
-  # 避免一次引入大量未经收敛的历史红而让整门失效。
+  # 先跑 grad 策略套件——IS-36 的判据在此；dispatch 策略套件（r55 入闸）
+  # 覆盖 weighted/priority/round_robin/ml_based 的打分择优；其余用例随后续
+  # 批次逐个入闸，避免一次引入大量未经收敛的历史红而让整门失效。
   cognition-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -665,6 +666,14 @@ jobs:
           cmake --build "$RUNNER_TEMP/cog_build" --target test_grad_strategy \
             --parallel "$(nproc)"
 
+      # 分发策略套件（weighted/priority/round_robin/ml_based）：这些用例早已
+      # 入库但从未进过任何常跑通道，等于判据在而不判。与 grad 同批入闸，
+      # 让「未上报成本被当成最优」这类错误在两个 dispatcher 上都被回归拦住。
+      - name: Build dispatch-strategy suite
+        run: |
+          cmake --build "$RUNNER_TEMP/cog_build" --target test_dispatch_strategy \
+            --parallel "$(nproc)"
+
       # ctest 对「测试集合为空」恒返回 0：目标改名或注册条件漂移会让本作业
       # 在全绿外观下退化成空跑，故先点名断言该用例确已注册。
       - name: Run grad suite
@@ -676,4 +685,15 @@ jobs:
               exit 1
             }
           ctest --test-dir "$RUNNER_TEMP/cog_build" -R cognition_grad_tests \
+            --output-on-failure
+
+      - name: Run dispatch-strategy suite
+        run: |
+          set -euo pipefail
+          ctest --test-dir "$RUNNER_TEMP/cog_build" -N \
+            | grep -qE 'Test +#[0-9]+: cognition_strategy_tests$' || {
+              echo "::error::cognition_strategy_tests not registered in the build"
+              exit 1
+            }
+          ctest --test-dir "$RUNNER_TEMP/cog_build" -R cognition_strategy_tests \
             --output-on-failure
