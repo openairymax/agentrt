@@ -362,7 +362,10 @@ inputs:
     # 永远报「已缩减 72 项」噪声（基线里留着树上已不存在的名字），
     # LocBudget/LocCeiling/g42 按 53adfd59 的旧账判红；本 pin 与仓库实测三账
     # 逐项相等（本地复跑 loc-budget/loc-ceiling/g42/inv10 四门全 OK）。
-    default: 'e9aa47d1625f8d836034eede113111932f1bc4c3'
+    # 148013ca：同一账目面的续收敛——llm_d methods.c 十五个静态名批次落账，
+    # 基线 3372→3360（三个拼写仍被他处 TU 自用，行保留）。不 bump 则上面那笔
+    # 只在本地收敛，CI 取到的仍是 3372 的快照并继续报「已缩减 12 项」。
+    default: '148013ca1fa0ab5a7e0ddeb79705fcca461d9809'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
