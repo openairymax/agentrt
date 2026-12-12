@@ -414,7 +414,13 @@ inputs:
     # 分段数据继续缺席。
     # 1c49827d：Gate 28 入口导出 AIRY_CLI_BIN（T10 十二机制 golden 此前在 CI
     # 恒为环境告警、从不执行）。不 bump 则该判据继续「写在脚本里、永远不跑」。
-    default: '7c181c96cdc2c8ad9e31c6fbb8d32ce649370831'
+    # 7c181c96：G30 两组 fixture 对齐现行契约（version-selfcheck 0 退出 +
+    # 构建身份正则、partial-failure 单 RPC 失败信封）。不 bump 则 T10 仍按
+    # 0.1.20 契约判红（run 48992892867 实证 10/12）。
+    # 9581014e：fanout 基线按 agent_run_internal.h 6→5 下压（daemons
+    # a86ef4376a64 把台账契约拆到 agent_run_ledger.h）。不 bump 则 CI 仍按
+    # 旧基线把该头算作存量超限，FanOut 维持 4 项债、棘轮不收。
+    default: '9581014e1c5a5fb4a056bdf116e68bcde0f0982f'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
