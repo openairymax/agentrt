@@ -2261,6 +2261,16 @@ fi
 
 section "SC" "C-15 gate:ci 跨仓 [SC] 契约头 sha256 与 agent-linux 侧逐字节一致"
 
+# 反例先行：门禁自己的比较逻辑必须先证明能红（漂移 / 缺失两种注入），
+# 判不红说明判据退化，此时后面的「全量一致」结论不可信。
+_sc_st_log="$TMP/sc_selftest.log"
+bash "$ROOT/scripts/gate_ssot_headers.sh" selftest >"$_sc_st_log" 2>&1
+case $? in
+    0) ok "SC0 [SC] 门禁自证：漂移与缺失均判红" ;;
+    2) skip "SC0 [SC] 门禁自证：无 [SC] 头可注入（$(tail -1 "$_sc_st_log")）" ;;
+    *) bad "SC0 [SC] 门禁自证失败：$(tail -1 "$_sc_st_log")" ;;
+esac
+
 _sc_log="$TMP/sc_headers.log"
 bash "$ROOT/scripts/gate_ssot_headers.sh" >"$_sc_log" 2>&1
 case $? in
