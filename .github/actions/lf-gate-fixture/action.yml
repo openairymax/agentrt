@@ -400,7 +400,12 @@ inputs:
     # hs_open_append delete-share 原语与轮换幂等/诊断判据），RATCHET-JUSTIFY
     # 随该提交。不 bump 则 Gate 18/42 按旧账判「超账 36 行」，Windows 腿仍按
     # 旧日志打开语义跑同一批用例。
-    default: 'e825749f259cdecb81249f222ddd133f8e1291b3'
+    # 7dcb7f30：INV-10 写点清单随 hs_open_append 重登记（五条 fopen 收进单点
+    # 后原条目变「site gone」，新原语 POSIX 分支是新写点），另把函数名台账
+    # 收敛到 3220（notify_d hook 分派表改名批次）。不 bump 则 CI 的
+    # INV10-AtomicWrite 判「未声明写点 + 5 条陈旧条目」整门红（run 48986067025
+    # 实证），NameLength 也仍按旧台账报缩减。
+    default: '7dcb7f30578e165c4e3053f0fd56c4d823de6cab'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
