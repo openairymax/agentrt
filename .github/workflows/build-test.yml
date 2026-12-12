@@ -230,6 +230,24 @@ jobs:
           bash scripts/gate_no_empty_out.sh selftest --bin "${BUILD_DIR}/bin/supervisor_d"
           bash scripts/gate_no_empty_out.sh run --bin "${BUILD_DIR}/bin/supervisor_d"
 
+      # C-1 / C-4 / A-6-06 / A-9 四条门禁此前只在施工期手跑：脚本在树里、判据
+      # 在、历史 PASS 回执也在，但没有任何 workflow 调用点。门禁腐烂（目标改名、
+      # 口径漂移、判据指向不存在的产物）因此不产生任何信号，人工评审也看不见
+      # ——缺席表现为「少了一个调用点」，而不是报错。
+      # 四条判据只依赖构建产物（llm_d / supervisor_d / 测试二进制），linux 腿
+      # 恰好全部具备，故收进本腿。续跑口径与门禁自身一致：返回 2（全 SKIP /
+      # 无 PASS）同样判红——有判据却判不出结论，等于没有门禁。
+      # gate_runtime（T-1~T-9）需真实模型与长时程场景，由 285H 实机验收承担，
+      # 已在 check-gate-invocation.py 的 EXEMPT 登记理由，不在此伪装。
+      - name: Orphan gates (reload / restart / selfhost / dual-think)
+        run: |
+          set -euo pipefail
+          bash scripts/gate_reload.sh --bin-dir "${BUILD_DIR}/bin"
+          AIRY_SUPERVISOR_BIN="${BUILD_DIR}/bin/supervisor_d" \
+            bash scripts/gate_restart_semantics.sh
+          bash scripts/gate_selfhost.sh --bin "${BUILD_DIR}/bin"
+          bash scripts/gate_dual_think.sh --bin "${BUILD_DIR}/bin"
+
       # 失败（含 rerun 仍失败）即把首轮与 rerun 日志落 ci-debug issue（公共
       # issue 匿名 API 可读，供排障拉取）；与 macOS 腿同口径。annotation
       # 每 job 仅保留 ≤10 条 + tail 窗口截断，无法承载断言级明细，故以
