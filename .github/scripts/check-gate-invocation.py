@@ -9,7 +9,7 @@
 却只调正向路径，等于自证能力永久休眠。人工评审看不见这种缺席，因为它表现为
 「少了一行」，而不是报错。
 
-判据三条，皆 fail-closed：
+判据四条，皆 fail-closed：
   1. workflow 引用的 `scripts/*.sh` / `.github/scripts/*.sh` 必须存在；
   2. 脚本自身支持 `selftest` 子命令的，workflow 必须至少有一处 `<脚本> selftest`
      调用（允许跨行续行符）；
@@ -17,7 +17,10 @@
      或经 `verify_release_gates.sh` 这类编排器间接调用（调用边递归求闭包）。
      不在闭包内的门禁与没有门禁等价：它有判据却永不执行，腐烂时不产生任何
      信号，表现为「少了一个调用点」而不是报错。确需主机/模型/长时程才可判的
-     门禁登记在 EXEMPT 并写明理由，理由随判据一起评审。
+     门禁登记在 EXEMPT 并写明理由，理由随判据一起评审；
+  4. 可到达且未豁免的门禁必须自带 `selftest` 分派。判据 2 只管「写了自证就得
+     被调用」，管不住「压根没写自证」——后者把判红能力永久缺席，且与「写坏了」
+     一样安静。两条合起来才是闭环：有自证能力 + 被调用。
 
 用法：check-gate-invocation.py [workflows-dir] [repo-root]
       check-gate-invocation.py --selftest
@@ -102,6 +105,18 @@ def orphan_gates(root, reach):
     return found
 
 
+def proofless_gates(root, reach):
+    """可达且未豁免、却没有 selftest 分派的门禁（判红能力永久缺席）。"""
+    found = []
+    for f in sorted((root / "scripts").glob("gate_*.sh")):
+        rel = f"scripts/{f.name}"
+        if rel in EXEMPT or rel not in reach:
+            continue
+        if not has_selftest(f):
+            found.append(rel)
+    return found
+
+
 def check(wf_dir, root):
     bad = 0
     seen = refs(wf_dir)
@@ -131,6 +146,13 @@ def check(wf_dir, root):
             file=sys.stderr,
         )
         bad = 1
+    for rel in proofless_gates(root, reach):
+        print(
+            f"::error::{rel}: 可达门禁没有 selftest 分派——判红能力永久缺席，"
+            f"把判据改坏也不会产生信号；补反例注入，或连同理由一起登记 EXEMPT",
+            file=sys.stderr,
+        )
+        bad = 1
     if bad == 0:
         exempted = ", ".join(sorted(EXEMPT)) or "无"
         print(
@@ -141,16 +163,16 @@ def check(wf_dir, root):
 
 
 def selftest():
-    """四向自证：缺自证调用判红、齐备放行、门禁不可达判红、登记豁免放行。"""
+    """六向自证：缺自证调用、孤儿门禁、无自证能力、缺文件各自判红，其余放行。"""
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
         (root / "scripts").mkdir()
         (root / "wf").mkdir()
         gate = root / "scripts" / "gate_demo.sh"
         gate.write_text("#!/bin/sh\ncase \"$1\" in selftest) exit 0 ;; esac\n", encoding="utf-8")
-        # 孤儿门禁：文件在、判据在，但没有任何 workflow 调用点
+        # 孤儿门禁：文件在、自证在，但没有任何 workflow 调用点
         orphan = root / "scripts" / "gate_orphan.sh"
-        orphan.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        orphan.write_text("#!/bin/sh\ncase \"$1\" in selftest) exit 0 ;; esac\n", encoding="utf-8")
         wf = root / "wf" / "ci.yml"
         wf.write_text("run: bash scripts/gate_demo.sh run\n", encoding="utf-8")
         red = check(root / "wf", root)
@@ -158,7 +180,7 @@ def selftest():
                       encoding="utf-8")
         orphan_red = check(root / "wf", root)
         wf.write_text(
-            "run: |\n  bash scripts/gate_demo.sh selftest\n  bash scripts/gate_orphan.sh run\n",
+            "run: |\n  bash scripts/gate_demo.sh selftest\n  bash scripts/gate_orphan.sh selftest\n",
             encoding="utf-8",
         )
         green = check(root / "wf", root)
@@ -168,11 +190,22 @@ def selftest():
             exempt_ok = check(root / "wf", root)
         finally:
             del EXEMPT["scripts/gate_orphan.sh"]
+        # 判据四的反例：门禁可达、被调用，但压根没有 selftest 分派
+        noproof = root / "scripts" / "gate_noproof.sh"
+        noproof.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        wf.write_text(
+            "run: |\n  bash scripts/gate_demo.sh selftest\n  bash scripts/gate_orphan.sh selftest\n"
+            "  bash scripts/gate_noproof.sh run\n",
+            encoding="utf-8",
+        )
+        noproof_red = check(root / "wf", root)
+        noproof.unlink()
         wf.write_text("run: bash scripts/gate_missing.sh run\n", encoding="utf-8")
         missing = check(root / "wf", root)
-    ok = red == 1 and orphan_red == 1 and green == 0 and exempt_ok == 0 and missing == 1
+    ok = (red == 1 and orphan_red == 1 and green == 0 and exempt_ok == 0
+          and noproof_red == 1 and missing == 1)
     print("门禁调用面自检：" + (
-        "PASS（缺自证判红 / 孤儿门禁判红 / 齐备放行 / 豁免放行 / 缺文件判红）"
+        "PASS（缺自证判红 / 孤儿判红 / 无自证能力判红 / 齐备放行 / 豁免放行 / 缺文件判红）"
         if ok else "FAIL"))
     return 0 if ok else 1
 
