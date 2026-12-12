@@ -590,6 +590,14 @@ jobs:
         run: |
           bash scripts/run-isolated-legs.sh macos "${RUNNER_TEMP}/airy-gate-a4" macos-ctest
 
+      - name: Gate A-5 no empty .out (runtime, self-proved)
+        # 与 linux 腿同一判据：先反例注入证明门禁能抓到旧预开的 0 字节 .out，
+        # 再在干净 AIRY_HOME 上真跑一次 supervisor，扫全 sandbox 的 0 字节文件。
+        # macOS 此前该项无判据，台账却记为全局已交付。
+        run: |
+          bash scripts/gate_no_empty_out.sh selftest --bin "${BUILD_DIR}/bin/supervisor_d"
+          bash scripts/gate_no_empty_out.sh run --bin "${BUILD_DIR}/bin/supervisor_d"
+
       # 失败（含 rerun 仍失败）即把首轮与 rerun 日志落 ci-debug issue（公共
       # issue 匿名 API 可读，供排障拉取）；只对真正判红的腿开单——靠落盘
       # 标记判定，避免把通过腿的日志也开成单、掩盖真红因。
