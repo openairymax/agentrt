@@ -18,6 +18,8 @@
 # 例外：`main` 只打印 SKIP 且不调用任何测试函数（平台不适用的空桩），
 # 不计违例——它没有可失败的断言，也没有伪装成测试执行。
 # 基准（`bench*`）不做断言，天然不在判据内。
+# 判据无豁免清单：无法满足的用例必须在用例内部解决（失败计数或显式 SKIP），
+# 门禁不提供登记表——登记表会把「零违例」变成不可读的结论。
 #
 # 用法：
 #   scripts/gate_test_fatal.sh [repo-root]
@@ -34,28 +36,18 @@ case "${1:-}" in
     *) ROOT="$1" ;;
 esac
 
-# 存量基线（D-06）：以下测试单元在登记当日「main 无法报告失败」——断言只打印、
-# main 恒 0 退出，ctest 会把失败记成绿。这是**债务清单，不是豁免清单**：
-# 新增违例一律判红；清单内只放行并点名，改完即从此列表删除。
-# 基线内嵌在本文件而非独立数据文件，理由是「基线即判据标定」——缩短基线
-# 必须随判据一起评审，独立文件会让它变成可顺手改动的旁路。
-# 键的形态与检出无关：叶仓检出取相对本仓根，伞仓检出取相对上级根。
-FATAL_KNOWN="
-daemons/tool_d/tests/test_net_guard.c
-daemons/tool_d/tests/test_web_search.c
-gateway/tests/test_sse_slice.c
-products/cupolas/tests/integration/test_cupolas_integration.c
-products/cupolas/tests/stress/test_stress_concurrent.c
-products/memoryrovol/tests/test_storage_api.c
-"
-export FATAL_KNOWN
-
-# 反例注入：五种形态各判一次，缺一即自证失效——
+# 本门禁没有豁免清单，也不接受任何形式的旁路：判据只有「main 能否让进程
+# 非零退出」一条，无法满足的用例要么改成以失败计数决定退出码，要么把
+# 「本平台不适用」显式打成 SKIP，两条路都在用例内部留痕。曾经存在的存量
+# 基线已随 6 处存量清零而删除——登记表只会在下一次「先绿后改」时变成习惯
+# 性放行，而它的存在本身就让「零违例」不再是可读的结论。
+# 反例注入：六种形态各判一次，缺一即自证失效——
 #   T1 断言宏只打印、main 恒 0        → 判红并点名该文件
 #   T2 main 以失败计数决定退出码      → 放行
 #   T3 宏经两层转调最终 abort（闭包） → 放行
 #   T4 只打印 SKIP 的空桩 main        → 放行
 #   T5 bench 前缀文件恒 0             → 放行（不做断言，不在判据内）
+#   T6 违例只出现在同级 products/     → 判红（伞仓检出范围不缩水）
 fatal_selftest() {
     local sb rc out
     sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-testfatal-st.XXXXXX")"
@@ -97,26 +89,25 @@ EOS
         printf 'FAIL gate:test-fatal selftest 误红合规形态\n%s\n' "$out" >&2
         exit 1
     fi
-    # T6 基线：把同一违例放到基线里已登记的键上，必须放行并点名「已登记存量」。
-    # 存量收敛期若基线不放行，整条流水线常红，门禁随即被绕过；若基线不点名，
-    # 存量就成了隐形豁免。这里不复用外部文件，也不给环境变量开旁路。
-    mkdir -p "$sb/daemons/tool_d/tests"
-    cp "$sb/agentrt/tests/test_blind.c" "$sb/daemons/tool_d/tests/test_net_guard.c"
+    # T6 范围：伞仓形态下同级 products/ 的测试单元同属判据面。漏扫会让
+    # 「本仓零违例」与「伞仓零违例」变成两个结论，而 CI 的嵌套检出正是
+    # 后者的形态——这里把违例只放在 products 侧，必须照样判红。
+    mkdir -p "$sb/products/pkg/tests"
+    cp "$sb/agentrt/tests/test_blind.c" "$sb/products/pkg/tests/test_sibling.c"
     rm "$sb/agentrt/tests/test_blind.c"
     rc=0
     out="$(bash "$0" "$sb" 2>&1)" || rc=$?
-    if [ "$rc" -ne 0 ] || ! printf '%s' "$out" | grep -q '已登记存量'; then
-        printf 'FAIL gate:test-fatal selftest T6 基线登记未放行（rc=%s）\n%s\n' "$rc" "$out" >&2
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'test_sibling.c'; then
+        printf 'FAIL gate:test-fatal selftest T6 同级 products 违例未被判红（rc=%s）\n%s\n' "$rc" "$out" >&2
         exit 1
     fi
-    printf 'PASS gate:test-fatal selftest 只打印判红 / 计数退出与闭包致命与 SKIP 与 bench 放行 / 基线登记放行\n'
+    printf 'PASS gate:test-fatal selftest 只打印判红 / 计数退出与闭包致命与 SKIP 与 bench 放行 / 同级 products 同判\n'
     exit 0
 }
 
 [ "$MODE" = "selftest" ] && fatal_selftest
 
 exec python3 - "$ROOT" <<'PY'
-import os
 import pathlib
 import re
 import sys
@@ -226,44 +217,18 @@ def collect(root):
 
 def run(root):
     root = pathlib.Path(root)
-    baseline = {ln.strip() for ln in os.environ.get('FATAL_KNOWN', '').splitlines()
-                if ln.strip() and not ln.lstrip().startswith('#')}
     checked, bad = collect(root)
     if checked == 0:
         print('::error::gate:test-fatal 未找到任何测试单元（路径口径失效）', file=sys.stderr)
         return 2
-    def rel(p):
-        # 基线键按「路径后缀」匹配，不依赖检出形态。首版用 relative_to 取相对
-        # 路径，在 CI 的嵌套检出（.../agent-workload/{agentrt,products}）下
-        # 有两个 product 单元算不出与基线相同的键，被当成新增而误红；后缀匹配
-        # 让同一键在叶仓、伞仓、任意 work 目录下都成立。
-        posix = pathlib.Path(p).as_posix()
-        for item in sorted(baseline, key=len, reverse=True):
-            if posix.endswith('/' + item) or posix == item:
-                return item
-        for base in (root, root.parent):
-            try:
-                return str(pathlib.Path(p).relative_to(base))
-            except ValueError:
-                continue
-        return str(p)
-    new = [p for p in bad if rel(p) not in baseline]
-    known = [p for p in bad if rel(p) in baseline]
-    for path in known:
-        print(f'known gate:test-fatal {rel(path)}：已登记存量（须改为可失败）')
-    for path in new:
+    for path in bad:
         print(f'::error::{path}: main 无法报告失败（恒 0 退出且断言不致命）——'
               f'失败会被 ctest 记成绿；改为以失败计数决定退出码，或让断言致命',
               file=sys.stderr)
-    stale = baseline - {rel(p) for p in bad}
-    for item in sorted(stale):
-        print(f'note gate:test-fatal 基线项已不存在（可收敛）：{item}')
-    if new:
-        print(f'gate:test-fatal 新增违例 {len(new)} 处（扫描 {checked} 个测试单元，'
-              f'存量 {len(known)}）', file=sys.stderr)
+    if bad:
+        print(f'gate:test-fatal 违例 {len(bad)} 处（扫描 {checked} 个测试单元）', file=sys.stderr)
         return 1
-    print(f'PASS gate:test-fatal {checked} 个测试单元；存量登记 {len(known)} 处，'
-          f'无新增（基线内嵌于本脚本 FATAL_KNOWN）')
+    print(f'PASS gate:test-fatal {checked} 个测试单元全部能报告失败（无豁免清单）')
     return 0
 
 
