@@ -53,7 +53,7 @@ skip() { SKIP=$((SKIP + 1)); printf 'SKIP gate:selfhost %s\n' "$*"; }
 run_test() {
     local id="$1" bin="$2" label="$3" out
     if [ ! -x "$BIN/$bin" ]; then
-        skip "$id $label dynamic=$(basename "$bin") 缺失（--bin $BIN）"
+        skip "$id $label dynamic=$(basename "$bin") 缺失（--bin ${BIN}）"
         return 2
     fi
     if out="$("$BIN/$bin" 2>&1)"; then

@@ -666,7 +666,7 @@ if [ ! -f "$GW_INTERNAL" ]; then
     bad "L1 派发面 gateway_dispatch_internal.h 未检出（取料链断裂，无法校验预算树取层）"
 elif [ -z "$_gw_ms" ] || [ -z "$_prov_ms" ] \
    || [ "$_gw_uses_srv" -ne 1 ] || [ "$_prov_uses_prv" -ne 1 ]; then
-    bad "L1 预算树取料链断裂（server=${_gw_ms:-<空>}ms provider=${_prov_ms:-<空>}ms gw取server层=$_gw_uses_srv provider取provider层=$_prov_uses_prv）"
+    bad "L1 预算树取料链断裂（server=${_gw_ms:-<空>}ms provider=${_prov_ms:-<空>}ms gw取server层=$_gw_uses_srv provider取provider层=${_prov_uses_prv}）"
 elif awk -v t="$_prov_ms" -v g="$_gw_ms" 'BEGIN { exit !(t < g) }'; then
     ok "L1 provider 层 ${_prov_ms}ms < server 层 ${_gw_ms}ms（单次失败诊断先于网关返回）"
 else
@@ -880,7 +880,7 @@ fi
 if [ -n "${AIRY_GATE_BUILD_DIR:-}" ]; then
     _depgraph="$AIRY_GATE_BUILD_DIR/tools/airy_depgraph/airy_depgraph"
     if [ ! -x "$_depgraph" ]; then
-        bad "P5 构建树 depgraph 工具缺失: $_depgraph（构建契约破坏）"
+        bad "P5 构建树 depgraph 工具缺失: ${_depgraph}（构建契约破坏）"
     elif ! command -v cmake >/dev/null 2>&1; then
         bad "P5 构建树已指定但 cmake 不可用（门禁快照无法刷新）"
     else

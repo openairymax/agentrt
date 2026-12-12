@@ -64,7 +64,7 @@ fi
 
 # L05 黄金集真跑：固定输入 → 期望结构 + 关键断言全绿。
 if [ ! -x "$GOLDEN" ]; then
-    skip "L05 黄金集动态复跑（缺 $GOLDEN）"
+    skip "L05 黄金集动态复跑（缺 ${GOLDEN}）"
 elif "$GOLDEN" >/tmp/gate_dual_think.out 2>&1; then
     ok "L05 黄金集动态复跑（$(grep -o '[0-9]* checks, [0-9]* failures' /tmp/gate_dual_think.out | head -1))"
 else
@@ -73,7 +73,7 @@ fi
 
 # L06 故意破坏 schema 必判红：负例必须全部被拒。
 if [ ! -x "$GOLDEN" ]; then
-    skip "L06 破坏 schema 必判红（缺 $GOLDEN）"
+    skip "L06 破坏 schema 必判红（缺 ${GOLDEN}）"
 elif "$GOLDEN" --break >/tmp/gate_dual_think_break.out 2>&1 \
     && grep -Fq 'broken-schema fixtures rejected' /tmp/gate_dual_think_break.out; then
     ok "L06 破坏 schema 必判红（$(grep -o '[0-9]* broken-schema' /tmp/gate_dual_think_break.out | head -1)）"

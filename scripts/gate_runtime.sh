@@ -538,7 +538,7 @@ PY
     if [ "$rc" -eq 0 ]; then
         pass "T-1b 重跑收敛成功"
     else
-        fail "T-1b 重跑失败（rc=$rc）：$(printf '%.160s' "$out")"
+        fail "T-1b 重跑失败（rc=${rc}）：$(printf '%.160s' "$out")"
     fi
     if [ "$ps" -gt 0 ] && grep -q "RANGE ${ps}-" "$SB/fixture-$PORT_FIX.log"; then
         pass "T-1b 续传从既有偏移发起（${ps}）"
@@ -578,7 +578,7 @@ PY
         "$AIRY_LOCAL" model install gate-model 2>&1)"
     rc=$?
     if [ "$rc" -ne 0 ]; then
-        pass "T-1c 毒件拒绝安装（rc=$rc）"
+        pass "T-1c 毒件拒绝安装（rc=${rc}）"
     else
         fail "T-1c 毒件被误接受"
     fi
@@ -606,7 +606,7 @@ PY
     if [ "$rc" -eq 0 ] && [ -f "$h/local/models/gate-model.gguf" ]; then
         pass "T-1c 换回正品后重试成功"
     else
-        fail "T-1c 恢复重试未成功（rc=$rc）"
+        fail "T-1c 恢复重试未成功（rc=${rc}）"
     fi
     rt_fix_stop_all
 }
@@ -701,7 +701,7 @@ scn_t3() {
     out="$(AIRY_HOME="$h" "$AIRY_LOCAL" model use gate-absent 2>&1)"
     rc=$?
     if [ "$rc" -ne 0 ]; then
-        pass "T-3 缺失模型拒绝启用（rc=$rc）"
+        pass "T-3 缺失模型拒绝启用（rc=${rc}）"
     else
         fail "T-3 缺失模型被误判为已安装"
     fi
@@ -710,16 +710,16 @@ scn_t3() {
         *) fail "T-3 缺安装指引：$(printf '%.160s' "$out")" ;;
     esac
     if [ "$rc" -lt 128 ]; then
-        pass "T-3 缺失路径未崩溃（rc=$rc）"
+        pass "T-3 缺失路径未崩溃（rc=${rc}）"
     else
-        fail "T-3 异常终止（rc=$rc）"
+        fail "T-3 异常终止（rc=${rc}）"
     fi
     out="$(AIRY_HOME="$h" "$AIRY_LOCAL" model list 2>&1)"
     rc=$?
     if [ "$rc" -eq 0 ]; then
         pass "T-3 失败后制品通道仍可用（model list rc=0）"
     else
-        fail "T-3 失败后制品通道不可用（rc=$rc）：$(printf '%.120s' "$out")"
+        fail "T-3 失败后制品通道不可用（rc=${rc}）：$(printf '%.120s' "$out")"
     fi
 }
 
@@ -822,9 +822,9 @@ scn_t5() {
         return 0
     fi
     if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ] && [ "$rc" -ne 99 ]; then
-        pass "T-5 地址空间受限下引擎显式退出（rc=$rc）"
+        pass "T-5 地址空间受限下引擎显式退出（rc=${rc}）"
     else
-        fail "T-5 引擎未给出显式失败（rc=$rc）"
+        fail "T-5 引擎未给出显式失败（rc=${rc}）"
     fi
     if grep -Eqi 'Cannot allocate memory|out of memory|failed to allocate|ENOMEM|mmap failed' "$log"; then
         pass "T-5 失败语义显式为分配失败"
@@ -1023,7 +1023,7 @@ scn_t7() {
     if [ "$a" = "$b" ]; then
         pass "T-7 连续两次采集差值 0（期间无新请求）"
     else
-        fail "T-7 采集差值不可解释（$a → $b）"
+        fail "T-7 采集差值不可解释（$a → ${b}）"
     fi
     cfg_sha="$(rt_sha "$h/config/model.yaml")"
     rt_stop_llm
@@ -1094,7 +1094,7 @@ scn_t8() {
     rt_cfg_local "$h" "http://127.0.0.1:$PORT_LLAMA/v1"
     rt_start "$h" "$log"
     if ! rt_wait_sock "$h" 20; then
-        fail "T-8 llm_d 未就绪（见 $log）"
+        fail "T-8 llm_d 未就绪（见 ${log}）"
         rt_stop_llm
         rt_llama_stop
         return 0

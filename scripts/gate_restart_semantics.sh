@@ -68,9 +68,9 @@ else
     pkill_bin "$SB/h1/.airymaxrt/bin/think_d" || true
     sleep 0.3
     if kill -0 "$D_PID" 2>/dev/null; then
-        fail "H1 目标守护未被锚定命中（pid=$D_PID）"
+        fail "H1 目标守护未被锚定命中（pid=${D_PID}）"
     elif ! kill -0 "$S_PID" 2>/dev/null; then
-        fail "H1 误杀携带同串的 ssh 会话（pid=$S_PID）"
+        fail "H1 误杀携带同串的 ssh 会话（pid=${S_PID}）"
     else
         pass "H1 锚定命中目标 / 同串会话幸存"
     fi
@@ -119,7 +119,7 @@ run_sup_case() {
 
     if [ "$expect_respawn" = "1" ]; then
         if [ -n "$pid2" ]; then
-            pass "$tag TERM 后 ${dt_ms}ms 重建（新 pid=$pid2）"
+            pass "$tag TERM 后 ${dt_ms}ms 重建（新 pid=${pid2}）"
         else
             fail "$tag TERM 后 10s 内未重建"
         fi
@@ -127,7 +127,7 @@ run_sup_case() {
         if [ -z "$pid2" ]; then
             pass "$tag NO_RESPAWN 下未重建（回退开关有效）"
         else
-            fail "$tag NO_RESPAWN 下仍重建（pid=$pid2）"
+            fail "$tag NO_RESPAWN 下仍重建（pid=${pid2}）"
         fi
     fi
 

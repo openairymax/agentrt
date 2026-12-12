@@ -86,13 +86,13 @@ cfg_write 1
 AIRY_HOME="$_HOME" "$LLM" --manager "$CFG" >"$OUT" 2>&1 &
 PID=$!
 
-wait_line 'LLM service started' 15 || fail "llm_d 未在 15s 内就绪（pid=$PID）"
+wait_line 'LLM service started' 15 || fail "llm_d 未在 15s 内就绪（pid=${PID}）"
 _OLD_PID="$PID"
 
 kill -HUP "$PID" || fail "SIGHUP 发送失败"
 wait_cnt 1 15 || fail "SIGHUP 后无 reload done（热重载未执行）"
 kill -0 "$PID" 2>/dev/null || fail "重载过程中进程退出（pid 变化即失败）"
-[ "$PID" = "$_OLD_PID" ] || fail "pid 由 $_OLD_PID 变为 $PID（重载退化成重启）"
+[ "$PID" = "$_OLD_PID" ] || fail "pid 由 $_OLD_PID 变为 ${PID}（重载退化成重启）"
 _G1="$(gen_of)"
 
 cfg_write 2

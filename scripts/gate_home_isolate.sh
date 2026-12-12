@@ -186,7 +186,7 @@ a4_run() {
     a4_diff "$home" "$vdir/snap-$leg.before" "$vdir/snap-$leg.after" "$offenders"
 
     if [ -s "$offenders" ]; then
-        echo "::error::A-4 $leg 腿写入了真实 HOME（$home）："
+        echo "::error::A-4 $leg 腿写入了真实 HOME（${home}）："
         head -40 "$offenders" | sed 's/^/::error::  /'
         a4_write_verdict "$vdir" "$leg" FAIL "真实 HOME 新增/变化 $(( $(wc -l <"$offenders") )) 项"
         return 1
