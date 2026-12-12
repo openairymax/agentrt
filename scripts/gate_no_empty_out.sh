@@ -56,7 +56,18 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-fail() { printf 'FAIL gate:no-empty-out %s\n' "$*" >&2; exit 1; }
+fail() {
+    printf 'FAIL gate:no-empty-out %s\n' "$*" >&2
+    # 判红必须自带现场：否则「门禁红了」与「夹具坏了」在日志里长得一样，
+    # 复跑与定位都只能靠猜。supervisor 日志尾 + 沙箱实际落盘一起给出。
+    if [ -f "$SB/sup.log" ]; then
+        printf -- '--- supervisor log (tail 40) ---\n' >&2
+        tail -n 40 "$SB/sup.log" >&2 || true
+    fi
+    printf -- '--- files under sandbox (bytes path) ---\n' >&2
+    find "$SB" -type f -exec wc -c {} + 2>/dev/null | sed 's/^/  /' >&2 || true
+    exit 1
+}
 ok() { printf 'PASS gate:no-empty-out %s\n' "$*"; }
 
 HOME_DIR="$SB/home"
@@ -138,10 +149,12 @@ echo_ready() {
 }
 silent_file() { [ -e "$HOME_DIR/logs/gate_silent_d.out" ]; }
 
-wait_for "supervisor 派生 gate_silent_d" 5 has_spawn gate_silent_d ||
+# 等待预算 20s：夹具是真实进程（Windows 上还要起 powershell 宿主），
+# 冷启动在负载高的 runner 上远超 1s；预算只是上限，命中即走，不拖正常路径。
+wait_for "supervisor 派生 gate_silent_d" 20 has_spawn gate_silent_d ||
     fail "静默 daemon 未被派生（无法证明判据有效）"
-wait_for "gate_echo_d 输出落盘" 5 echo_ready ||
-    fail "有输出 daemon 的 .out 未在 5s 内出现非空内容"
+wait_for "gate_echo_d 输出落盘" 20 echo_ready ||
+    fail "有输出 daemon 的 .out 未在 20s 内出现非空内容"
 
 kill -TERM "$SUP_PID" 2>/dev/null || true
 wait "$SUP_PID" 2>/dev/null || true
