@@ -651,7 +651,11 @@ inputs:
     # lru_cache.h 保持不变，test_lru_cache 六个访问器用例是现成回归网。
     # 不同步本 pin 则 memory-l3-l4 构建的是拆分前快照，G24 定向步骤仍记
     # 16 项债务而不是 15 项——拆分成效在判据面外。
-    default: '7c6ff41575a089307e4389b52586f322e000d023'
+    # f57753f：memoryrovol 的 L4 规则文本校验拆出独立单元（layer4_pattern.c
+    # 509 → 443，新增 pattern_validate.c 75）。纯搬运，原型仍在
+    # layer4_pattern.h；不同步本 pin 则 memory-l3-l4 构建的仍是 509 行旧
+    # 快照，G24 定向步骤少记一项收敛。
+    default: 'f57753f5d90dd15971d742dc394e94a18f4959a1'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
