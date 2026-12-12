@@ -379,7 +379,8 @@ inputs:
     # 2fb65a97：maths_d 表达式求值十项静态名批次落账（3293→3283）。
     # 04437037：sched_d rpc 处理器五项静态名批次落账（3283→3278；五项
     # 拼写仍被他处自用）。
-    default: '04437037ddde54f8f5f76801ddd38ee290bbd55b'
+    # 17984d6d：tool_d 插件 RPC 十二项静态名批次落账（3278→3266）。
+    default: '17984d6d084204221cf2a11fce907ba1faf581f2'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
