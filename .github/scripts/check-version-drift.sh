@@ -14,8 +14,72 @@
 #   提供 release-tag 时额外断言 tag 与 VERSION 逐字相等（tag↔VERSION 是
 #   发行身份 SSoT：env.VERSION 按 tag 求值，包内 VERSION 按文件落地，二者
 #   不绑定则制品身份分叉）。
+#       check-version-drift.sh --selftest
 # 退出: 0 一致 / 1 漂移或字面量缺失 / 2 用法或环境错误
 set -uo pipefail
+
+# 反例注入（selftest）：四条判据各给一次判定，缺一即自证失效——
+#   V0 两处兜底与 VERSION 齐备            → rc=0（不得误红）
+#   V1 install.sh 兜底落后一版            → rc=1 且点名 scripts/install.sh
+#   V2 install.ps1 兜底写成动态取值（无字面量）→ rc=1 且点名「未找到兜底版本文面量」
+#   V3 发行 tag 与 VERSION 不一致          → rc=1 且点名「tag↔VERSION」
+# 真树只给得出「一致」一态，无法证明判据对漂移敏感；反向腿由本自证承担，
+# 正向腿由流水线的普通调用承担，两腿合起来才是完整证据。
+drift_selftest() {
+    local sb rc out
+    sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-verdrift-st.XXXXXX")"
+    trap 'rm -rf "$sb"' EXIT INT TERM
+    mkdir -p "$sb/scripts"
+    printf '0.9.9\n' >"$sb/VERSION"
+    cat >"$sb/scripts/install.sh" <<'EOS'
+#!/bin/sh
+AIRY_VERSION="${AIRY_VERSION:-v0.9.9}"
+printf '%s\n' "$AIRY_VERSION"
+EOS
+    cat >"$sb/scripts/install.ps1" <<'EOS'
+$v = if ($env:AIRY_VERSION) { $env:AIRY_VERSION } else { "v0.9.9" }
+EOS
+
+    rc=0
+    out="$(bash "$0" "$sb" 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf 'FAIL check-version-drift selftest V0 齐备却被判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+
+    sed -i 's/:-v0.9.9/:-v0.9.8/' "$sb/scripts/install.sh"
+    rc=0
+    out="$(bash "$0" "$sb" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'scripts/install.sh'; then
+        printf 'FAIL check-version-drift selftest V1 兜底落后未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    sed -i 's/:-v0.9.8/:-v0.9.9/' "$sb/scripts/install.sh"
+
+    cat >"$sb/scripts/install.ps1" <<'EOS'
+$v = $env:AIRY_VERSION ?? "dynamic"
+EOS
+    rc=0
+    out="$(bash "$0" "$sb" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q '未找到兜底版本文面量'; then
+        printf 'FAIL check-version-drift selftest V2 字面量缺失未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    cat >"$sb/scripts/install.ps1" <<'EOS'
+$v = if ($env:AIRY_VERSION) { $env:AIRY_VERSION } else { "v0.9.9" }
+EOS
+
+    rc=0
+    out="$(bash "$0" "$sb" v0.9.8 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'tag↔VERSION'; then
+        printf 'FAIL check-version-drift selftest V3 tag 不一致未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    printf 'PASS check-version-drift selftest 齐备=rc0 / 漂移与缺字面量与 tag 不符均判红\n'
+    exit 0
+}
+
+[ "${1:-}" = "--selftest" ] && drift_selftest
 
 ROOT=$(CDPATH= cd -- "${1:-$(dirname -- "$0")/../..}" && pwd)
 VER_FILE="$ROOT/VERSION"

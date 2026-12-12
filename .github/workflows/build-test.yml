@@ -243,7 +243,7 @@ jobs:
       # 无 PASS）同样判红——有判据却判不出结论，等于没有门禁。
       # gate_runtime（T-1~T-9）需真实模型与长时程场景，由 285H 实机验收承担，
       # 已在 check-gate-invocation.py 的 EXEMPT 登记理由，不在此伪装。
-      - name: Orphan gates (reload / restart / selfhost / dual-think)
+      - name: Orphan gates (reload / restart / selfhost / dual-think / version-drift)
         run: |
           set -euo pipefail
           # 反例先行：四条门禁各自先注入「锚点被破坏 / 形态异常」的临时树，
@@ -253,6 +253,11 @@ jobs:
           bash scripts/gate_dual_think.sh selftest
           bash scripts/gate_reload.sh selftest
           bash scripts/gate_restart_semantics.sh selftest
+          # 版本漂移判据是发行身份的守门人：判据退化为「永远 rc=0」时，安装器
+          # 兜底版本落后 VERSION 也不会有人知道，单文件安装会静默装回旧版。
+          # 自证先注入三种漂移形态，再跑真实树。
+          bash .github/scripts/check-version-drift.sh --selftest
+          bash .github/scripts/check-version-drift.sh
           bash scripts/gate_reload.sh --bin-dir "${BUILD_DIR}/bin"
           AIRY_SUPERVISOR_BIN="${BUILD_DIR}/bin/supervisor_d" \
             bash scripts/gate_restart_semantics.sh
