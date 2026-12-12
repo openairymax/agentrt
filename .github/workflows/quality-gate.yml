@@ -459,8 +459,12 @@ jobs:
       # 跨文件纪律（超时/并发/引用固定/凭据不整包继承）没有单文件 lint
       # 承担，人工记忆必然漂移：release.yml 三个复用作业曾经就没有外层
       # 超时。策略闸门把这几条不变量变成每次推送都判的静态事实。
+      # 五条判据先各自注入一次反例：只跑合规树时，「判据被删空」与
+      # 「判据仍有效」输出完全相同，无法区分。
       - name: Workflow policy
-        run: python3 .github/scripts/check-workflow-policy.py
+        run: |
+          python3 .github/scripts/check-workflow-policy.py --selftest
+          python3 .github/scripts/check-workflow-policy.py
 
       # 门禁的价值 = 还在跑 × 仍然判。删掉/改名一个作业不会让 YAML 失效，
       # 推送照样绿，消失的门禁不留痕迹——清单闸门把「必须存在的作业」变成
