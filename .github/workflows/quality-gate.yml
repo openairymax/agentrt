@@ -752,7 +752,12 @@ jobs:
   # 叶子的集成平面：源码按 products pin 解析，与发行装配同一快照。
   # 先跑 grad 策略套件——IS-36 的判据在此；dispatch 策略套件（r55 入闸）
   # 覆盖 weighted/priority/round_robin/ml_based 的打分择优；其余用例随后续
-  # 批次逐个入闸，避免一次引入大量未经收敛的历史红而让整门失效。
+  # 批次入闸，避免一次引入大量未经收敛的历史红而让整门失效。批次粒度定为
+  # 每批 ≤3 个套件：单批越界就无法从「哪一步红」反推「哪个套件红」，而
+  # 批内共同依赖（StandaloneConfigure）又不足以把失败归因到具体用例。
+  # standalone 形态无 airy_coreloopthree 目标，机制核集成套件（test_cognition
+  # / test_hook_integration / test_thread_safety 等）在 CMakeLists:679 起按
+  # TARGET 存在性挂载，本作业结构上取不到，不入本批。
   cognition-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -803,6 +808,15 @@ jobs:
           cmake --build "$RUNNER_TEMP/cog_build" --target test_dispatch_strategy \
             --parallel "$(nproc)"
 
+      # 第二批：规划/协调/评审三个策略套件。三者与 grad/dispatch 同属
+      # 载荷策略面（standalone 可建），此前只存在于源码树，没有任何常跑
+      # 判据——「用例在而不判」与门禁缺失同效。
+      - name: Build plan/coord/review strategy suites
+        run: |
+          cmake --build "$RUNNER_TEMP/cog_build" --target \
+            test_plan_strategy test_coord_strategy test_cog_review_strategy \
+            --parallel "$(nproc)"
+
       # ctest 对「测试集合为空」恒返回 0：目标改名或注册条件漂移会让本作业
       # 在全绿外观下退化成空跑，故先点名断言该用例确已注册。
       - name: Run grad suite
@@ -826,3 +840,26 @@ jobs:
             }
           ctest --test-dir "$RUNNER_TEMP/cog_build" -R cognition_strategy_tests \
             --output-on-failure
+
+      # 双向断言与 grad/dispatch 同源：先点名确认三个用例确已注册（ctest
+      # 对空集合恒返回 0），再按名运行，最后核对实际执行数恰为 3——正则
+      # 漏配、注册条件漂移、批内套件被改名，任一情形都会在全绿外观下退化
+      # 成少跑或空跑。
+      - name: Run plan/coord/review strategy suites
+        run: |
+          set -euo pipefail
+          suites="cognition_plan_tests cognition_coord_tests cognition_cog_review_tests"
+          for n in $suites; do
+            ctest --test-dir "$RUNNER_TEMP/cog_build" -N \
+              | grep -qE "Test +#0*[0-9]+: ${n}$" || {
+                echo "::error::${n} not registered in the build"
+                exit 1
+              }
+          done
+          pat="^($(echo "$suites" | tr ' ' '|'))$"
+          ctest --test-dir "$RUNNER_TEMP/cog_build" -R "$pat" --no-tests=error \
+            --output-on-failure | tee "$RUNNER_TEMP/cog-batch2.log"
+          grep -qE '100% tests passed, 0 tests failed out of 3' "$RUNNER_TEMP/cog-batch2.log" || {
+            echo "::error::this batch must execute exactly 3 cognition suites"
+            exit 1
+          }
