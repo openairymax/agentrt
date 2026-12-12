@@ -167,7 +167,11 @@ inputs:
     # tools/airy_cli/data、只读镜像用例改判、clippy 六项就地修正）。旧 pin
     # 的 tui 在 CI 上十条用例与 clippy 判红，门禁验证的快照与发行件都会停在
     # 未验证面；scripts/airymaxrt 两 pin 逐字节一致，AF1 判据不因本前推而变。
-    default: '0d11651fe2082b4d115071029faa9b39a35ae647'
+    # 9af6c02：前推至 832ccf9（左键经帧内命中表分流：会话 tab 点击切换、
+    # 对话滚动条点击/拖动定位）。旧 pin 的 tui 只消费滚轮事件，X5-06/X5-07
+    # 判据读不到命中面；scripts/airymaxrt 两 pin 逐字节一致，AF1 判据不因
+    # 本前推而变。
+    default: '9af6c02ad822d6f23b49d01bbbafb13235a18205'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
