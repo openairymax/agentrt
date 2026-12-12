@@ -160,11 +160,14 @@ inputs:
     # 4c4166d：tui gitlink 前推至 eed16f6（首连探针按预算重试）。旧 pin
     # be004bf 的 tui 在启动竞态下把首条消息判死，发行件同样带该缺陷；本次
     # 改动不触碰 scripts/airymaxrt，AF1 双面判据不因本前推而变。
+    # 0d11651：前推至 47a4922（会话转写导出 /export，含三条单测）。旧 pin
+    # df34e1b 的 tui 无导出面，X7-01 判据读不到、发行包也装不进该命令；
+    # scripts/airymaxrt 两 pin 逐字节一致，AF1 判据不因本前推而变。
     # df34e1b：前推至 591573c（工作分支首次入闸后的收口：IME 词典取
     # tools/airy_cli/data、只读镜像用例改判、clippy 六项就地修正）。旧 pin
     # 的 tui 在 CI 上十条用例与 clippy 判红，门禁验证的快照与发行件都会停在
     # 未验证面；scripts/airymaxrt 两 pin 逐字节一致，AF1 判据不因本前推而变。
-    default: 'df34e1b8a25021381affdf78d2f3892aa30d709a'
+    default: '0d11651fe2082b4d115071029faa9b39a35ae647'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
