@@ -12,13 +12,16 @@
 # 判据：exit 0 = 全项 PASS 且无 FAIL；exit 1 = 有 FAIL；exit 2 = 无 PASS（全 SKIP）。
 #
 # 用法：scripts/gate_selfhost.sh [--bin <测试二进制目录>]
+#       scripts/gate_selfhost.sh selftest
 
 set -uo pipefail
 
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN=""
+MODE="run"
 while [ $# -gt 0 ]; do
     case "$1" in
+        selftest) MODE="selftest"; shift ;;
         --bin) BIN="$2"; shift 2 ;;
         *) printf 'gate_selfhost: 未知参数 %s\n' "$1" >&2; exit 2 ;;
     esac
@@ -41,6 +44,42 @@ RETRY_C="$ROOT/daemons/providers/src/core/retry.c"
 PASS=0
 FAIL=0
 SKIP=0
+
+# 反例注入（selftest）：把十二个锚点文件原样复制到临时树，两段断言——
+# 锚点齐备且无二进制时必须只报 SKIP（rc=2，不误红）；破坏 L01 的锚点后必须
+# rc=1 且点名 L01。判据退化成恒绿（例如 has 误写成 || true）时第二段立刻失效。
+# 复制真实文件而不是写桩内容：锚点文本随代码演进，桩会先于判据腐烂。
+selfhost_selftest() {
+    local sb rc out
+    sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-selfhost-st.XXXXXX")"
+    trap 'rm -rf "$sb"' EXIT INT TERM
+    for _f in "$ENV_C" "$DISP_C" "$SVC_C" "$YML_C" "$METH_C" "$SSE_C" \
+              "$ADP_C" "$RESP_C" "$CHAIN_C" "$REL_C" "$EP_C" "$RETRY_C"; do
+        mkdir -p "$sb/$(dirname "${_f#"$ROOT"/}")"
+        cp "$_f" "$sb/${_f#"$ROOT"/}"
+    done
+    mkdir -p "$sb/scripts" "$sb/bin"
+    cp "$0" "$sb/scripts/gate_selfhost.sh"
+
+    rc=0
+    out="$(bash "$sb/scripts/gate_selfhost.sh" --bin "$sb/bin" 2>&1)" || rc=$?
+    if [ "$rc" -ne 2 ]; then
+        printf 'FAIL gate:selfhost selftest 锚点齐备时不应判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+
+    : >"$sb/${DISP_C#"$ROOT"/}"
+    rc=0
+    out="$(bash "$sb/scripts/gate_selfhost.sh" --bin "$sb/bin" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s\n' "$out" | grep -q 'L01'; then
+        printf 'FAIL gate:selfhost selftest 破坏 L01 锚点后未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    printf 'PASS gate:selfhost selftest 齐备=只 SKIP(rc=2)，破坏 L01=判红(rc=1)\n'
+    exit 0
+}
+
+[ "$MODE" = "selftest" ] && selfhost_selftest
 
 has() { grep -Fq -- "$1" "$2" 2>/dev/null; }
 hasnt() { ! grep -Fq -- "$1" "$2" 2>/dev/null; }
