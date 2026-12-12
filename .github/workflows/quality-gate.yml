@@ -287,10 +287,13 @@ jobs:
       # `WARNING(S): 3 gate(s) degraded` 一个计数。计数无法定位、也无法判断
       # 某个门禁是否长期降级（run 48989399975 实证：3 个降级门禁查不到名字）。
       # 这里把降级清单与最慢十段提为 step summary，成功 run 同样可审计。
+      # 同一份内容另打一份到 stdout：step summary 文件不随 run 归档、API 也
+      # 不暴露，只有落进作业日志这一份才能被后续 run 匿名复核。
       - name: Gate summary (degraded gates + cost)
         if: always()
         run: |
           [ -f /tmp/quality-gate.log ] || exit 0
+          out=$(mktemp)
           {
             echo '## Quality gate summary'
             echo
@@ -305,7 +308,10 @@ jobs:
             sed -n '/Gate cost (slowest 10)/,/^\s*$/p' /tmp/quality-gate.log \
               | sed -E 's/\x1b\[[0-9;]*m//g' || true
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } > "$out"
+          cat "$out"
+          cat "$out" >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$out"
 
       - name: Dump gate log to ci-debug issue
         if: failure()
