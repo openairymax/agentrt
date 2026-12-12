@@ -356,7 +356,13 @@ inputs:
     # Gate 41 豁免登记。不 bump 则 release-gates 仍按 9a05473 的旧账判红。
     # 53adfd59：monit 清单补声明 trace_list 的派生产物复账（facade 86145→
     # 86146）。不 bump 则 release-gates 的 LocBudget/g42 按旧 pin 判红。
-    default: '53adfd5921870cef0349653c42c1677b7a7abe43'
+    # e9aa47d：D-06/D-15 落地后的账目面三账复登（core 77327 / facade 86668 /
+    # cupolas 19425）+ 函数名基线随 59 个静态名收敛从 3430 降到 3372 +
+    # INV10 写点表随输出泵拆分重记 3 行。不 bump 则 quality-gate 的 NameLength
+    # 永远报「已缩减 72 项」噪声（基线里留着树上已不存在的名字），
+    # LocBudget/LocCeiling/g42 按 53adfd59 的旧账判红；本 pin 与仓库实测三账
+    # 逐项相等（本地复跑 loc-budget/loc-ceiling/g42/inv10 四门全 OK）。
+    default: 'e9aa47d1625f8d836034eede113111932f1bc4c3'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
