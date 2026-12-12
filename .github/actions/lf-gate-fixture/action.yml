@@ -171,7 +171,9 @@ inputs:
     # 对话滚动条点击/拖动定位）。旧 pin 的 tui 只消费滚轮事件，X5-06/X5-07
     # 判据读不到命中面；scripts/airymaxrt 两 pin 逐字节一致，AF1 判据不因
     # 本前推而变。
-    default: '9af6c02ad822d6f23b49d01bbbafb13235a18205'
+    # fb8214a：随 clippy 收口前推（832ccf9 的两处未用参数在 tui 自己的门禁上
+    # 判红，判据面读到的快照不可是没过门禁的树）。scripts/airymaxrt 未变。
+    default: 'fb8214a1eff4871d0ae08aee3c2ce1a2a7aa93f8'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
