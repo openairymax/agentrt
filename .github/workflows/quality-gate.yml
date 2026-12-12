@@ -617,12 +617,13 @@ jobs:
         run: ctest --test-dir build/mem --output-on-failure
 
       # ctest 对「测试集合为空」恒返回 0：OSS 开关、条件表达式或目标改名
-      # 任一处漂移，本作业都会在全绿外观下退化成空跑。L3/L4 逐个点名。
+      # 任一处漂移，本作业都会在全绿外观下退化成空跑。L3/L4 与监控数据面
+      # 接线用例逐个点名（后者断言 record_* 计数真的在增长，注册漂移即红）。
       - name: Assert L3/L4 cases executed
         run: |
           set -euo pipefail
           listed=$(ctest --test-dir build/mem -N)
-          for t in test_layer3_structure test_layer4_pattern e2e_l3_l4; do
+          for t in test_layer3_structure test_layer4_pattern e2e_l3_l4 test_monitoring_wiring; do
             grep -qE "Test +#[0-9]+: ${t}\$" <<<"$listed" || {
               echo "::error::${t} not registered in the build"
               exit 1
