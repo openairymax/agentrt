@@ -246,10 +246,13 @@ jobs:
       - name: Orphan gates (reload / restart / selfhost / dual-think)
         run: |
           set -euo pipefail
-          # 反例先行：两条静态锚点门禁先各自注入「锚点被破坏」的临时树，必须
-          # 判红且点名；判不红说明判据退化，后续正向结论不可信。
+          # 反例先行：四条门禁各自先注入「锚点被破坏 / 形态异常」的临时树，
+          # 必须判红且点名；判不红说明判据退化，后续正向结论不可信。
+          # 自查步骤必须在正向腿之前——顺序倒过来，退化会被正向绿掩埋。
           bash scripts/gate_selfhost.sh selftest
           bash scripts/gate_dual_think.sh selftest
+          bash scripts/gate_reload.sh selftest
+          bash scripts/gate_restart_semantics.sh selftest
           bash scripts/gate_reload.sh --bin-dir "${BUILD_DIR}/bin"
           AIRY_SUPERVISOR_BIN="${BUILD_DIR}/bin/supervisor_d" \
             bash scripts/gate_restart_semantics.sh
