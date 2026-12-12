@@ -369,7 +369,10 @@ inputs:
     # pin 不动则 CI 继续按上一版基线判，收敛只发生在本地。
     # bf6cc901：engine_dispatch 十三项静态名批次落账（3347→3334）。
     # 1683df05：mcp 回调十二项静态名批次落账（3334→3322）。
-    default: '1683df0514c774745377037ad6433745084aee8a'
+    # 1f104486：market_d rpc 处理器十二项静态名批次落账（3322→3313；三个
+    # 拼写仍被他处自用，行保留）。不 bump 则 CI 取 1683df05 的快照，本地已
+    # 收敛的九行在门禁里仍算债务，并继续报「已缩减 9 项」噪声。
+    default: '1f104486981fae5f18487c5149b90338e7033505'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
