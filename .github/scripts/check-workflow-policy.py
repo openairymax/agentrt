@@ -21,11 +21,15 @@
      每一段）。
 
 用法: check-workflow-policy.py [workflows-dir]
+      check-workflow-policy.py --selftest
 退出: 0 通过 / 1 违例 / 2 读取或解析错误
 """
 
+import contextlib
+import io
 import pathlib
 import sys
+import tempfile
 
 import yaml
 
@@ -155,5 +159,91 @@ def main(argv):
     return 0
 
 
+# 反例注入（selftest）：五条判据各自至少一个反例，缺一即自证失效。
+# 每条反例只改动一处纪律，其余部分保持合规——这样判红只能由被测判据产生，
+# 不会因为「文件本来就坏」而误判成判据有效。合规基线里额外放一份
+# workflow_call 阶段文件，证明 concurrency 豁免不是把判据整个关掉。
+BASE_JOB = """\
+permissions:
+  contents: read
+concurrency:
+  group: probe
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: "true"
+"""
+
+CASES = [
+    # (文件名, 内容, 期望判红的关键片段)
+    ("p1.yml", "concurrency:\n  group: probe\njobs:\n  build:\n"
+               "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+               "    steps:\n      - run: \"true\"\n", "顶层 permissions"),
+    ("p2.yml", "permissions:\n  contents: read\nconcurrency:\n  group: probe\n"
+               "jobs:\n  build:\n    runs-on: ubuntu-latest\n"
+               "    steps:\n      - run: \"true\"\n", "timeout-minutes"),
+    ("p2b.yml", "permissions:\n  contents: read\nconcurrency:\n  group: probe\n"
+                "jobs:\n  call:\n    uses: ./.github/workflows/stage.yml\n"
+                "    timeout-minutes: 10\n", "不允许的键"),
+    ("p3.yml", "permissions:\n  contents: read\non: push\njobs:\n  build:\n"
+               "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+               "    steps:\n      - run: \"true\"\n", "concurrency"),
+    ("p4.yml", BASE_JOB + "      - uses: actions/checkout@main\n", "未固定版本"),
+    ("p5.yml", BASE_JOB + "      - run: \"true\"\n    secrets: inherit\n",
+     "secrets: inherit"),
+]
+
+
+def run_dir(root):
+    """跑一次判据，返回 (退出码, stderr 文本)。
+
+    load() 对解析失败直接 sys.exit(2)：自证里必须把它当成「返回 2」而不是
+    让 SystemExit 掀掉自证进程——否则坏语法一例会把整条自证打成无结论。
+    """
+    err = io.StringIO()
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            rc = main(["check-workflow-policy.py", str(root)])
+    except SystemExit as exc:
+        rc = exc.code if isinstance(exc.code, int) else 2
+    return rc, err.getvalue()
+
+
+def selftest():
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td)
+        (root / "clean.yml").write_text(BASE_JOB, encoding="utf-8")
+        (root / "stage.yml").write_text(
+            "permissions:\n  contents: read\non: workflow_call\njobs:\n  run:\n"
+            "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+            "    steps:\n      - run: \"true\"\n",
+            encoding="utf-8",
+        )
+        rc, err = run_dir(root)
+        if rc != 0:
+            print(f"FAIL workflow-policy selftest 合规基线被判红（rc={rc}）\n{err}", file=sys.stderr)
+            return 1
+        for name, body, token in CASES:
+            (root / "clean.yml").unlink()
+            (root / name).write_text(body, encoding="utf-8")
+            rc, err = run_dir(root)
+            if rc != 1 or token not in err:
+                print(f"FAIL workflow-policy selftest {name} 未按「{token}」判红（rc={rc}）\n{err}",
+                      file=sys.stderr)
+                return 1
+            (root / name).unlink()
+            (root / "clean.yml").write_text(BASE_JOB, encoding="utf-8")
+        (root / "brok.yml").write_text("jobs: [\n", encoding="utf-8")
+        rc, _ = run_dir(root)
+        if rc != 2:
+            print(f"FAIL workflow-policy selftest 坏 YAML 未判 rc=2（rc={rc}）", file=sys.stderr)
+            return 1
+    print("PASS workflow-policy selftest 五判据逐条判红 / 合规与 workflow_call 放行 / 坏语法 rc=2")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(selftest() if "--selftest" in sys.argv else main(sys.argv))
