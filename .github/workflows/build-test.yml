@@ -578,24 +578,43 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: bash .github/scripts/ci-debug-dump.sh "macos build" "/tmp/macos-build.log"
 
-      - name: Run tests (ctest, auto-retry once)
+      - name: Gate A-4 selftest (probe must be caught)
+        # 门禁自身也要被门禁：探针故意写真实 $HOME，未被拦下即 selftest 判红。
         run: |
-          # 超时/并发/失败取证/一次性 rerun 放行由 run-ctest.sh 统一定义
-          # （与 linux、windows、sanitizer 腿同一实现，判据不再各写一份）。
-          bash .github/scripts/run-ctest.sh --tag macos --retry \
-            --log /tmp/macos-ctest.log
+          bash scripts/gate_home_isolate.sh selftest \
+            --verdict-dir "${RUNNER_TEMP}/airy-gate-a4"
+
+      - name: Run tests under HOME isolation (tests + tools legs, auto-retry once)
+        # 与 linux 腿同一份判据实现（scripts/run-isolated-legs.sh）：macOS 此前
+        # 只跑裸 ctest，「测试不得写真实 $HOME」在该平台没有任何判据。
+        run: |
+          bash scripts/run-isolated-legs.sh macos "${RUNNER_TEMP}/airy-gate-a4" macos-ctest
 
       # 失败（含 rerun 仍失败）即把首轮与 rerun 日志落 ci-debug issue（公共
-      # issue 匿名 API 可读，供排障拉取）；flaky 放行的场景不在此触发
+      # issue 匿名 API 可读，供排障拉取）；只对真正判红的腿开单——靠落盘
+      # 标记判定，避免把通过腿的日志也开成单、掩盖真红因。
       - name: Dump ctest logs to ci-debug issue
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
-          bash .github/scripts/ci-debug-dump.sh "macos ctest" "/tmp/macos-ctest.log"
-          if [ -f /tmp/macos-ctest-rerun.log ]; then
-            bash .github/scripts/ci-debug-dump.sh "macos ctest rerun" "/tmp/macos-ctest-rerun.log"
-          fi
+          dump_leg() {
+            leg="$1"; title="$2"
+            case "$leg" in
+              tests) log=/tmp/macos-ctest.log; rlog=/tmp/macos-ctest-rerun.log ;;
+              tools) log=/tmp/macos-ctest-tools.log; rlog=/tmp/macos-ctest-tools-rerun.log ;;
+            esac
+            if [ ! -f "/tmp/macos-ctest-${leg}.failed" ]; then
+              echo "ci-debug: skip ${leg} (leg passed, no issue)"
+              return 0
+            fi
+            [ -f "$log" ] &&
+              bash .github/scripts/ci-debug-dump.sh "$title" "$log" || true
+            [ -f "$rlog" ] &&
+              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" || true
+          }
+          dump_leg tests "macos ctest"
+          dump_leg tools "macos ctest tools leg"
 
       # 与 linux 腿同口径，日志直传 artifact 作为免凭据兜底取证。
       - name: Upload ctest logs artifact
@@ -606,6 +625,8 @@ jobs:
           path: |
             /tmp/macos-ctest.log
             /tmp/macos-ctest-rerun.log
+            /tmp/macos-ctest-tools.log
+            /tmp/macos-ctest-tools-rerun.log
           if-no-files-found: ignore
           retention-days: 14
 
