@@ -53,8 +53,16 @@ def refs(wf_dir):
     return out
 
 
+# 自证能力按「分派点」识别，不按字面出现：脚本里提到 selftest（例如仅调用
+# 另一条门禁的 selftest、或注释里说明）不等于它自己可被自证。真分派只有两种
+# 写法——case 分支 `selftest)`，或参数比较 `[ "${1:-}" = "selftest" ]`。
+SELFTEST_DISPATCH = re.compile(
+    r"""(selftest\)|["']?\$\{?1:?-[^}]*\}?["']?\s*=\s*["']?selftest)"""
+)
+
+
 def has_selftest(script):
-    return "selftest" in read(script)
+    return SELFTEST_DISPATCH.search(read(script)) is not None
 
 
 def invoked_with_selftest(wf_dir, rel):
