@@ -553,7 +553,14 @@ inputs:
     # 456e5e5：memoryrovol 遗忘时间域纠正——持久化时间戳改墙钟（单调钟跨
     # 重启后旧值大于新读数，年龄被钳为 0 导致永不遗忘），并保留单调钟时代
     # 的旧戳以免升级即全量裁剪。pin 仍与 agent-workload gitlink 同源。
-    default: '456e5e5134977cf520158574d1b518cb36df3046'
+    # 6229b6c：本 pin 同时是 test-fatal 门禁的扫描面（collect() 把
+    # root.parent/products 并入判据），因此 cupolas 集成/并发用例补真判据、
+    # memoryrovol 删除未构建桩件之后，旧快照会让门禁在 CI 侧恒红——而本机
+    # 扫描（读伞仓工作树）是绿的，这种「本机绿 / CI 红」的差就是 pin 漂移
+    # 本身（run 48957864192 实证：两条 ::error:: 指向旧版两个 cupolas 用例）。
+    # 判据消费面无漂移：改动只在 cupolas/tests/ 与 memoryrovol 的 gitlink，
+    # verify_release_gates.sh 读的 gateway-dispatch/cupolas 源文件未变。
+    default: '6229b6c624bd881dd8eec65391d3de581ef7bb03'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
