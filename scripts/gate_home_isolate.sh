@@ -38,6 +38,8 @@ A4_SNAP_OPTS="-mindepth 1"
 #   1) 产品可写根**递归**（深度不限）：历史上全部越界写入都落在这些树里；
 #   2) `$HOME` 只扫 A4_HOME_DEPTH 层：抓新增顶层条目与 XDG 位置
 #      （如 `.config/airymax-release.env`）。
+#   3) OS 自管子树不判：`Library` / `.Trash`（见 a4_drop_os_home——偏好目录
+#      是否出现取决于镜像状态，判它会让同一棵树在 A 机绿、B 机红）。
 # 为什么不全量递归：BSD/macOS find 没有 -printf，取属性要逐文件 stat；
 # macOS runner 的 `~/Library` 有十万级条目，一次全量快照要几十分钟，门禁会
 # 退化成「跑不完」——那是另一种失效。限定范围后两平台耗时同量级，范围本身
@@ -160,6 +162,21 @@ a4_data_roots() {
     return 0
 }
 
+# 滤掉 OS 自己管理的家目录子树：`Library`（macOS）与 `.Trash`。
+#
+# 依据是一次真实判红：macOS 腿曾因「新建 ~/Library/Preferences」被判污染。
+# 该目录不是产品根（macOS 上产品根仍是 ~/.airymaxrt），而是 CoreFoundation
+# 偏好服务按目录服务解析出的家目录写的；它与被测用例是否守规矩无关，且是否
+# 出现取决于 runner 镜像此前有没有被任何进程碰过——判它等于让门禁的结论
+# 随镜像状态漂移，同一棵树在 A 机绿、B 机红。判据宁可不覆盖这类路径，也不
+# 能变成噪声源；产品真正落盘的两处（~/.airymaxrt* 与平台数据根）仍逐条判红。
+a4_drop_os_home() {
+    awk -F'\t' -v lib="$1/Library" -v trash="$1/.Trash" '
+        $4 == lib || index($4, lib "/") == 1 { next }
+        $4 == trash || index($4, trash "/") == 1 { next }
+        { print }'
+}
+
 # 快照：产品可写根递归 + 平台数据根递归 + HOME 浅扫，合并去重后排序（同一
 # 文件可能被两条路径各取一次，重复行会让差异比较把「没变」误判成「变了」）。
 a4_snap() {
@@ -177,7 +194,7 @@ a4_snap() {
         a4_emit "$root" 0 >>"$out"
     done <"$out.roots"
     rm -f "$out.roots"
-    a4_emit "$home" "$A4_HOME_DEPTH" >>"$out"
+    a4_emit "$home" "$A4_HOME_DEPTH" | a4_drop_os_home "$home" >>"$out"
     LC_ALL=C sort -u -o "$out" "$out"
 }
 
