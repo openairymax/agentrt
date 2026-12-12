@@ -635,7 +635,12 @@ inputs:
     # 若不 bump 则该腿构建的是旧快照，新用例不在判据面内——「判据在而
     # 不判」的另一种形态。改动仅 cognition/src/dispatcher 与 tests/unit，
     # 判据消费面（gateway-dispatch/cupolas/language-policy）未变。
-    default: '7a0028209511428df2ab2d7f2bc6d892cd3a00c9'
+    # 386de4a：memoryrovol 监控数据面接线（record_write/read/query/error
+    # 此前全仓零调用，巡检恒零计数、健康分恒 1.0）+ airy_mr_stats 增列
+    # "monitoring" + 新增 test_monitoring_wiring。若不同步本 pin，
+    # memoryrovol-tests 腿跑的仍是旧快照，新用例落在判据面之外。
+    # 改动仅 products/memoryrovol 的 gitlink，判据消费面未变。
+    default: '386de4a29bf2d024daf203ddd29fb0278bff3baa'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
