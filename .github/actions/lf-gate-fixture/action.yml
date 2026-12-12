@@ -409,7 +409,10 @@ inputs:
     # complexity 台账把 agent_file_within_root 按新名 agent_path_in 重登记。
     # 不 bump 则 NameLength 报「已缩减 9 项」、Complexity 报「新增 WARN
     # agent_path_in」，CI 与本地台账分叉。
-    default: '58a750b69793bdac612d866392325f57a894b2a9'
+    # c38ec78f：质量门禁分段耗时（section 记段起点、check_gate 追加 (Ns)、
+    # 裁决前汇总最慢十段）。判据与退出码不变；不 bump 则 CI 仍跑旧编排器，
+    # 分段数据继续缺席。
+    default: 'c38ec78faa4e8c7db80ffffe4488fd45ee5c04e6'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
