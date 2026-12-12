@@ -5,12 +5,15 @@
 # C-4 双思考 B 侧三值门禁：正文读取 + schema 校验 + 黄金集。
 #   PASS=0 / FAIL=1 / SKIP=2（SKIP 不计 PASS）
 # 用法：scripts/gate_dual_think.sh [--bin DIR]
+#       scripts/gate_dual_think.sh selftest
 set -uo pipefail
 
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN="$ROOT/build/bin"
+MODE="run"
 while [ $# -gt 0 ]; do
     case "$1" in
+        selftest) MODE="selftest"; shift ;;
         --bin) BIN="$2"; shift 2 ;;
         *) echo "unknown arg: $1" >&2; exit 2 ;;
     esac
@@ -19,6 +22,8 @@ done
 REVIEW_C="$ROOT/daemons/think_d/src/review/review_svc.c"
 SCHEMA_C="$ROOT/daemons/think_d/src/service/review_schema.c"
 TEST_C="$ROOT/daemons/think_d/tests/test_review_schema.c"
+REVIEW_CALLER="$ROOT/daemons/agent_d/src/run/agent_review.c"
+REVIEW_WIRE="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
 GOLDEN="$BIN/test_think_test_review_schema"
 
 PASS=0
@@ -30,6 +35,40 @@ bad() { echo "FAIL  $1"; FAIL=$((FAIL + 1)); }
 skip(){ echo "SKIP  $1"; SKIP=$((SKIP + 1)); }
 
 has() { grep -Fq -- "$1" "$2" 2>/dev/null; }
+
+# 反例注入（selftest）：复制五个真源文件到临时树，两段断言——锚点齐备但无
+# 黄金集二进制时只报 SKIP（rc=2，门禁不以跳过放行）；破坏 L01 的锚点后必须
+# rc=1 且点名 L01。复制真实文件而非桩内容：锚点随代码演进，桩会先于判据腐烂。
+dual_think_selftest() {
+    local sb rc out
+    sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-dualthink-st.XXXXXX")"
+    trap 'rm -rf "$sb"' EXIT INT TERM
+    for _f in "$REVIEW_C" "$SCHEMA_C" "$TEST_C" "$REVIEW_CALLER" "$REVIEW_WIRE"; do
+        mkdir -p "$sb/$(dirname "${_f#"$ROOT"/}")"
+        cp "$_f" "$sb/${_f#"$ROOT"/}"
+    done
+    mkdir -p "$sb/scripts" "$sb/bin"
+    cp "$0" "$sb/scripts/gate_dual_think.sh"
+
+    rc=0
+    out="$(bash "$sb/scripts/gate_dual_think.sh" --bin "$sb/bin" 2>&1)" || rc=$?
+    if [ "$rc" -ne 2 ]; then
+        printf 'FAIL dual-think selftest 锚点齐备时应只报 SKIP（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+
+    : >"$sb/${REVIEW_C#"$ROOT"/}"
+    rc=0
+    out="$(bash "$sb/scripts/gate_dual_think.sh" --bin "$sb/bin" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s\n' "$out" | grep -q 'FAIL  L01'; then
+        printf 'FAIL dual-think selftest 破坏 L01 锚点后未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    printf 'PASS dual-think selftest 齐备=只 SKIP(rc=2)，破坏 L01=判红(rc=1)\n'
+    exit 0
+}
+
+[ "$MODE" = "selftest" ] && dual_think_selftest
 
 # L01 B 侧读正文：RPC 面透传 output_body，提示词把正文放在结构字段之前。
 if has 'output_body' "$REVIEW_C" && has 'rv_prompt_t2' "$REVIEW_C" \
@@ -83,8 +122,6 @@ fi
 
 # L07 真机双思考链路：必须有真实生产调用证据（agent_d run_review → think.review）。
 # 仅「服务面 + 黄金集」不算放行；缺少生产调用即 FAIL，不允许自认无调用而放行。
-REVIEW_CALLER="$ROOT/daemons/agent_d/src/run/agent_review.c"
-REVIEW_WIRE="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
 if [ -f "$REVIEW_CALLER" ] && has 'daemon_rpc_call' "$REVIEW_CALLER" \
     && has '"review"' "$REVIEW_CALLER" \
     && [ -f "$REVIEW_WIRE" ] && has 'agent_rev_apply' "$REVIEW_WIRE"; then
