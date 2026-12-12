@@ -59,8 +59,11 @@ def refs(wf_dir):
 # 自证能力按「分派点」识别，不按字面出现：脚本里提到 selftest（例如仅调用
 # 另一条门禁的 selftest、或注释里说明）不等于它自己可被自证。真分派只有两种
 # 写法——case 分支 `selftest)`，或参数比较 `[ "${1:-}" = "selftest" ]`。
+# 参数比较的子命令名允许带 `-`/`--` 前缀：`--selftest` 与 `selftest` 是同一
+# 判据的两种拼法，漏认后者会让这类脚本的自证调用要求整体失效——它照样跑，
+# 但「写了自证却没接线」从此不再判红，正是本判据要防的那类静默退役。
 SELFTEST_DISPATCH = re.compile(
-    r"""(selftest\)|["']?\$\{?1:?-[^}]*\}?["']?\s*=\s*["']?selftest)"""
+    r"""(selftest\)|["']?\$\{?1:?-[^}]*\}?["']?\s*=\s*["']?-*selftest)"""
 )
 
 
@@ -69,9 +72,9 @@ def has_selftest(script):
 
 
 def invoked_with_selftest(wf_dir, rel):
-    """脚本名后紧跟 selftest（允许任意空白/续行）。"""
+    """脚本名后紧跟 selftest 或 --selftest（允许任意空白/续行）。"""
     name = re.escape(rel.split("/")[-1])
-    pat = re.compile(name + r"[\"']?\s+selftest")
+    pat = re.compile(name + r"[\"']?\s+-{0,2}selftest")
     for f in sorted(wf_dir.rglob("*.yml")) + sorted(wf_dir.rglob("*.yaml")):
         if pat.search(read(f)):
             return True
@@ -200,12 +203,31 @@ def selftest():
         )
         noproof_red = check(root / "wf", root)
         noproof.unlink()
+        # 判据二的反例：门禁用 `--selftest` 拼法自证，workflow 只调正向路径。
+        # 两种拼法必须同等对待，否则「漏认分派点」会让接线要求整体失效。
+        dash = root / "scripts" / "gate_dash.sh"
+        dash.write_text(
+            '#!/bin/sh\n[ "${1:-}" = "--selftest" ] && exit 0\nexit 0\n', encoding="utf-8")
+        wf.write_text(
+            "run: |\n  bash scripts/gate_demo.sh selftest\n  bash scripts/gate_orphan.sh selftest\n"
+            "  bash scripts/gate_dash.sh run\n",
+            encoding="utf-8",
+        )
+        dash_red = check(root / "wf", root)
+        wf.write_text(
+            "run: |\n  bash scripts/gate_demo.sh selftest\n  bash scripts/gate_orphan.sh selftest\n"
+            "  bash scripts/gate_dash.sh --selftest\n",
+            encoding="utf-8",
+        )
+        dash_ok = check(root / "wf", root)
+        dash.unlink()
         wf.write_text("run: bash scripts/gate_missing.sh run\n", encoding="utf-8")
         missing = check(root / "wf", root)
     ok = (red == 1 and orphan_red == 1 and green == 0 and exempt_ok == 0
-          and noproof_red == 1 and missing == 1)
+          and noproof_red == 1 and dash_red == 1 and dash_ok == 0 and missing == 1)
     print("门禁调用面自检：" + (
-        "PASS（缺自证判红 / 孤儿判红 / 无自证能力判红 / 齐备放行 / 豁免放行 / 缺文件判红）"
+        "PASS（缺自证判红 / 孤儿判红 / 无自证能力判红 / 齐备放行 / 豁免放行 /"
+        " --selftest 拼法判红与放行 / 缺文件判红）"
         if ok else "FAIL"))
     return 0 if ok else 1
 
