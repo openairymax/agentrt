@@ -376,7 +376,8 @@ inputs:
     # 拼写仍被他处自用）。
     # 67075075：commons platform 路径解析器十一项静态名批次落账
     # （3304→3293；导出面 airy_* 不属本批次，行保留）。
-    default: '6707507509422f5be708a788f88efc1aba0adeaf'
+    # 2fb65a97：maths_d 表达式求值十项静态名批次落账（3293→3283）。
+    default: '2fb65a97d0f12a191e2618a933516ab68d84ec65'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
