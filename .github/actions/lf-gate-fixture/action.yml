@@ -368,7 +368,8 @@ inputs:
     # 206bdd25：daemon_boot 十三项静态名批次落账（3360→3347）。同一理由：
     # pin 不动则 CI 继续按上一版基线判，收敛只发生在本地。
     # bf6cc901：engine_dispatch 十三项静态名批次落账（3347→3334）。
-    default: 'bf6cc901a800028059f8b9af7f568fa0cd045a7c'
+    # 1683df05：mcp 回调十二项静态名批次落账（3334→3322）。
+    default: '1683df0514c774745377037ad6433745084aee8a'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
