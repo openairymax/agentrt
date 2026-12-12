@@ -146,40 +146,10 @@ jobs:
       # 的 HOME 污染判定覆盖成 PASS），污染结论由 verify 终判。
       # ctest 调用与失败取证只走 .github/scripts/run-ctest.sh（三平台同源）。
       - name: Run tests under HOME isolation (tests + tools legs, auto-retry once)
+        # 两腿执行与放行规则收进 scripts/run-isolated-legs.sh，macOS 腿共用同一份
+        # 实现（此前只有 linux 腿跑隔离判据，macOS 只跑裸 ctest）。
         run: |
-          GATE="scripts/gate_home_isolate.sh"
-          VDIR="${RUNNER_TEMP}/airy-gate-a4"
-          RUN=".github/scripts/run-ctest.sh"
-          run_leg() {
-            leg="$1"; shift
-            case "$leg" in
-              tests) log=/tmp/ctest.log; rlog=/tmp/ctest-rerun.log ;;
-              tools) log=/tmp/ctest-tools.log; rlog=/tmp/ctest-tools-rerun.log ;;
-            esac
-            rc=0
-            bash "$GATE" run --leg "$leg" --verdict-dir "$VDIR" -- \
-              bash "$RUN" --tag "$leg" --log "$log" "$@" || rc=$?
-            if [ $rc -eq 0 ]; then
-              return 0
-            fi
-            echo "::error::A-4 $leg 腿 FAILED rc=$rc (attempt 1)，自动 rerun-failed…"
-            rc2=0
-            bash "$RUN" --tag "$leg" --rerun --log "$rlog" || rc2=$?
-            if [ $rc2 -eq 0 ]; then
-              echo "::warning::A-4 $leg 腿 attempt1 失败但 rerun-failed 全过（flaky），用例层放行；隔离结论由 verify 终判"
-              return 0
-            fi
-            # 落盘判红标记：取证步骤据此只对真正失败的腿开 ci-debug issue。
-            # 仅凭"日志文件存在"取证会把通过腿的日志也开成 issue（实证 #3172：
-            # tools 腿 14/14 全过仍建单），污染故障台账并掩盖真红因。
-            : > "/tmp/ctest-$leg.failed"
-            return $rc2
-          }
-          rc=0
-          run_leg tests --exclude '^cli_' || rc=$?
-          run_leg tools --regex '^cli_' || rc=$?
-          bash "$GATE" verify --verdict-dir "$VDIR" || rc=$?
-          exit $rc
+          bash scripts/run-isolated-legs.sh linux "${RUNNER_TEMP}/airy-gate-a4" ctest
 
       # A-6-07 路径一致性门禁（S30-P1-9「gate_paths.sh 进 CI」）：启动器、
       # CLI 与 doctor 必须解析出同一套路径（HOME/BIN/LIB/RUN/LOG/CONFIG/
