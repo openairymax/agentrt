@@ -414,7 +414,7 @@ inputs:
     # 分段数据继续缺席。
     # 1c49827d：Gate 28 入口导出 AIRY_CLI_BIN（T10 十二机制 golden 此前在 CI
     # 恒为环境告警、从不执行）。不 bump 则该判据继续「写在脚本里、永远不跑」。
-    default: '1c49827d906238961656210d429836010242f9be'
+    default: '7c181c96cdc2c8ad9e31c6fbb8d32ce649370831'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
