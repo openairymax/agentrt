@@ -391,7 +391,9 @@ inputs:
     # c29afd59：trace.c 六项静态名批次落账（3239→3233），core 账随签名合并
     # 收敛至 77326。不 bump 则 NameLength 仍按旧台账判「已缩减 6 项」、
     # LocBudget/g42 按 77327 判「pin 滞后」，两门禁同时红。
-    default: 'c29afd599c4fcf78e468b8fd87985b50d8073240'
+    # 39521bf2：a2a_rpc.c 七项 handler 静态名批次落账（3233→3226）。
+    # 不 bump 则 NameLength 判「已缩减 7 项」的常驻噪声，且 CI 与本地台账分叉。
+    default: '39521bf2e25ed73fb323b5f1e7e26069390f871f'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
