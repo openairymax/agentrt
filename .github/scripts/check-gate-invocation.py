@@ -9,10 +9,15 @@
 却只调正向路径，等于自证能力永久休眠。人工评审看不见这种缺席，因为它表现为
 「少了一行」，而不是报错。
 
-判据两条，皆 fail-closed：
+判据三条，皆 fail-closed：
   1. workflow 引用的 `scripts/*.sh` / `.github/scripts/*.sh` 必须存在；
   2. 脚本自身支持 `selftest` 子命令的，workflow 必须至少有一处 `<脚本> selftest`
-     调用（允许跨行续行符）。
+     调用（允许跨行续行符）；
+  3. 树里每一个 `scripts/gate_*.sh` 都必须能从某个 workflow 到达——直接调用，
+     或经 `verify_release_gates.sh` 这类编排器间接调用（调用边递归求闭包）。
+     不在闭包内的门禁与没有门禁等价：它有判据却永不执行，腐烂时不产生任何
+     信号，表现为「少了一个调用点」而不是报错。确需主机/模型/长时程才可判的
+     门禁登记在 EXEMPT 并写明理由，理由随判据一起评审。
 
 用法：check-gate-invocation.py [workflows-dir] [repo-root]
       check-gate-invocation.py --selftest
@@ -25,6 +30,13 @@ import tempfile
 from pathlib import Path
 
 REF = re.compile(r"(?:scripts|\.github/scripts)/[A-Za-z0-9_.-]+\.sh")
+
+# 主机态门禁豁免：这些判据需要真实模型、真实硬件或长时程场景，CI runner
+# 上没有可判对象。豁免不是「放行」，是把「为什么此处没有判据」写进判据文件，
+# 使缺口可审计；任何新增豁免都要给出同等强度的理由。
+EXEMPT = {
+    "scripts/gate_runtime.sh": "T-1~T-9 需真实模型拉取/断网/并发/OOM 场景与长时程，由 285H 实机验收承担",
+}
 
 
 def read(p):
@@ -55,6 +67,33 @@ def invoked_with_selftest(wf_dir, rel):
     return False
 
 
+def reachable(root, roots):
+    """从 workflow 直接调用的脚本出发，沿脚本间的调用引用求闭包。"""
+    seen = set()
+    todo = list(roots)
+    while todo:
+        rel = todo.pop()
+        if rel in seen:
+            continue
+        seen.add(rel)
+        p = root / rel
+        if not p.is_file():
+            continue
+        for m in REF.finditer(read(p)):
+            todo.append(m.group(0))
+    return seen
+
+
+def orphan_gates(root, reach):
+    """仓内门禁脚本中既不可达、也未登记豁免的那些。"""
+    found = []
+    for f in sorted((root / "scripts").glob("gate_*.sh")):
+        rel = f"scripts/{f.name}"
+        if rel not in reach and rel not in EXEMPT:
+            found.append(rel)
+    return found
+
+
 def check(wf_dir, root):
     bad = 0
     seen = refs(wf_dir)
@@ -74,29 +113,59 @@ def check(wf_dir, root):
                 file=sys.stderr,
             )
             bad = 1
+    reach = reachable(root, seen)
+    orphans = orphan_gates(root, reach)
+    for rel in orphans:
+        print(
+            f"::error::{rel}: 门禁不可从任何 workflow 到达（直接调用与编排器"
+            f"间接调用皆无）——有判据却永不执行，腐烂时无信号；要么接入流水线，"
+            f"要么在 EXEMPT 里登记主机态理由",
+            file=sys.stderr,
+        )
+        bad = 1
     if bad == 0:
-        print(f"门禁调用面通过：{len(seen)} 个被引用的脚本，自证调用齐备")
+        exempted = ", ".join(sorted(EXEMPT)) or "无"
+        print(
+            f"门禁调用面通过：{len(seen)} 个直接引用、{len(reach)} 个可达脚本，"
+            f"自证调用齐备；豁免（主机态）: {exempted}"
+        )
     return bad
 
 
 def selftest():
-    """两向自证：缺自证调用必须判红，齐备必须放行。"""
+    """四向自证：缺自证调用判红、齐备放行、门禁不可达判红、登记豁免放行。"""
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
         (root / "scripts").mkdir()
         (root / "wf").mkdir()
         gate = root / "scripts" / "gate_demo.sh"
         gate.write_text("#!/bin/sh\ncase \"$1\" in selftest) exit 0 ;; esac\n", encoding="utf-8")
+        # 孤儿门禁：文件在、判据在，但没有任何 workflow 调用点
+        orphan = root / "scripts" / "gate_orphan.sh"
+        orphan.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         wf = root / "wf" / "ci.yml"
         wf.write_text("run: bash scripts/gate_demo.sh run\n", encoding="utf-8")
         red = check(root / "wf", root)
         wf.write_text("run: |\n  bash scripts/gate_demo.sh selftest\n  bash scripts/gate_demo.sh run\n",
                       encoding="utf-8")
+        orphan_red = check(root / "wf", root)
+        wf.write_text(
+            "run: |\n  bash scripts/gate_demo.sh selftest\n  bash scripts/gate_orphan.sh run\n",
+            encoding="utf-8",
+        )
         green = check(root / "wf", root)
+        wf.write_text("run: bash scripts/gate_demo.sh selftest\n", encoding="utf-8")
+        EXEMPT["scripts/gate_orphan.sh"] = "selftest 注入的豁免"
+        try:
+            exempt_ok = check(root / "wf", root)
+        finally:
+            del EXEMPT["scripts/gate_orphan.sh"]
         wf.write_text("run: bash scripts/gate_missing.sh run\n", encoding="utf-8")
         missing = check(root / "wf", root)
-    ok = red == 1 and green == 0 and missing == 1
-    print("门禁调用面自检：" + ("PASS（缺自证判红 / 齐备放行 / 缺文件判红）" if ok else "FAIL"))
+    ok = red == 1 and orphan_red == 1 and green == 0 and exempt_ok == 0 and missing == 1
+    print("门禁调用面自检：" + (
+        "PASS（缺自证判红 / 孤儿门禁判红 / 齐备放行 / 豁免放行 / 缺文件判红）"
+        if ok else "FAIL"))
     return 0 if ok else 1
 
 
