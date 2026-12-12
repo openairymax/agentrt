@@ -142,8 +142,9 @@ jobs:
       # 两腿独立判据：tests 腿（除 cli_ 前缀）与 tools 腿（^cli_）各自写
       # verdict；verify 要求两腿都存在且 PASS，缺一腿判红。ctest 在沙箱
       # HOME/XDG/TMPDIR 下执行，跑完比对真实 $HOME 快照（路径+size+mtime）。
-      # 瞬态 flaky 仍按一次 rerun-failed 吸收：rerun 不走 gate（避免把首轮
-      # 的 HOME 污染判定覆盖成 PASS），污染结论由 verify 终判。
+      # 瞬态 flaky 仍按一次 rerun-failed 吸收，但重试整体搬进沙箱内（见
+      # scripts/run-isolated-legs.sh 的 leg 子命令）：快照窗口覆盖首轮与
+      # rerun 两轮，污染无论发生在哪一轮都判红，用例层 flaky 仍放行。
       # ctest 调用与失败取证只走 .github/scripts/run-ctest.sh（三平台同源）。
       - name: Run tests under HOME isolation (tests + tools legs, auto-retry once)
         # 两腿执行与放行规则收进 scripts/run-isolated-legs.sh，macOS 腿共用同一份
@@ -460,29 +461,15 @@ jobs:
 
       # 与 ON 腿同口径：瞬态 flaky 经一次 rerun 吸收，真实回归 fail-closed；
       # ctest 同样在 A-4 隔离沙箱下执行（写真实 $HOME 即判红）。
+      # 重试必须留在沙箱内：曾经试图在 gate 外 rerun、再用 verdict 反查隔离
+      # 结论，但首轮用例失败时 gate 已把 verdict 写成 FAIL（「用例失败 rc」），
+      # 与「是否污染 HOME」无关——于是任何 flaky 都会把 canary-off 腿判红。
+      # 走 leg 子命令后，gate 只按「沙箱内两轮执行 + HOME 快照」出一次结论。
       - name: Run tests (ctest, auto-retry once, HOME isolated)
         run: |
-          RUN=".github/scripts/run-ctest.sh"
-          VDIR="${RUNNER_TEMP}/airy-gate-a4-canary-off"
-          bash scripts/gate_home_isolate.sh run --leg tests --verdict-dir "$VDIR" -- \
-            bash "$RUN" --tag canary-off --log /tmp/canary-off-ctest.log
-          rc=$?
-          if [ $rc -eq 0 ]; then
-            exit 0
-          fi
-          bash "$RUN" --tag canary-off --rerun --log /tmp/canary-off-ctest-rerun.log
-          rc2=$?
-          if [ $rc2 -eq 0 ]; then
-            # 用例层 flaky 放行，但隔离结论不能跟着放行：首轮若写了真实
-            # $HOME，verdict 仍是 FAIL，这里必须判红。
-            if [ "$(head -1 "${VDIR}/leg-tests.verdict" 2>/dev/null)" != "PASS" ]; then
-              echo "::error::A-4 隔离门禁判红：真实 \$HOME 被写入（见 offenders-tests.txt）"
-              exit 1
-            fi
-            echo "::warning::ctest attempt1 失败但 rerun-failed 全过（flaky），门禁放行"
-            exit 0
-          fi
-          exit $rc2
+          bash scripts/gate_home_isolate.sh run \
+            --leg tests --verdict-dir "${RUNNER_TEMP}/airy-gate-a4-canary-off" -- \
+            bash scripts/run-isolated-legs.sh leg tests canary-off canary-off-ctest
 
       - name: Upload logs artifact
         if: failure()
