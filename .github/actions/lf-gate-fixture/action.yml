@@ -372,7 +372,9 @@ inputs:
     # 1f104486：market_d rpc 处理器十二项静态名批次落账（3322→3313；三个
     # 拼写仍被他处自用，行保留）。不 bump 则 CI 取 1683df05 的快照，本地已
     # 收敛的九行在门禁里仍算债务，并继续报「已缩减 9 项」噪声。
-    default: '1f104486981fae5f18487c5149b90338e7033505'
+    # 2b933110：monit_d rpc 处理器十一项静态名批次落账（3313→3304；两项
+    # 拼写仍被他处自用）。
+    default: '2b933110979b13dd69c9eb79b3b529bd0d6f6df7'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
