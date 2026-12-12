@@ -37,7 +37,10 @@ done
 
 if [ -z "$BIN" ]; then
     for _c in "$ROOT/build/bin/supervisor_d" "$ROOT/bin/supervisor_d" \
-              "$ROOT/build/daemons/supervisor_d/supervisor_d"; do
+              "$ROOT/build/daemons/supervisor_d/supervisor_d" \
+              "$ROOT/build/bin/supervisor_d.exe" \
+              "$ROOT/build/bin/Release/supervisor_d.exe" \
+              "$ROOT/build/bin/Debug/supervisor_d.exe"; do
         [ -x "$_c" ] && BIN="$_c" && break
     done
 fi

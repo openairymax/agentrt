@@ -777,11 +777,13 @@ jobs:
       # 故「静默 daemon 不留 0 字节日志」这条承诺在 Windows 上也可判。此前
       # Windows 固定预开，A-5 只在 linux/macOS 有结论，台账却记成全局交付。
       # 反例先行：AIRY_PREOPEN_OUT=1 必须检出 0 字节 .out，否则门禁自身失效。
+      # 路径含 Release 段：MSVC 是多配置生成器，产物落在 bin/<Config>/。
       - name: "Gate A-5 no empty .out (runtime, self-proved)"
         shell: bash
         run: |
-          bash scripts/gate_no_empty_out.sh selftest --bin "${BUILD_DIR}/bin/supervisor_d.exe"
-          bash scripts/gate_no_empty_out.sh run --bin "${BUILD_DIR}/bin/supervisor_d.exe"
+          SUP="${BUILD_DIR}/bin/Release/supervisor_d.exe"
+          bash scripts/gate_no_empty_out.sh selftest --bin "${SUP}"
+          bash scripts/gate_no_empty_out.sh run --bin "${SUP}"
 
       # ctest SegFault 栈捕获（cdb）。windows runner 带 Windows SDK Debugging
       # Tools 时，对失败测试跑 cdb，crash 断点上 .ecxr + k 输出符号化调用栈，
