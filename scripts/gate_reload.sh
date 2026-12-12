@@ -11,6 +11,7 @@
 #
 # 用法：
 #   scripts/gate_reload.sh [--bin-dir <dir>]
+#   scripts/gate_reload.sh selftest
 # 默认二进制目录：$AIRY_BIN_DIR，否则 <repo>/build/bin。
 # 仅限 POSIX（SIGHUP 语义）；Windows 由 CI 的 linux 作业承担，不在本脚本伪装。
 
@@ -18,12 +19,79 @@ set -uo pipefail
 
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN="${AIRY_BIN_DIR:-$ROOT/build/bin}"
+MODE="run"
 while [ $# -gt 0 ]; do
     case "$1" in
+        selftest) MODE="selftest"; shift ;;
         --bin-dir) BIN="$2"; shift 2 ;;
         *) printf 'gate_reload: 未知参数 %s\n' "$1" >&2; exit 2 ;;
     esac
 done
+
+# 反例注入（selftest）：四种形态各给一次判定，缺一即自证失效——
+#   R1 缺 llm_d            → rc=2（判不出结论不得冒充通过）
+#   R0 形态正常            → rc=0（判据不得误红）
+#   R2 gen 不递增          → rc=1 且点名「gen 未递增」
+#   R3 provider 数不随配置 → rc=1 且点名「provider 数未变为 2」
+# 用假 llm_d 摆形态：真件只给得出「正常」一态，无法证明判据对「假重载」敏感；
+# 真件的正向腿由流水线 forward 调用承担，两腿合起来才是完整证据。
+reload_selftest() {
+    local sb rc out
+    sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-reload-st.XXXXXX")"
+    trap 'rm -rf "$sb"' EXIT INT TERM
+    mkdir -p "$sb/bin"
+    cp "$0" "$sb/gate_reload.sh"
+    cat >"$sb/bin/llm_d" <<'EOS'
+#!/usr/bin/env bash
+set -u
+cfg=""
+while [ $# -gt 0 ]; do case "$1" in --manager) cfg="$2"; shift 2 ;; *) shift ;; esac; done
+mode="${FAKE_MODE:-healthy}"
+gen=0
+prov=1
+printf 'LLM service started\n'
+on_hup() {
+    [ "$mode" = stuck-gen ] || gen=$((gen + 1))
+    [ "$mode" = fixed-prov ] || prov="$(grep -c '^  - name:' "$cfg")"
+    printf 'reload done gen=%s providers=%s\n' "$gen" "$prov"
+}
+trap on_hup HUP
+while :; do sleep 0.05; done
+EOS
+    chmod +x "$sb/bin/llm_d"
+
+    rc=0
+    out="$(bash "$sb/gate_reload.sh" --bin-dir "$sb/absent" 2>&1)" || rc=$?
+    if [ "$rc" -ne 2 ]; then
+        printf 'FAIL gate:reload selftest R1 缺 llm_d 未判 rc=2（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+
+    rc=0
+    out="$(FAKE_MODE=healthy bash "$sb/gate_reload.sh" --bin-dir "$sb/bin" 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf 'FAIL gate:reload selftest R0 正常形态被判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+
+    rc=0
+    out="$(FAKE_MODE=stuck-gen bash "$sb/gate_reload.sh" --bin-dir "$sb/bin" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'gen 未递增'; then
+        printf 'FAIL gate:reload selftest R2 gen 不递增未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+
+    rc=0
+    out="$(FAKE_MODE=fixed-prov bash "$sb/gate_reload.sh" --bin-dir "$sb/bin" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'provider 数未变为 2'; then
+        printf 'FAIL gate:reload selftest R3 生效载体不变未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    printf 'PASS gate:reload selftest 缺件=rc2 / 正常=rc0 / 假重载与未生效均判红\n'
+    exit 0
+}
+
+[ "$MODE" = "selftest" ] && reload_selftest
 
 LLM="$BIN/llm_d"
 [ -x "$LLM" ] || { printf 'gate_reload: 缺 llm_d（%s）\n' "$LLM" >&2; exit 2; }
