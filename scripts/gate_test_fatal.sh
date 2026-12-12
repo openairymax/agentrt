@@ -233,7 +233,14 @@ def run(root):
         print('::error::gate:test-fatal 未找到任何测试单元（路径口径失效）', file=sys.stderr)
         return 2
     def rel(p):
-        # 基线键必须与检出形态无关：叶仓检出相对本仓根取，伞仓检出相对上级取。
+        # 基线键按「路径后缀」匹配，不依赖检出形态。首版用 relative_to 取相对
+        # 路径，在 CI 的嵌套检出（.../agent-workload/{agentrt,products}）下
+        # 有两个 product 单元算不出与基线相同的键，被当成新增而误红；后缀匹配
+        # 让同一键在叶仓、伞仓、任意 work 目录下都成立。
+        posix = pathlib.Path(p).as_posix()
+        for item in sorted(baseline, key=len, reverse=True):
+            if posix.endswith('/' + item) or posix == item:
+                return item
         for base in (root, root.parent):
             try:
                 return str(pathlib.Path(p).relative_to(base))
