@@ -10,9 +10,12 @@
 # 判据，把门禁改坏也不会判红。
 #
 # 本脚本提供三件事：
-#   1. 隔离跑：把 HOME / XDG_* / TMPDIR 重定向到沙箱目录后执行被测命令，
-#      跑完比对真实 $HOME 的快照（路径集合 + size + mtime），有新增/变化
-#      即判红。不用 inode 比对——overlayfs 与容器层会复用/漂移 inode。
+#   1. 隔离跑：把 HOME / XDG_* / TMPDIR（Windows 另有 LOCALAPPDATA / APPDATA /
+#      USERPROFILE，且用盘符路径）重定向到沙箱目录后执行被测命令，跑完比对
+#      真实用户目录的快照（路径集合 + type/size/mtime），**出现新条目**即判红。
+#      既有条目的属性变化不进判据——日志、状态文件在正常运行时本来就会追加，
+#      把「变化」也判红会让门禁永远红，那是把判据写成噪声。不用 inode 比对：
+#      overlayfs 与容器层会复用/漂移 inode。
 #   2. 两腿独立：tests 腿（除 cli_ 前缀的全部用例）与 tools 腿（^cli_）
 #      各写一份 verdict；verify 子命令要求两腿都存在且 PASS，缺一腿判红。
 #   3. 反例注入：selftest 用探针故意写真实 $HOME，门禁必须判红；探针未被
@@ -42,6 +45,13 @@ A4_SNAP_OPTS="-mindepth 1"
 # 检出，这一层由 selftest 的反例注入与人工评审兜住，不假装已覆盖。
 A4_HOME_DEPTH="${AIRY_A4_HOME_DEPTH:-2}"
 A4_ROOT_PATTERNS=('.airymaxrt*' '.airymaxrt-signing*')
+# 平台数据根（Windows）：产品根在那里叫 `%LOCALAPPDATA%\airymaxrt`（无点前缀），
+# 既不在 `$HOME` 的浅扫深度内、也不匹配 `.airymaxrt*`——不单列就等于 Windows
+# 腿上这条判据只看得见「命令能写到的位置」，看不见产品真正落盘处。
+# 真值在脚本启动时取，因为沙箱子进程会改写这两个变量。
+A4_REAL_LOCALAPPDATA="${LOCALAPPDATA:-}"
+A4_REAL_APPDATA="${APPDATA:-}"
+A4_DATA_NAMES='airymaxrt AirymaxRT AgentRT agentrt .airymaxrt .airymaxrt-signing'
 # 白名单（相对真实 $HOME 的 glob）：只允许「与测试无关、会被系统/用户会话
 # 并发改动」的易变文件。测试自身写出的文件一律不得入白——必须隔离或改用例，
 # 否则门禁失明。白名单即门禁的一部分，增删须随本脚本一起评审。
@@ -59,6 +69,56 @@ A4_WHITE_PATTERNS=(
 a4_usage() {
     sed -n '23,28p' "$0"
     exit 2
+}
+
+# 平台路径形式：Windows 原生进程只认盘符路径。MSYS 只翻译命令行参数，
+# 环境变量原样透传——给原生进程一个 `/d/a/...` 等于给了一个不存在的盘符，
+# 于是「隔离」退化成「让被测程序到处失败」，测出来的红是假的。
+a4_win_path() {
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -w "$1"
+    else
+        printf '%s' "$1"
+    fi
+}
+
+# 沙箱骨架：run 与 selftest 共用一份目录清单（两处各写一份必然漂移）。
+a4_sandbox_prep() {
+    local sb="$1"
+    rm -rf "$sb"
+    mkdir -p "$sb/home" "$sb/tmp" "$sb/xdg/config" \
+        "$sb/xdg/cache" "$sb/xdg/data" "$sb/xdg/state" \
+        "$sb/xdg/runtime" || return 1
+    if [ -n "$A4_REAL_LOCALAPPDATA" ]; then
+        mkdir -p "$sb/localappdata" "$sb/appdata" || return 1
+    fi
+    chmod 700 "$sb/xdg/runtime" 2>/dev/null || true
+    return 0
+}
+
+# 沙箱子环境：POSIX 三件（HOME/XDG/TMP）之外，Windows 还要把原生进程读的
+# 那几个变量指到沙箱，且用盘符路径。
+a4_env_export() {
+    local sb="$1"
+    export HOME="$sb/home"
+    export XDG_CONFIG_HOME="$sb/xdg/config"
+    export XDG_CACHE_HOME="$sb/xdg/cache"
+    export XDG_DATA_HOME="$sb/xdg/data"
+    export XDG_STATE_HOME="$sb/xdg/state"
+    export XDG_RUNTIME_DIR="$sb/xdg/runtime"
+    export TMPDIR="$sb/tmp" TMP="$sb/tmp" TEMP="$sb/tmp"
+    if [ -n "$A4_REAL_LOCALAPPDATA" ]; then
+        export LOCALAPPDATA
+        LOCALAPPDATA=$(a4_win_path "$sb/localappdata")
+        export APPDATA
+        APPDATA=$(a4_win_path "$sb/appdata")
+        export USERPROFILE
+        USERPROFILE=$(a4_win_path "$sb/home")
+        TMP=$(a4_win_path "$sb/tmp")
+        TEMP=$TMP
+        export TMP TEMP
+    fi
+    return 0
 }
 
 # 真实 HOME：CI 里即 runner 的 HOME；测试机可用 REAL_HOME 覆盖。
@@ -88,8 +148,20 @@ a4_emit() {
         }'
 }
 
-# 快照：产品可写根递归 + HOME 浅扫，合并去重后排序（同一文件可能被两条路径
-# 各取一次，重复行会让差异比较把「没变」误判成「变了」）。
+# 平台数据根的具体路径（调用时求值：父进程环境未被沙箱改写）。
+a4_data_roots() {
+    local base pat
+    for base in "$A4_REAL_LOCALAPPDATA" "$A4_REAL_APPDATA"; do
+        [ -n "$base" ] || continue
+        for pat in $A4_DATA_NAMES; do
+            [ -e "$base/$pat" ] && printf '%s\n' "$base/$pat"
+        done
+    done
+    return 0
+}
+
+# 快照：产品可写根递归 + 平台数据根递归 + HOME 浅扫，合并去重后排序（同一
+# 文件可能被两条路径各取一次，重复行会让差异比较把「没变」误判成「变了」）。
 a4_snap() {
     local home="$1" out="$2" pat root
     : >"$out"
@@ -99,11 +171,17 @@ a4_snap() {
             a4_emit "$root" 0 >>"$out"
         done
     done
+    a4_data_roots >"$out.roots"
+    while IFS= read -r root; do
+        [ -n "$root" ] || continue
+        a4_emit "$root" 0 >>"$out"
+    done <"$out.roots"
+    rm -f "$out.roots"
     a4_emit "$home" "$A4_HOME_DEPTH" >>"$out"
     LC_ALL=C sort -u -o "$out" "$out"
 }
 
-# 白名单：相对 HOME 的 glob，命中的新增/变化不判红。
+# 白名单：相对 HOME 的 glob，命中的新增条目不判红。
 a4_skip() {
     local rel="$1" pat
     for pat in "${A4_WHITE_PATTERNS[@]}"; do
@@ -113,11 +191,12 @@ a4_skip() {
     return 1
 }
 
-# 比对快照，输出未白名单的差异行（新增或 size/mtime 变化）。
+# 比对快照，输出未白名单的新增条目（既有条目的属性变化不进判据）。
 a4_diff() {
     local home="$1" before="$2" after="$3" out="$4"
     : >"$out"
-    # comm -13：after 独有；comm -23 中同路径变属性的行也按「路径」合并。
+    # comm -13：只取 after 独有的行，即「本轮执行才出现的条目」。
+    # 既有条目的属性变化不在此列（见文件头：追加类写入属正常运行）。
     comm -13 "$before" "$after" >"$out.raw"
     while IFS= read -r line; do
         local path rel
@@ -158,24 +237,13 @@ a4_run() {
     local home
     home=$(a4_real_home)
     sandbox="$vdir/sandbox-$leg"
-    rm -rf "$sandbox"
-    mkdir -p "$sandbox/home" "$sandbox/tmp" "$sandbox/xdg/config" \
-        "$sandbox/xdg/cache" "$sandbox/xdg/data" "$sandbox/xdg/state" \
-        "$sandbox/xdg/runtime" || exit 1
-    chmod 700 "$sandbox/xdg/runtime" 2>/dev/null || true
+    a4_sandbox_prep "$sandbox" || exit 1
 
     a4_snap "$home" "$vdir/snap-$leg.before"
 
     echo "::group::A-4 $leg 腿隔离执行（HOME=$sandbox/home）"
     (
-        export HOME="$sandbox/home"
-        export XDG_CONFIG_HOME="$sandbox/xdg/config"
-        export XDG_CACHE_HOME="$sandbox/xdg/cache"
-        export XDG_DATA_HOME="$sandbox/xdg/data"
-        export XDG_STATE_HOME="$sandbox/xdg/state"
-        export XDG_RUNTIME_DIR="$sandbox/xdg/runtime"
-        export TMPDIR="$sandbox/tmp"
-        export TMP="$sandbox/tmp" TEMP="$sandbox/tmp"
+        a4_env_export "$sandbox"
         "$@"
     )
     rc=$?
@@ -188,7 +256,7 @@ a4_run() {
     if [ -s "$offenders" ]; then
         echo "::error::A-4 $leg 腿写入了真实 HOME（${home}）："
         head -40 "$offenders" | sed 's/^/::error::  /'
-        a4_write_verdict "$vdir" "$leg" FAIL "真实 HOME 新增/变化 $(( $(wc -l <"$offenders") )) 项"
+        a4_write_verdict "$vdir" "$leg" FAIL "真实 HOME 新增 $(( $(wc -l <"$offenders") )) 项"
         return 1
     fi
     if [ $rc -ne 0 ]; then
@@ -232,18 +300,10 @@ a4_selftest() {
 
     # 快照 → 探针 → 比对：探针只写真实 $HOME，隔离沙箱内的写不算污染。
     local sandbox="$vdir/sandbox-selftest"
-    rm -rf "$sandbox"
-    mkdir -p "$sandbox/home" "$sandbox/tmp" "$sandbox/xdg/config" \
-        "$sandbox/xdg/cache" "$sandbox/xdg/data" "$sandbox/xdg/state" \
-        "$sandbox/xdg/runtime" || exit 1
+    a4_sandbox_prep "$sandbox" || exit 1
     a4_snap "$home" "$vdir/snap-selftest.before"
     (
-        export HOME="$sandbox/home" TMPDIR="$sandbox/tmp"
-        export XDG_CONFIG_HOME="$sandbox/xdg/config"
-        export XDG_CACHE_HOME="$sandbox/xdg/cache"
-        export XDG_DATA_HOME="$sandbox/xdg/data"
-        export XDG_STATE_HOME="$sandbox/xdg/state"
-        export XDG_RUNTIME_DIR="$sandbox/xdg/runtime"
+        a4_env_export "$sandbox"
         a4_probe "$home"
     ) >"$vdir/selftest.log" 2>&1
     a4_snap "$home" "$vdir/snap-selftest.after"
