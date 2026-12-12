@@ -367,7 +367,8 @@ inputs:
     # 只在本地收敛，CI 取到的仍是 3372 的快照并继续报「已缩减 12 项」。
     # 206bdd25：daemon_boot 十三项静态名批次落账（3360→3347）。同一理由：
     # pin 不动则 CI 继续按上一版基线判，收敛只发生在本地。
-    default: '206bdd25f756ba24b3237c8860375e63c4b18577'
+    # bf6cc901：engine_dispatch 十三项静态名批次落账（3347→3334）。
+    default: 'bf6cc901a800028059f8b9af7f568fa0cd045a7c'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
