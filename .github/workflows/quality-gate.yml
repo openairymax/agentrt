@@ -678,15 +678,17 @@ jobs:
       - name: Materialize MemoryRovol at the products gitlink
         run: |
           set -euo pipefail
-          if git ls-tree HEAD -- agent-workload/memoryrovol | grep -q '^160000'; then
-            sha=$(git ls-tree HEAD -- agent-workload/memoryrovol | awk '{print $3}')
-          elif git ls-tree HEAD -- agent-workload/products/memoryrovol | grep -q '^160000'; then
-            sha=$(git ls-tree HEAD -- agent-workload/products/memoryrovol | awk '{print $3}')
-          else
-            echo "::error::memoryrovol gitlink not found in products snapshot"
-            exit 1
-          fi
-          rm -rf agent-workload/memoryrovol
+          # products 是 sparse 浅克隆（只落五件装配输入），但 ls-tree 读的是
+          # 树对象而非工作区，memoryrovol 的 gitlink 仍可解析——这与
+          # memory-l3-l4 的取法逐字一致，pin 与发行装配同源。
+          sha=$(git -C agent-workload/products ls-tree HEAD memoryrovol \
+                | awk '{print $3}')
+          case "$sha" in
+            '' | *[!0-9a-f]*)
+              echo "::error::memoryrovol gitlink unreadable from products pin"
+              exit 1
+              ;;
+          esac
           git init -q agent-workload/memoryrovol
           git -C agent-workload/memoryrovol remote add origin \
             https://github.com/openairymax/memoryrovol.git
