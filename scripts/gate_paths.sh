@@ -34,7 +34,7 @@ done
 
 # 期望判红：断言退出码为 1 且红因匹配。红因不匹配同样算失败——判红理由错
 # 的门禁会在真实回归里指向错误的位置，比不判红更难查。
-gpath_expect_red() {
+gp_expect_red() {
     local cli="$1" want="$2" out rc=0
     out="$(bash "$0" --cli "$cli" 2>&1)" || rc=$?
     if [ "$rc" -ne 1 ]; then
@@ -72,9 +72,9 @@ printf '%s\n' '{"home":"/h","bin":"/h","lib":"/h","run":"/h","config":"/h","data
 EOF
     chmod +x "$sb"/derive/airy_cli "$sb"/multiline/airy_cli "$sb"/misskey/airy_cli
 
-    gpath_expect_red "$sb/derive/airy_cli" "log 偏离机制规则"
-    gpath_expect_red "$sb/multiline/airy_cli" "非单行输出"
-    gpath_expect_red "$sb/misskey/airy_cli" "缺键或空值"
+    gp_expect_red "$sb/derive/airy_cli" "log 偏离机制规则"
+    gp_expect_red "$sb/multiline/airy_cli" "非单行输出"
+    gp_expect_red "$sb/misskey/airy_cli" "缺键或空值"
     printf 'PASS gate:paths selftest 三处注入均判红（log 偏离 / 多行 / 缺键）\n'
     exit 0
 }
