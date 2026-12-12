@@ -739,15 +739,20 @@ jobs:
       # 共享输出目录并发改写同名 DLL → MSB3075 "Access is denied."）。测试
       # 二进制因此需从 vcpkg 安装树取运行时 DLL：把 installed/<triplet>/bin
       # 置于 PATH 首位，等价于安装期部署后的运行环境。
-      - name: Run tests (ctest)
-        shell: pwsh
+      # 隔离判据三端同源：A-4 在 Windows 上与 Linux/macOS 同一份实现（gate 内
+      # 另列 %LOCALAPPDATA% 平台数据根，并把 HOME/LOCALAPPDATA/APPDATA/
+      # USERPROFILE 指到沙箱；对原生进程必须给盘符路径，由 gate 用 cygpath 转）。
+      # 本腿不启用 rerun 放行：Windows 崩溃多为确定性回归，首轮失败即红。
+      - name: Run tests (ctest, HOME isolated)
+        shell: bash
         run: |
-          $env:PATH = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin;$env:PATH"
-          # 与 linux/macOS/sanitizer 腿共用唯一入口（.github/scripts/run-ctest.sh）；
-          # 本腿不启用 rerun 放行，首轮失败即红（Windows 崩溃多为确定性回归）。
-          $log = (Join-Path $env:RUNNER_TEMP "ctest.log") -replace '\\', '/'
-          bash .github/scripts/run-ctest.sh --tag windows --config Release --log $log
-          exit $LASTEXITCODE
+          # 本 shell 不继承上一步 pwsh 改的 PATH：vcpkg 运行时 DLL 需重加
+          export PATH="$(cygpath -u "${VCPKG_INSTALLATION_ROOT}")/installed/x64-windows/bin:${PATH}"
+          VDIR="$(cygpath -u "${RUNNER_TEMP}")/airy-gate-a4"
+          LOG="$(cygpath -u "${RUNNER_TEMP}")/ctest.log"
+          bash scripts/gate_home_isolate.sh selftest --verdict-dir "${VDIR}"
+          bash scripts/gate_home_isolate.sh run --leg tests --verdict-dir "${VDIR}" -- \
+            bash .github/scripts/run-ctest.sh --tag windows --config Release --log "${LOG}"
 
       # ctest SegFault 栈捕获（cdb）。windows runner 带 Windows SDK Debugging
       # Tools 时，对失败测试跑 cdb，crash 断点上 .ecxr + k 输出符号化调用栈，
