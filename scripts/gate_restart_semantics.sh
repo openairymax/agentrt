@@ -15,11 +15,81 @@
 #
 # 用法：
 #   scripts/gate_restart_semantics.sh
+#   scripts/gate_restart_semantics.sh selftest
 #   AIRY_SUPERVISOR_BIN=/tmp/a6b/bin/supervisor_d scripts/gate_restart_semantics.sh
 
 set -uo pipefail
 
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+MODE="run"
+case "${1:-}" in
+    selftest) MODE="selftest" ;;
+    "") ;;
+    *) printf 'gate_restart_semantics: 未知参数 %s\n' "$1" >&2; exit 2 ;;
+esac
+
+# 反例注入（selftest）：三种形态各判一次，缺一即自证失效——
+#   C1 锚点齐备 + 无 supervisor → H1/H3s/H4s PASS、H2/H2b SKIP，rc=0（不得误红）
+#   C2 启动器口径被破坏         → rc=1 且点名 H3s
+#   C3 supervisor 不重建        → rc=1 且点名「未重建」
+# 树按仓库形状镜像（latest/、tools/、../sdk/），被测脚本照常按自身 ROOT 取锚点，
+# 于是「换一棵树」就整体换掉判据输入，无需给脚本开后门。
+rst_selftest() {
+    local sb rc out r
+    command -v gcc >/dev/null 2>&1 || { printf 'SKIP  gate:restart selftest 缺 gcc\n' >&2; exit 2; }
+    sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-restart-st.XXXXXX")"
+    trap 'rm -rf "$sb"' EXIT INT TERM
+    r="$sb/repo"
+    mkdir -p "$r/scripts" "$r/latest" "$r/tools/airy_cli/src/core" \
+             "$sb/sdk/tui/src" "$sb/bin"
+    cp "$0" "$r/scripts/gate_restart_semantics.sh"
+    cp "$ROOT/latest/airymaxrt" "$r/latest/airymaxrt"
+    cp "$ROOT/tools/airy_cli/src/core/main.c" "$r/tools/airy_cli/src/core/main.c"
+    cp "$ROOT/../sdk/tui/src/entry.rs" "$sb/sdk/tui/src/entry.rs"
+
+    rc=0
+    out="$(AIRY_SUPERVISOR_BIN="$sb/bin/absent" \
+        bash "$r/scripts/gate_restart_semantics.sh" 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf 'FAIL gate:restart selftest C1 锚点齐备却被判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+
+    : >"$r/latest/airymaxrt"
+    rc=0
+    out="$(AIRY_SUPERVISOR_BIN="$sb/bin/absent" \
+        bash "$r/scripts/gate_restart_semantics.sh" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'H3s'; then
+        printf 'FAIL gate:restart selftest C2 启动器口径缺失未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    cp "$ROOT/latest/airymaxrt" "$r/latest/airymaxrt"
+
+    cat >"$sb/bin/supervisor_d" <<'EOS'
+#!/usr/bin/env bash
+set -u
+h="${AIRY_HOME:-}"
+if [ "${1:-}" = stop ]; then pkill -KILL -x gatefake_d 2>/dev/null; exit 0; fi
+core="$(sed -n 's/^AIRYRT_LAUNCH_CORE=//p' "$h/config/profile.env" 2>/dev/null | head -1)"
+[ -n "$core" ] || exit 1
+"$h/bin/$core" &
+wait
+EOS
+    chmod +x "$sb/bin/supervisor_d"
+    rc=0
+    out="$(AIRY_SUPERVISOR_BIN="$sb/bin/supervisor_d" \
+        bash "$r/scripts/gate_restart_semantics.sh" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q '未重建'; then
+        printf 'FAIL gate:restart selftest C3 不重建的 supervisor 未被判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    printf 'PASS gate:restart selftest 齐备=rc0 / 口径缺失判红 / 不重建判红\n'
+    exit 0
+}
+
+[ "$MODE" = "selftest" ] && rst_selftest
+
 SUP="${AIRY_SUPERVISOR_BIN:-}"
 if [ -z "$SUP" ]; then
     for _c in "$ROOT/build/bin/supervisor_d" "$ROOT/build/daemons/supervisor_d/supervisor_d" \
