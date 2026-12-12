@@ -762,6 +762,7 @@ jobs:
       # USERPROFILE 指到沙箱；对原生进程必须给盘符路径，由 gate 用 cygpath 转）。
       # 本腿不启用 rerun 放行：Windows 崩溃多为确定性回归，首轮失败即红。
       - name: Run tests (ctest, HOME isolated)
+        id: tests
         shell: bash
         run: |
           # 本 shell 不继承上一步 pwsh 改的 PATH：vcpkg 运行时 DLL 需重加
@@ -788,7 +789,7 @@ jobs:
       # 定位，需真实调用栈定位。仅测试失败时触发（构建失败时没有可调试的
       # 产物，栈捕获无对象）；runner 无 cdb 则静默跳过（记录说明），不阻塞门禁。
       - name: Triage ctest crash stacks (cdb)
-        if: failure() && steps.build.outcome == 'success'
+        if: steps.tests.outcome == 'failure'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -873,7 +874,7 @@ jobs:
       # 单测超时逐个拖死，把 job 顶到 90 分钟护栏才收场（实测一次）。判据
       # 只在测试段失败时才有意义，构建段失败直接把现场留给上一步的日志。
       - name: Rerun failed tests & dump to ci-debug issue
-        if: failure() && steps.build.outcome == 'success'
+        if: steps.tests.outcome == 'failure'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
