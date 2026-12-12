@@ -282,6 +282,31 @@ jobs:
             | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 200
           exit $rc
 
+      # 成功 run 的完整门禁日志不归档（artifact 仅 failure/cancelled 上传），
+      # 而「降级门禁的名字」只存在于该日志里：视图上只剩
+      # `WARNING(S): 3 gate(s) degraded` 一个计数。计数无法定位、也无法判断
+      # 某个门禁是否长期降级（run 48989399975 实证：3 个降级门禁查不到名字）。
+      # 这里把降级清单与最慢十段提为 step summary，成功 run 同样可审计。
+      - name: Gate summary (degraded gates + cost)
+        if: always()
+        run: |
+          [ -f /tmp/quality-gate.log ] || exit 0
+          {
+            echo '## Quality gate summary'
+            echo
+            echo '### Degraded gates (WARNING)'
+            echo '```'
+            grep -E '\[WARN\].*GATE:.*WARNING' /tmp/quality-gate.log \
+              | sed -E 's/\x1b\[[0-9;]*m//g' || true
+            echo '```'
+            echo
+            echo '### Gate cost (slowest 10)'
+            echo '```'
+            sed -n '/Gate cost (slowest 10)/,/^\s*$/p' /tmp/quality-gate.log \
+              | sed -E 's/\x1b\[[0-9;]*m//g' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Dump gate log to ci-debug issue
         if: failure()
         env:
