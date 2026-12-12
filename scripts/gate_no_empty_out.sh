@@ -5,11 +5,15 @@
 # 0 字节日志门禁（A-5 gate:runtime）：干净 AIRY_HOME 首启后，
 # 整个 sandbox 内 `find -type f -size 0` 命中数必须为 0。
 #
-# 判据（run 子命令）：
-#   1. 静默 daemon（/bin/sleep）被真实派生（supervisor 日志有 spawn 行），
+# 判据（run 子命令，两端同源）：
+#   1. 静默 daemon 被真实派生（supervisor 日志有 spawn 行），
 #      且不得留下 logs/<name>.out；
-#   2. 有输出 daemon（/bin/echo gate-output）的 .out 存在、非空、内容匹配；
+#   2. 有输出 daemon 的 .out 存在、非空、内容匹配；
 #   3. sandbox 内 0 字节普通文件数为 0（白名单为空——出现即审计）。
+#
+# 夹具按平台分派（判据不变）：POSIX 用 /bin/sleep 与 /bin/echo；
+# Windows 用 powershell.exe 的 Start-Sleep / Write-Output——原生 supervisor
+# 只认盘符路径，给 /bin/* 测出来的红与判据无关。
 #
 # selftest 子命令是反例注入：同一场景加 AIRY_PREOPEN_OUT=1（旧预开行为），
 # 必须检出静默 daemon 的 0 字节 .out；检不出说明门禁本身失效（fail-closed）。
@@ -57,18 +61,49 @@ ok() { printf 'PASS gate:no-empty-out %s\n' "$*"; }
 
 HOME_DIR="$SB/home"
 mkdir -p "$HOME_DIR/bin" "$HOME_DIR/config" "$HOME_DIR/run" "$HOME_DIR/logs"
-# 声明：静默者留活口（/bin/sleep 30），出声者写一行即退（CORE 退避复活无碍）
-cat >"$HOME_DIR/config/profile.env" <<'EOF'
-AIRY_PROFILE=gate
-AIRYRT_LAUNCH_CORE="gate_silent_d gate_echo_d"
-AIRYRT_LAUNCH_BIN_gate_silent_d=/bin/sleep
-AIRYRT_LAUNCH_ARGS_gate_silent_d=30
-AIRYRT_LAUNCH_BIN_gate_echo_d=/bin/echo
-AIRYRT_LAUNCH_ARGS_gate_echo_d=gate-output
-EOF
 
-export AIRY_HOME="$HOME_DIR"
-export AIRY_RUNTIME_DIR="$SB/run"
+# 夹具平台分派：判据（静默者不留文件 / 出声者非空 / 全树 0 字节数为 0）
+# 两端同源，差异只在「谁来当 daemon」。Windows 上 supervisor_d 是原生进程，
+# 只认盘符路径与 .exe：给 /bin/sleep 等于给它一个不存在的路径，测出来的红
+# 与判据无关。故两端各取本平台的静默/出声夹具，并统一把 AIRY_HOME 转成
+# 原生路径（bash 侧仍用 POSIX 形态读同一棵树）。
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) GATE_WIN=1 ;;
+    *) GATE_WIN=0 ;;
+esac
+
+if [ "$GATE_WIN" = "1" ]; then
+    AIRY_HOME_NATIVE="$(cygpath -w "$HOME_DIR")"
+    RUNTIME_NATIVE="$(cygpath -w "$SB/run")"
+    PS_BIN="$(command -v powershell.exe || printf '/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe')"
+    PS_NATIVE="$(cygpath -w "$PS_BIN")"
+    SILENT_BIN="$PS_NATIVE"
+    SILENT_ARGS='-NoProfile -NonInteractive -Command "Start-Sleep -Seconds 30"'
+    ECHO_BIN="$PS_NATIVE"
+    ECHO_ARGS='-NoProfile -NonInteractive -Command "Write-Output gate-output"'
+else
+    AIRY_HOME_NATIVE="$HOME_DIR"
+    RUNTIME_NATIVE="$SB/run"
+    SILENT_BIN=/bin/sleep
+    SILENT_ARGS=30
+    ECHO_BIN=/bin/echo
+    ECHO_ARGS=gate-output
+fi
+
+# 声明：静默者留活口（30s），出声者写一行即退（CORE 退避复活无碍）。
+# 值里可能含空格与引号（Windows 的 powershell 命令行），一律按原文写入，
+# 由 supervisor 侧按「bin 整体加引号 + args 原样拼接」消费。
+{
+    printf 'AIRY_PROFILE=gate\n'
+    printf 'AIRYRT_LAUNCH_CORE="gate_silent_d gate_echo_d"\n'
+    printf 'AIRYRT_LAUNCH_BIN_gate_silent_d=%s\n' "$SILENT_BIN"
+    printf 'AIRYRT_LAUNCH_ARGS_gate_silent_d=%s\n' "$SILENT_ARGS"
+    printf 'AIRYRT_LAUNCH_BIN_gate_echo_d=%s\n' "$ECHO_BIN"
+    printf 'AIRYRT_LAUNCH_ARGS_gate_echo_d=%s\n' "$ECHO_ARGS"
+} >"$HOME_DIR/config/profile.env"
+
+export AIRY_HOME="$AIRY_HOME_NATIVE"
+export AIRY_RUNTIME_DIR="$RUNTIME_NATIVE"
 export AIRYRT_SUP_TICK_MS=200
 export AIRYRT_SUP_BACKOFF_BASE_MS=200
 export AIRYRT_ADMIT_CMD="/nonexistent/airy-rt-cap"
