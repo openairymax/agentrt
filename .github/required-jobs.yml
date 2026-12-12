@@ -41,6 +41,7 @@ workflows:
     - workflow-lint
     - ci-consistency
     - memory-l3-l4
+    - memory-oss
     - cognition-tests
   release-build.yml:
     - ci-green
