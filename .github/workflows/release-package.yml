@@ -367,7 +367,7 @@ jobs:
 
       - name: Install gpg + cosign
         run: |
-          sudo apt-get update -qq
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y -qq --no-install-recommends gnupg
           # cosign 钉版 v2.6.5（与发布台一致，SSoT）：latest（≥2.7）已强制
           # --new-bundle-format，废弃 --output-signature，会导致

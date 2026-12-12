@@ -66,7 +66,7 @@ jobs:
       # ModuleNotFoundError），三腿统一显式契约
       - name: Install build dependencies
         run: |
-          sudo apt-get update
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build gcovr \
             libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
@@ -434,7 +434,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build \
             libsqlite3-dev libcjson-dev libcurl4-openssl-dev \

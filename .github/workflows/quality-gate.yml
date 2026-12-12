@@ -92,7 +92,7 @@ jobs:
       #   Gate 46 fail-closed 判红，不做 skip。
       - name: Install gate dependencies
         run: |
-          sudo apt-get update
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build \
             libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
@@ -349,7 +349,7 @@ jobs:
       # 依赖 runner 预装属环境侥幸（三腿统一显式契约）
       - name: Install gate deps
         run: |
-          sudo apt-get update
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y --no-install-recommends python3 python3-yaml
 
       # S30-P1-10：gateway/deploy/k8s 清单此前「仅清单、未验证」。以固定
@@ -447,7 +447,7 @@ jobs:
       # release 拓扑闸门解析 YAML；依赖显式声明，不吃 runner 预装。
       - name: Install yaml
         run: |
-          sudo apt-get update
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y --no-install-recommends python3 python3-yaml
 
       - name: Installer version drift
@@ -519,7 +519,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
@@ -589,7 +589,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
+          sudo bash .github/scripts/apt-update.sh
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
