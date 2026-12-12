@@ -405,7 +405,11 @@ inputs:
     # 收敛到 3220（notify_d hook 分派表改名批次）。不 bump 则 CI 的
     # INV10-AtomicWrite 判「未声明写点 + 5 条陈旧条目」整门红（run 48986067025
     # 实证），NameLength 也仍按旧台账报缩减。
-    default: '7dcb7f30578e165c4e3053f0fd56c4d823de6cab'
+    # 58a750b6：函数名台账 3220 → 3211（agent_d run 执行面 10 名缩短），
+    # complexity 台账把 agent_file_within_root 按新名 agent_path_in 重登记。
+    # 不 bump 则 NameLength 报「已缩减 9 项」、Complexity 报「新增 WARN
+    # agent_path_in」，CI 与本地台账分叉。
+    default: '58a750b69793bdac612d866392325f57a894b2a9'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
