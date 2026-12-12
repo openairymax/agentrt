@@ -640,7 +640,13 @@ inputs:
     # "monitoring" + 新增 test_monitoring_wiring。若不同步本 pin，
     # memoryrovol-tests 腿跑的仍是旧快照，新用例落在判据面之外。
     # 改动仅 products/memoryrovol 的 gitlink，判据消费面未变。
-    default: '386de4a29bf2d024daf203ddd29fb0278bff3baa'
+    # e5d52da：memoryrovol 的 2274 行 memoryrovol.c 按职责拆为六族 9 个单元
+    # （单文件 SLOC < 500 铁律），并修掉 evolve 里 cached_vecs/cached_dims
+    # 作用域遮蔽导致的每次演化向量缓存泄漏。改动是纯搬运加一处句柄绑定纠正，
+    # 公共 API 与判据消费面（gateway-dispatch/cupolas/language-policy）未变；
+    # 不同步本 pin 则 memory-l3-l4 构建的仍是单文件旧快照，拆分与泄漏修复
+    # 都不在判据面内。
+    default: 'e5d52da6b51e775597ffa62b7c38999a961327d9'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
