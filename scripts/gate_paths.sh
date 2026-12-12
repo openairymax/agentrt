@@ -12,17 +12,74 @@
 #   4. 静态：启动器保留 `_pget log` 取值链与同款兜底，不得回退硬编码。
 #
 # 用法：scripts/gate_paths.sh [--cli <airy_cli>]
+#       scripts/gate_paths.sh selftest
+#
+# selftest 是反例注入（门禁不能红等于不存在）：用三个假 CLI 分别制造
+# 「log 偏离机制规则」「多行 JSON」「缺键」三种形态，每一种都必须判红且
+# 红因对得上。正向判据由流水线里的真实二进制承担——自证负责证明「能红」，
+# 不替代「能绿」。
 
 set -uo pipefail
 
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MODE="run"
 CLI="${AIRY_CLI_BIN:-$ROOT/build/bin/airy_cli}"
 while [ $# -gt 0 ]; do
     case "$1" in
+        selftest) MODE="selftest"; shift ;;
         --cli) CLI="$2"; shift 2 ;;
         *) printf 'gate_paths: 未知参数 %s\n' "$1" >&2; exit 2 ;;
     esac
 done
+
+# 期望判红：断言退出码为 1 且红因匹配。红因不匹配同样算失败——判红理由错
+# 的门禁会在真实回归里指向错误的位置，比不判红更难查。
+gpath_expect_red() {
+    local cli="$1" want="$2" out rc=0
+    out="$(bash "$0" --cli "$cli" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ]; then
+        printf 'FAIL gate:paths selftest 注入未被判红（rc=%s）: %s\n' "$rc" "$cli" >&2
+        printf '%s\n' "$out" | sed 's/^/  | /' >&2
+        exit 1
+    fi
+    case "$out" in
+        *"$want"*) ;;
+        *)
+            printf 'FAIL gate:paths selftest 红因不符（期望含 %s）\n' "$want" >&2
+            printf '%s\n' "$out" | sed 's/^/  | /' >&2
+            exit 1
+            ;;
+    esac
+}
+
+gpath_selftest() {
+    local sb
+    sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-paths-st.XXXXXX")"
+    trap 'rm -rf "$sb"' EXIT INT TERM
+    mkdir -p "$sb/derive" "$sb/multiline" "$sb/misskey"
+
+    cat >"$sb/derive/airy_cli" <<'EOF'
+#!/bin/sh
+printf '%s\n' '{"home":"/h","bin":"/h","lib":"/h","run":"/h","log":"/h/wrong","config":"/h","data":"/h","tmp":"/h","cache":"/h","workspace":"/h"}'
+EOF
+    cat >"$sb/multiline/airy_cli" <<'EOF'
+#!/bin/sh
+printf '%s\n' '{"home":"/h",' '"bin":"/h"}'
+EOF
+    cat >"$sb/misskey/airy_cli" <<'EOF'
+#!/bin/sh
+printf '%s\n' '{"home":"/h","bin":"/h","lib":"/h","run":"/h","config":"/h","data":"/h","tmp":"/h","cache":"/h","workspace":"/h"}'
+EOF
+    chmod +x "$sb"/derive/airy_cli "$sb"/multiline/airy_cli "$sb"/misskey/airy_cli
+
+    gpath_expect_red "$sb/derive/airy_cli" "log 偏离机制规则"
+    gpath_expect_red "$sb/multiline/airy_cli" "非单行输出"
+    gpath_expect_red "$sb/misskey/airy_cli" "缺键或空值"
+    printf 'PASS gate:paths selftest 三处注入均判红（log 偏离 / 多行 / 缺键）\n'
+    exit 0
+}
+
+[ "$MODE" = "selftest" ] && gpath_selftest
 
 for _c in "$CLI" "$ROOT/build/tools/airy_cli/airy_cli" "$ROOT/tools/airy_cli/airy_cli"; do
     [ -x "$_c" ] && CLI="$_c" && break
