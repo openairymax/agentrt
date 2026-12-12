@@ -70,9 +70,20 @@ fi
 [ -f "$OSSL/include/openssl/ssl.h" ] \
   || die "openssl@3 头文件缺失：$OSSL/include/openssl/ssl.h"
 
+# 多镜像取料：用法 fetch <输出> <URL...>。
+# 单个上游镜像抖动（GNU ftp 曾整体不可达，run 48932585055 的 macOS 腿即因此
+# 判红）不应把整条腿判成红：mirror 列表内内容同版本同包，逐个尝试，全部失败
+# 才报错。成功的那个 URL 打进日志，取料来源可追溯——否则「从哪来的」只能靠猜。
 fetch() {
-  curl -fsSL --retry 3 --retry-delay 5 -o "$2" "$1" \
-    || die "下载失败：$1"
+  local out="$1" url
+  shift
+  for url in "$@"; do
+    if curl -fsSL --retry 3 --retry-delay 5 -o "$out" "$url"; then
+      log "取料成功：$url"
+      return 0
+    fi
+  done
+  die "下载失败（镜像全部不可用）：$*"
 }
 
 # ── cJSON 1.7.18（与 Linux 发行腿同版本、同参数）──────────────────────
@@ -82,8 +93,8 @@ build_cjson() {
     return 0
   fi
   log "自编译 cJSON ${CJSON_VER}"
-  fetch "https://github.com/DaveGamble/cJSON/archive/refs/tags/v${CJSON_VER}.tar.gz" \
-    "$WORK/cjson.tgz"
+  fetch "$WORK/cjson.tgz" \
+    "https://github.com/DaveGamble/cJSON/archive/refs/tags/v${CJSON_VER}.tar.gz"
   tar -xzf "$WORK/cjson.tgz" -C "$WORK"
   local src
   src="$(ls -d "$WORK"/cJSON-* | head -1)"
@@ -106,8 +117,10 @@ build_mhd() {
     return 0
   fi
   log "自编译 libmicrohttpd ${MHD_VER}"
-  fetch "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-${MHD_VER}.tar.gz" \
-    "$WORK/mhd.tgz"
+  fetch "$WORK/mhd.tgz" \
+    "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-${MHD_VER}.tar.gz" \
+    "https://ftpmirror.gnu.org/libmicrohttpd/libmicrohttpd-${MHD_VER}.tar.gz" \
+    "https://mirrors.kernel.org/gnu/libmicrohttpd/libmicrohttpd-${MHD_VER}.tar.gz"
   tar -xzf "$WORK/mhd.tgz" -C "$WORK"
   local src
   src="$(ls -d "$WORK"/libmicrohttpd-* | head -1)"
@@ -132,8 +145,8 @@ build_nghttp2() {
     return 0
   fi
   log "自编译 nghttp2 ${NGHTTP2_VER}"
-  fetch "https://github.com/nghttp2/nghttp2/releases/download/v${NGHTTP2_VER}/nghttp2-${NGHTTP2_VER}.tar.gz" \
-    "$WORK/nghttp2.tgz"
+  fetch "$WORK/nghttp2.tgz" \
+    "https://github.com/nghttp2/nghttp2/releases/download/v${NGHTTP2_VER}/nghttp2-${NGHTTP2_VER}.tar.gz"
   tar -xzf "$WORK/nghttp2.tgz" -C "$WORK"
   local src
   src="$(ls -d "$WORK"/nghttp2-* | head -1)"
@@ -158,8 +171,8 @@ build_lws() {
     return 0
   fi
   log "自编译 libwebsockets ${LWS_VER}"
-  fetch "https://github.com/warmcat/libwebsockets/archive/refs/tags/v${LWS_VER}.tar.gz" \
-    "$WORK/lws.tgz"
+  fetch "$WORK/lws.tgz" \
+    "https://github.com/warmcat/libwebsockets/archive/refs/tags/v${LWS_VER}.tar.gz"
   tar -xzf "$WORK/lws.tgz" -C "$WORK"
   local src
   src="$(ls -d "$WORK"/libwebsockets-* | head -1)"
