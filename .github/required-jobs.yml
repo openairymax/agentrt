@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2025-2026 SPHARX Ltd.
+# SPDX-License-Identifier: AGPL-3.0-or-later OR Apache-2.0
+#
+# 作业清单（required jobs inventory）
+#
+# 为什么需要这份清单：门禁的价值等于「还在跑」乘以「仍然判」。重构删掉一个
+# 作业、改名、把它挪进别的文件，YAML 依旧合法、actionlint 依旧通过、推送依旧
+# 绿——消失的那个门禁不会在任何页面上留下痕迹，直到某次事故才发现它早已不跑。
+# 因此把每个工作流必须存在的作业名固定成可核对的清单，由
+# `.github/scripts/check-job-inventory.py` 在每次推送时逐项比对。
+#
+# 维护约定：
+#   - 新增/删除/改名作业时，同一提交内更新本文件，并在提交正文说明该门禁
+#     承担的判据去向（删掉就写「判据并入 X」，改名就写「原 A 现 B」）。
+#   - 新增工作流文件必须在此登记，否则闸门判红。
+#   - 只登记作业名，不登记顺序：顺序由 needs 图表达，不靠清单记忆。
+version: 1
+
+workflows:
+  build-test.yml:
+    - linux-build-test-coverage
+    - linux-canary-off-build
+    - macos-build
+    - windows-build
+  build-toolchain-images.yml:
+    - build-push
+  codegen-check.yml:
+    - syscall-codegen-check
+    - daemon-codegen-check
+    - ssot-registry-validate
+  commit-audit.yml:
+    - commit-audit
+  macos-clean-host.yml:
+    - clean-host
+  mirror-release.yml:
+    - mirror
+    - mirror-gitee
+  quality-gate.yml:
+    - quality-gate
+    - release-gates
+    - workflow-lint
+    - ci-consistency
+    - memory-l3-l4
+    - cognition-tests
+  release-build.yml:
+    - ci-green
+    - build-linux
+    - build-macos
+    - build-windows-x86-64
+    - build-windows-x86-32
+  release-package.yml:
+    - release
+    - e2e-clean-room
+    - finalize-dist
+  release-publish.yml:
+    - publish-mirror
+    - publish-atomgit
+    - publish-npm
+  release.yml:
+    - preflight
+    - build
+    - package
+    - publish
+  sanitizers.yml:
+    - asan-ubsan
+  sync-mirror.yml:
+    - sync
