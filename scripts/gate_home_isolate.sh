@@ -31,6 +31,17 @@ set -u
 
 A4_LEGS="tests tools"
 A4_SNAP_OPTS="-mindepth 1"
+# 快照范围（判据边界，须与判据一起评审）：
+#   1) 产品可写根**递归**（深度不限）：历史上全部越界写入都落在这些树里；
+#   2) `$HOME` 只扫 A4_HOME_DEPTH 层：抓新增顶层条目与 XDG 位置
+#      （如 `.config/airymax-release.env`）。
+# 为什么不全量递归：BSD/macOS find 没有 -printf，取属性要逐文件 stat；
+# macOS runner 的 `~/Library` 有十万级条目，一次全量快照要几十分钟，门禁会
+# 退化成「跑不完」——那是另一种失效。限定范围后两平台耗时同量级，范围本身
+# 写在判据里可审计。代价：写在无关深目录（如 `~/Documents/a/b/c`）不会被
+# 检出，这一层由 selftest 的反例注入与人工评审兜住，不假装已覆盖。
+A4_HOME_DEPTH="${AIRY_A4_HOME_DEPTH:-2}"
+A4_ROOT_PATTERNS=('.airymaxrt*' '.airymaxrt-signing*')
 # 白名单（相对真实 $HOME 的 glob）：只允许「与测试无关、会被系统/用户会话
 # 并发改动」的易变文件。测试自身写出的文件一律不得入白——必须隔离或改用例，
 # 否则门禁失明。白名单即门禁的一部分，增删须随本脚本一起评审。
@@ -59,29 +70,37 @@ a4_default_vdir() {
     printf '%s\n' "${RUNNER_TEMP:-/tmp}/airy-gate-a4"
 }
 
-# 快照：路径集合 + size + mtime。符号链接不跟随（find 缺省 -P），避免逃逸
-# 到 HOME 外。GNU find 有 -printf 时单进程直出；BSD/macOS 缺该谓词则回退
-# 逐文件 stat（开发机 HOME 上百万条目时回退路径慢到门禁不可用，CI 小 HOME
-# 不受影响——两条路径产出的字段语义一致，只是取数方式不同）。
-a4_snap() {
-    local home="$1" out="$2"
-    if find "$home" -maxdepth 0 -printf '' >/dev/null 2>&1; then
-        find "$home" $A4_SNAP_OPTS -printf '%y\t%s\t%T@\t%p\n' 2>/dev/null |
-            LC_ALL=C sort >"$out"
+# 单棵树取数：路径集合 + 类型 + size + mtime。符号链接不跟随（find 缺省 -P），
+# 避免逃逸到 HOME 外。GNU find 有 -printf 时单进程直出；BSD/macOS 用一次性
+# `stat -f` 批量取（一次进程取多个文件），不再逐文件 fork——那正是 macOS 上
+# 门禁跑不完的根因。
+a4_emit() {
+    local root="$1" depth="$2" md=""
+    [ "$depth" -gt 0 ] && md="-maxdepth $depth"
+    if find "$root" -maxdepth 0 -printf '' >/dev/null 2>&1; then
+        find "$root" $md $A4_SNAP_OPTS -printf '%y\t%s\t%T@\t%p\n' 2>/dev/null
         return 0
     fi
-    find "$home" $A4_SNAP_OPTS -exec bash -c '
-        for p in "$@"; do
-            if stat -c "%s %Y" "$p" >/dev/null 2>&1; then
-                st=$(stat -c "%s %Y" "$p")
-            else
-                st=$(stat -f "%z %m" "$p" 2>/dev/null) || continue
-            fi
-            sz=${st%% *}; mt=${st##* }; ty=f
-            [ -d "$p" ] && ty=d
-            printf "%s\t%s\t%s\t%s\n" "$ty" "$sz" "$mt" "$p"
+    find "$root" $md $A4_SNAP_OPTS -exec stat -f '%HT|%z|%m|%N' {} + 2>/dev/null |
+        awk -F'|' '{
+            t = substr($1, 1, 1)
+            printf "%s\t%s\t%s\t%s\n", (t == "D" ? "d" : (t == "R" ? "f" : "o")), $2, $3, $4
+        }'
+}
+
+# 快照：产品可写根递归 + HOME 浅扫，合并去重后排序（同一文件可能被两条路径
+# 各取一次，重复行会让差异比较把「没变」误判成「变了」）。
+a4_snap() {
+    local home="$1" out="$2" pat root
+    : >"$out"
+    for pat in "${A4_ROOT_PATTERNS[@]}"; do
+        for root in "$home"/$pat; do
+            [ -e "$root" ] || continue
+            a4_emit "$root" 0 >>"$out"
         done
-    ' _ {} + 2>/dev/null | LC_ALL=C sort >"$out"
+    done
+    a4_emit "$home" "$A4_HOME_DEPTH" >>"$out"
+    LC_ALL=C sort -u -o "$out" "$out"
 }
 
 # 白名单：相对 HOME 的 glob，命中的新增/变化不判红。
