@@ -174,7 +174,12 @@ inputs:
     # 12aaf11：前推至 a7ad51a（点击开链接：engine/openurl 协议白名单 +
     # panels/chat/link 呈现文本扫描）。旧 pin 的 tui 无打开面，X5-11b 判据
     # 读不到；scripts/airymaxrt 未变。
-    default: '12aaf11bc3c54286c4e2713877f12b739422b186'
+    # 3a728e5：前推至 41f666c（会话检索 /find + 帧同步输出括约 + 滚动锚点
+    # 补偿 + 回合归属 + 可点审批条）。旧 pin 12aaf11 的 tui 仍钉在 c46d127，
+    # X8-04 / X2-13 / X2-14 / IS-24 / IS-35 的判据面在装配快照里读不到，
+    # 发行件也只装进无检索、无同步输出的 TUI；本次改动不触碰
+    # scripts/airymaxrt，两 pin 逐字节一致，AF1 双面判据不因本前推而变。
+    default: '3a728e53abbe6d4fa0cbd5cce7c3353da48add21'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
