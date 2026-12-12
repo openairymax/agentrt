@@ -52,12 +52,12 @@ if ($Help) {
 $DefaultHome = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "airymaxrt" }
                else { Join-Path $HOME ".airymaxrt" }
 if ($env:AIRY_HOME -and $env:AIRY_HOME.TrimEnd('\') -ne $DefaultHome.TrimEnd('\')) {
-    Write-Warn "已忽略环境变量 AIRY_HOME=$env:AIRY_HOME（防残留劫持）；安装位置默认 $DefaultHome，非默认位置请用 -Prefix"
+    Write-Warn "已忽略环境变量 AIRY_HOME=$env:AIRY_HOME（防残留劫持）；安装位置默认 ${DefaultHome}，非默认位置请用 -Prefix"
 }
 $AIRY_HOME    = if ($Prefix) { $Prefix } else { $DefaultHome }
 $AiryProfile  = if ($env:AIRY_PROFILE) { $env:AIRY_PROFILE } elseif ($Profile) { $Profile } else { "auto" }
 if (@('auto', 'full', 'minimal') -notcontains $AiryProfile) {
-    Write-Err "非法 -Profile: $AiryProfile（支持 auto|full|minimal）"
+    Write-Err "非法 -Profile: ${AiryProfile}（支持 auto|full|minimal）"
     exit 1
 }
 $AiryVersionSpecified = $false
@@ -70,7 +70,7 @@ $AIRY_RELEASE_OWNER = if ($env:AIRY_RELEASE_OWNER) { $env:AIRY_RELEASE_OWNER } e
 $AIRY_RELEASE_BASE  = if ($env:AIRY_RELEASE_BASE)  { $env:AIRY_RELEASE_BASE }  else { "https://atomgit.com/$AIRY_RELEASE_OWNER/releases/download" }
 $AIRY_CHANNEL = if ($Channel) { $Channel } elseif ($env:AIRY_CHANNEL) { $env:AIRY_CHANNEL } else { "stable" }
 if (@('stable', 'rc', 'beta') -notcontains $AIRY_CHANNEL) {
-    Write-Err "非法 -Channel: $AIRY_CHANNEL（支持 stable|rc|beta）"
+    Write-Err "非法 -Channel: ${AIRY_CHANNEL}（支持 stable|rc|beta）"
     exit 1
 }
 $AIRY_SRC_DIR = Join-Path $AIRY_HOME "src\airymaxhub"
@@ -179,7 +179,7 @@ function Uninstall-All {
         New-Item -ItemType Directory -Force -Path (Join-Path $Root "data") | Out-Null
         Move-Item -Path (Join-Path $stash "*") -Destination (Join-Path $Root "data") -Force
         Remove-Item -LiteralPath $stash -Recurse -Force
-        Write-OK "已删除 $Root（保留 data/ 记忆数据）"
+        Write-OK "已删除 ${Root}（保留 data/ 记忆数据）"
     } else {
         Write-OK "已删除 $Root"
     }
@@ -287,7 +287,7 @@ function Install-Binary {
         if (-not $art -or -not $art.url) { Write-Warn "manifest 无 $plat 制品，回退源码构建"; return $false }
         $Url = $art.url
         $expectSha = [string]$art.sha256
-        Write-Info "通道 $AIRY_CHANNEL 最新制品（$plat）: $($Url.Split('/')[-1])"
+        Write-Info "通道 $AIRY_CHANNEL 最新制品（${plat}）: $($Url.Split('/')[-1])"
     }
     Get-ChildItem (Join-Path $AIRY_HOME "tmp") -Directory -Filter "agentrt-*" -ErrorAction SilentlyContinue |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -372,7 +372,7 @@ function Install-Binary {
     }
     $verNum = $pkgDir.Name -replace "^agentrt-", ""
     if ($verNum) { $script:AIRY_VERSION = "v$verNum" }
-    Write-OK "完全体二进制包安装完成（v$verNum）"
+    Write-OK "完全体二进制包安装完成（v${verNum}）"
     return $true
 }
 
@@ -381,7 +381,7 @@ function Fetch-PrebuiltModule {
     if (-not $Url) { Write-Warn "未配置 $Name 预编译包 URL，跳过"; return }
     $dest = Join-Path $MODULES_DIR $DirName
     if (Test-Path $dest) { Write-OK "$Name 预编译模块已就位"; return }
-    Write-Info "下载闭源预编译模块 $Name…"
+    Write-Info "下载闭源预编译模块 ${Name}…"
     $zip = Join-Path $AIRY_HOME "tmp\$DirName.zip"
     curl.exe -fsSL --max-time 600 -o $zip $Url
     if ($LASTEXITCODE -ne 0) { Write-Warn "$Name 下载失败"; return }
@@ -462,7 +462,7 @@ function Build-Tui {
 
 function Build-FromSource {
     if (-not (Test-Path (Join-Path $AIRY_SRC_DIR ".git"))) {
-        Write-Info "git 拉取 airymaxhub（$AIRY_REPO_URL）…"
+        Write-Info "git 拉取 airymaxhub（${AIRY_REPO_URL}）…"
         New-Item -ItemType Directory -Force -Path (Split-Path $AIRY_SRC_DIR) | Out-Null
         if ($AiryVersionSpecified) {
             git clone --depth 1 -b $AIRY_VERSION $AIRY_REPO_URL $AIRY_SRC_DIR
@@ -506,7 +506,7 @@ function Build-FromSource {
     cmake --build $buildDir --config Release --parallel
     if ($LASTEXITCODE -ne 0) { Write-Err "构建失败"; throw "build failed" }
 
-    Write-Info "安装到 $AIRY_HOME…"
+    Write-Info "安装到 ${AIRY_HOME}…"
     cmake --install $buildDir --config Release
     $binDir = Join-Path $buildDir "bin\Release"
     if (Test-Path $binDir) { Copy-Item (Join-Path $binDir "*") (Join-Path $AIRY_HOME "bin") -Recurse -Force -ErrorAction SilentlyContinue }
@@ -522,7 +522,7 @@ function Init-Secrets {
         if (-not (Test-Path $template)) { $template = Join-Path $AIRY_HOME "config\secrets.env.example" }
         if (Test-Path $template) {
             Copy-Item $template $secrets -Force
-            Write-Warn "已生成 $secrets，请填写 LLM API key"
+            Write-Warn "已生成 ${secrets}，请填写 LLM API key"
         } else {
             Write-Warn "未找到 secrets.env 模板，跳过"
         }
@@ -608,7 +608,7 @@ function Save-Profile {
         "AIRY_HW_CPU_CORES=$cores",
         "AIRY_HW_ACCEL=$(Get-Accel)"
     ) | Set-Content -Path (Join-Path $AIRY_HOME "config\profile.env") -Encoding UTF8
-    Write-OK "运行画像已固化: $profile（详情见 config\profile.env）"
+    Write-OK "运行画像已固化: ${profile}（详情见 config\profile.env）"
 }
 
 # 安装逐件清单：与 POSIX install.sh 的 install-manifest.json 同 schema
@@ -670,7 +670,7 @@ function Finalize-Install {
     if ($WithoutTui) {
         $tuiState = "absent:disabled"
     } elseif ($tuiState -ne "present") {
-        Write-Err "安装失败：缺少交互前端 bin\agentrt-tui.exe（状态 $tuiState）。"
+        Write-Err "安装失败：缺少交互前端 bin\agentrt-tui.exe（状态 ${tuiState}）。"
         Write-Err "  请重新下载完整发行包；确实不需要 TUI 时用 -WithoutTui 显式跳过。"
         throw "TUI missing: $tuiState"
     }
@@ -1072,7 +1072,7 @@ if (-not $installed) {
         Write-Err "二进制安装失败，拒绝回退源码构建（fail-closed）"
         exit 1
     }
-    Write-Info "进入源码构建模式（$Mode）"
+    Write-Info "进入源码构建模式（${Mode}）"
     Check-Toolchain
     if ($Mode -ne "source") {
         Fetch-PrebuiltModule "atoms" $env:AIRY_ATOMS_PREBUILT_URL "atoms"
