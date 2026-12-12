@@ -386,7 +386,9 @@ inputs:
     # 5d2b8d79：think_d 会话/统计十项静态名批次落账（3249→3239）；同日
     # 修正 complexity 两条身份键（pump_main 随拆分迁出 proc.c、think 槽位
     # 重载改名）与 g24 一条已收敛项（cupolas.c 拆分后 300 行）。
-    default: '5d2b8d79f4471147ca909567040a2ac36d1a5e05'
+    # 2538a833：Windows 输出泵归并为 sh_finish 后 tool_d 19463→19459、
+    # facade 86668→86664，两账随代码向下收敛（ref 与 target 不动）。
+    default: '2538a83334614d263f74b6566b393af7543f5f33'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
