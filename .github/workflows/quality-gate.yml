@@ -282,6 +282,16 @@ jobs:
             | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 200
           exit $rc
 
+      # 降级集合棘轮：编排器只汇总一个警告计数，看不见名字，也拦不住
+      # 「2 变 3」——依赖缺失、环境漂移都能让某门悄悄退出判据面而 run 仍绿。
+      # 本步把「允许降级」变成显式白名单：未登记即判红；已登记但本轮未降级
+      # 只提示（棘轮可下压）。日志缺席同样判红（无法证明降级集合）。
+      - name: Degraded gates allowlist
+        if: always()
+        run: |
+          python3 .github/scripts/check-degraded-gates.py \
+            /tmp/quality-gate.log .github/degraded-gates.txt
+
       # 成功 run 的完整门禁日志不归档（artifact 仅 failure/cancelled 上传），
       # 而「降级门禁的名字」只存在于该日志里：视图上只剩
       # `WARNING(S): 3 gate(s) degraded` 一个计数。计数无法定位、也无法判断
@@ -518,6 +528,11 @@ jobs:
         run: |
           python3 .github/scripts/check-gate-invocation.py --selftest
           python3 .github/scripts/check-gate-invocation.py
+
+      # 降级白名单判据自身也要先自检：合规树与「判据被删空」在输出上无法
+      # 区分，故用四组反例（未登记 / 已登记 / 无降级 / 日志缺席）各注入一次。
+      - name: Degraded gates allowlist selftest
+        run: python3 .github/scripts/check-degraded-gates.py --selftest
 
   # ==================== 记忆 L3/L4 集成验证（商业件） ====================
   # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
