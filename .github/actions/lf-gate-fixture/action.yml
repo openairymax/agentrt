@@ -420,7 +420,12 @@ inputs:
     # 9581014e：fanout 基线按 agent_run_internal.h 6→5 下压（daemons
     # a86ef4376a64 把台账契约拆到 agent_run_ledger.h）。不 bump 则 CI 仍按
     # 旧基线把该头算作存量超限，FanOut 维持 4 项债、棘轮不收。
-    default: '9581014e1c5a5fb4a056bdf116e68bcde0f0982f'
+    # 8de4fe92：同一笔 6→5 改为零增长形态（daemons ca672512 把
+    # run_mem_recall 移入 agent_run_loop.h，撤回新建台账头）。新建头使被
+    # 豁免的 agent_d 净增 35 原始行，V16.1 与 Gate 18 判红（run 48995597151
+    # 实证 3 门失败）；基线注释同步改写，不 bump 则 CI 取到旧注释与旧
+    # daemons 指针，判据面与事实再次分叉。
+    default: '8de4fe9209234a0e88488950850f3e1dc6cc1119'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
