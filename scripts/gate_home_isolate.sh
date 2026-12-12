@@ -171,9 +171,23 @@ a4_data_roots() {
 # 随镜像状态漂移，同一棵树在 A 机绿、B 机红。判据宁可不覆盖这类路径，也不
 # 能变成噪声源；产品真正落盘的两处（~/.airymaxrt* 与平台数据根）仍逐条判红。
 a4_drop_os_home() {
-    awk -F'\t' -v lib="$1/Library" -v trash="$1/.Trash" '
+    # Windows 侧再放行三处**容器目录本身**：`AppData` 与它的 `Local`/`Roaming`。
+    # 依据是一次真实判红（windows 腿 run 48944417141）：这三个容器目录只在补上
+    # Windows 准入判定、daemon 真能派生之后才出现——启动子进程会经 shell/COM
+    # 解析已知文件夹路径，SHGetKnownFolderPath 不读 LOCALAPPDATA/APPDATA 环境
+    # 变量，于是真实 profile 下的容器目录被物化。它不承载产品状态，且是否出现
+    # 取决于镜像此前有没有被任何进程碰过。
+    #
+    # 只丢容器本身，不丢子树：HOME 浅扫本来只到第 2 层，容器下的条目不在扫描面
+    # 内；而产品真正落盘的 `%LOCALAPPDATA%\<产品名>` 由 a4_data_roots 在**快照
+    # 时刻**递归取（即测试跑完之后），新建的产品根照样进判据。因此这条放行
+    # 不削弱「测试不得写真实产品状态」的承诺。
+    awk -F'\t' -v lib="$1/Library" -v trash="$1/.Trash" \
+        -v wapp="$1/AppData" -v wloc="$1/AppData/Local" \
+        -v wroam="$1/AppData/Roaming" '
         $4 == lib || index($4, lib "/") == 1 { next }
         $4 == trash || index($4, trash "/") == 1 { next }
+        $4 == wapp || $4 == wloc || $4 == wroam { next }
         { print }'
 }
 
