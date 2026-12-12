@@ -711,9 +711,12 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/mem"
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/mem/agentrt"
+          # FULL_LOCAL 必须显式 OFF：它默认 ON，且与 OSS 互斥（CMakeLists:61
+          # 直接 FATAL_ERROR）。OSS 档走许可证语义，FULL_LOCAL 是源码 PRO
+          # 构建的本地解锁档，两者不能同时打开。
           cmake -S agent-workload/memoryrovol -B build/mem-oss \
             -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release \
-            -DMEMORYROVOL_OSS=ON -DMEMORYROVOL_FULL_LOCAL=ON \
+            -DMEMORYROVOL_OSS=ON -DMEMORYROVOL_FULL_LOCAL=OFF \
             -DAGENTRT_ROOT="$RUNNER_TEMP/mem"
 
       - name: Build (OSS)
