@@ -468,6 +468,14 @@ jobs:
       - name: Required job inventory
         run: python3 .github/scripts/check-job-inventory.py
 
+      # 跨平台变量定界：`$name` 紧跟中文标点时，macOS bash 3.2 会把后续字节
+      # 并进变量名（set -u 下直接中止）、PowerShell 会把 CJK 当变量名的一部分。
+      # 两种都只在非开发平台上暴露，故由闸门逐字节扫描；先自检闸门本身。
+      - name: Shell variable delimiting
+        run: |
+          python3 .github/scripts/check-sh-var-brace.py --selftest
+          python3 .github/scripts/check-sh-var-brace.py
+
   # ==================== 记忆 L3/L4 集成验证（商业件） ====================
   # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
   # 独立仓又因私有 atoms 头无法自建：源码与测试俱在树中，流水线却从未编译
