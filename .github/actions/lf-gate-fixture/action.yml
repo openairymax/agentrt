@@ -374,7 +374,9 @@ inputs:
     # 收敛的九行在门禁里仍算债务，并继续报「已缩减 9 项」噪声。
     # 2b933110：monit_d rpc 处理器十一项静态名批次落账（3313→3304；两项
     # 拼写仍被他处自用）。
-    default: '2b933110979b13dd69c9eb79b3b529bd0d6f6df7'
+    # 67075075：commons platform 路径解析器十一项静态名批次落账
+    # （3304→3293；导出面 airy_* 不属本批次，行保留）。
+    default: '6707507509422f5be708a788f88efc1aba0adeaf'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
