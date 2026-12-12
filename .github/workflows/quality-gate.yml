@@ -476,6 +476,14 @@ jobs:
           python3 .github/scripts/check-sh-var-brace.py --selftest
           python3 .github/scripts/check-sh-var-brace.py
 
+      # 门禁调用面：workflow 里引用的门禁脚本必须存在；带 selftest 的脚本
+      # 必须真被以 selftest 调用过。缺席表现为「少一行」而不是报错，人工
+      # 评审看不见，故用判据兜住。先跑自检：判据自身失效时不得放行。
+      - name: Gate invocation surface
+        run: |
+          python3 .github/scripts/check-gate-invocation.py --selftest
+          python3 .github/scripts/check-gate-invocation.py
+
   # ==================== 记忆 L3/L4 集成验证（商业件） ====================
   # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
   # 独立仓又因私有 atoms 头无法自建：源码与测试俱在树中，流水线却从未编译
