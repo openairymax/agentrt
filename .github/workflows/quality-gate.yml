@@ -462,6 +462,12 @@ jobs:
       - name: Workflow policy
         run: python3 .github/scripts/check-workflow-policy.py
 
+      # 门禁的价值 = 还在跑 × 仍然判。删掉/改名一个作业不会让 YAML 失效，
+      # 推送照样绿，消失的门禁不留痕迹——清单闸门把「必须存在的作业」变成
+      # 每次推送都核对的静态事实。
+      - name: Required job inventory
+        run: python3 .github/scripts/check-job-inventory.py
+
   # ==================== 记忆 L3/L4 集成验证（商业件） ====================
   # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
   # 独立仓又因私有 atoms 头无法自建：源码与测试俱在树中，流水线却从未编译
