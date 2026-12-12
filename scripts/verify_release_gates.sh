@@ -1911,7 +1911,13 @@ fi
 # needs publish-atomgit（附件刷新与 npm publish 同 run 强绑定）。
 _ae4_bad=""
 if [ -f "$PUBLISH" ]; then
-    grep -q 'AIRY_FORCE_UPLOAD=1 upload_asset' "$PUBLISH" \
+    # 强刷判据按语义断言而非字面量：0.1.21 的续传补充把 `AIRY_FORCE_UPLOAD=1`
+    # 改成可被调用方置 0 的默认表达式（慢链路重跑不再全量重传已落地附件），
+    # 缺省值仍是 1 = 先删后传，强刷仍是缺省行为。按旧字面量断言会在 tools pin
+    # 前推后误判断裂（run 48964828574 实证：AE4 报「阶段4.6 强刷缺失」而同一
+    # 文件的默认值就是 1）。这里钉住「默认 1 且驱动 upload_asset」这一形态：
+    # 若上游改成默认 0 或换别的变量驱动，判据照样判红。
+    grep -qF 'AIRY_FORCE_UPLOAD="${AIRY_FORCE_UPLOAD:-1}" upload_asset' "$PUBLISH" \
         || _ae4_bad="$_ae4_bad 阶段4.6 latest 强刷缺失"
     grep -q 'LATEST_FAIL' "$PUBLISH" \
         || _ae4_bad="$_ae4_bad latest 面 fail-closed 缺失"
