@@ -157,7 +157,10 @@ inputs:
     # 补 maths_d、board 空态改指 gateway hall.board）。旧 pin 998b65e 的
     # tui 无上述面，AF1 双面一致判据取旧启动器即报「latest 与 sdk 启动器
     # 分叉」；不 bump 则门禁验证的不是 0.1.21 发行所用的启动器。
-    default: 'be004bf17a978de32c63fd8241b8295d528b3277'
+    # 4c4166d：tui gitlink 前推至 eed16f6（首连探针按预算重试）。旧 pin
+    # be004bf 的 tui 在启动竞态下把首条消息判死，发行件同样带该缺陷；本次
+    # 改动不触碰 scripts/airymaxrt，AF1 双面判据不因本前推而变。
+    default: '4c4166dbc34bd94cf8512c6cfca6883341dd2c2f'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
