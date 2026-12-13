@@ -698,7 +698,14 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 714 行旧快照，G24 定向步骤继续把该
     # 文件记为债务。
-    default: 'e4f04e37e1499c119a6d6097797e1ae92c1131bb'
+    # 76d0cbd：memoryrovol 的 687 行 garbage_collector.c 按职责拆为三件
+    # （生命周期与对象登记 314 / 标记-清扫引擎 236 / 统计与池登记 135），
+    # 实例结构、池追踪器与容量常量收进 gc_internal.h；对外契约
+    # garbage_collector.h 零改动，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 687 行旧快照，G24 定向步骤继续把该
+    # 文件记为债务。
+    default: '76d0cbd83442137898ab4aad5fdac07ecfea2c36'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
