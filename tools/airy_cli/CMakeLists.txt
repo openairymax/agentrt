@@ -119,6 +119,8 @@ add_executable(airy_cli
     src/render/cli_render_plan.c
     src/render/cli_render_board.c
     src/core/cli_term.c
+    # 0.1.21：主题探测与配色序列整件迁出，终端件只留能力、尺寸、光标与守卫
+    src/core/cli_theme.c
     # P1-6 / IS-14（0.1.21）：C 侧行式 TUI 套件（src/tui/*）已退役，交互
     # 宿主统一为 Rust TUI（agentrt-tui）。删去的 9 个 .c 覆盖旧全屏引擎、
     # 键解析、输入/补全/历史/输入法与行式 readline；降级路径改用终端
@@ -359,6 +361,7 @@ if(BUILD_TESTS)
                        src/render/cli_render.c src/core/cli_clock.c src/core/cli_dag.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
                        src/core/cli_term.c
+                       src/core/cli_theme.c
                        src/core/cli_timeout.c src/core/cli_cfg.c)
         target_include_directories(test_cli_approval PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_approval PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
@@ -389,7 +392,7 @@ if(BUILD_TESTS)
                        src/chat/cli_chat_memory.c
                        ${CLI_GW_SRCS} src/render/cli_render.c src/core/cli_clock.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
-                       src/core/cli_dag.c src/core/cli_term.c)
+                       src/core/cli_dag.c src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_session PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_session PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
         if(AIRY_CJSON_INCLUDE_DIRS)
@@ -413,7 +416,7 @@ if(BUILD_TESTS)
                        tests/cli_test_globals.c
                        ${CLI_GW_SRCS} src/render/cli_render.c src/core/cli_clock.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
-                       src/core/cli_dag.c src/core/cli_term.c)
+                       src/core/cli_dag.c src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_errdesc PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_errdesc PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
         if(AIRY_CJSON_INCLUDE_DIRS)
@@ -436,7 +439,7 @@ if(BUILD_TESTS)
                        tests/cli_test_globals.c
                        ${CLI_GW_SRCS} src/render/cli_render.c src/core/cli_clock.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
-                       src/core/cli_dag.c src/core/cli_term.c)
+                       src/core/cli_dag.c src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_plan_empty PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_plan_empty PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
         if(AIRY_CJSON_INCLUDE_DIRS)
@@ -462,7 +465,7 @@ if(BUILD_TESTS)
                        src/cmd/cli_live.c ${CLI_GW_SRCS}
                        src/render/cli_render.c src/core/cli_clock.c src/core/cli_dag.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
-                       src/core/cli_term.c)
+                       src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_live PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_live PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
         if(AIRY_CJSON_INCLUDE_DIRS)
