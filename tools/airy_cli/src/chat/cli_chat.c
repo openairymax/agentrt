@@ -314,11 +314,19 @@ static void fail_render(int ret, int no_text)
 
 /* 工具回路：每轮 cli_chat_gw_round → gateway llm.complete 非流式单发。
  * 模型返回 tool_calls → 渲染过程卡片 + 执行 + 回填 → 续轮；不再调用工具
- * → 返回值即最终回复。护栏：轮次上限 CLI_CHAT_TOOL_MAX_ROUNDS。
+ * → 返回值即最终回复。护栏：轮次上限取 model.yaml 的 tool_rounds，未声明
+ * 时回落 CLI_CHAT_TOOL_MAX_ROUNDS。
  * 用尽后撤下工具定义并追加总结提示，保证用户拿到基于已获取信息的完整
  * 回答（此前直接采纳该过渡响应，用户只能看到一行半截文本）。
  * 失败/取消返回 NULL（错误行已在 fail_render 渲染）。 */
-static llm_response_t *chat_loop(cli_chat_msgbuf_t *buf, const char *model, int *rounds_out)
+static int tool_budget(const char *model)
+{
+    int r = cli_mdl_rounds(model);
+    return r > 0 ? r : CLI_CHAT_TOOL_MAX_ROUNDS;
+}
+
+static llm_response_t *chat_loop(cli_chat_msgbuf_t *buf, const char *model,
+                                 int max_rounds, int *rounds_out)
 {
     int rounds = 0;
     int force_summary = 0;
@@ -337,7 +345,7 @@ static llm_response_t *chat_loop(cli_chat_msgbuf_t *buf, const char *model, int 
         if (resp->choices[0].reasoning_content)
             cli_chat_reasoning_add(resp->choices[0].reasoning_content);
         int has_tools = resp->choices[0].tool_calls_json && resp->choices[0].tool_calls_json[0];
-        if (has_tools && !force_summary && rounds < CLI_CHAT_TOOL_MAX_ROUNDS) {
+        if (has_tools && !force_summary && rounds < max_rounds) {
             if (cli_chat_tool_round(buf, resp) == 0) {
                 rounds++;
                 llm_response_free(resp);
@@ -399,7 +407,7 @@ int cli_chat_reply(const char *input)
     /* 0.1.19 直印化：spinner 动画随体验面清退（agentrt-tui 承接），
      * -p 进度走 cli_trace；行式 REPL 静默等待回复。 */
     int rounds = 0;
-    llm_response_t *final_resp = chat_loop(&buf, model, &rounds);
+    llm_response_t *final_resp = chat_loop(&buf, model, tool_budget(model), &rounds);
     if (!final_resp) {
         cli_msgbuf_free(&buf);
         return -1;

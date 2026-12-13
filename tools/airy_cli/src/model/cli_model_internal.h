@@ -34,6 +34,7 @@ typedef struct {
     char id[MR_NAME_MAX];
     int local;
     int ctx; /* context_window 解析后的 token 数；0 = 未声明 */
+    int rounds; /* tool_rounds 解析后的轮次上限；0 = 未声明或越界 */
 } mr_row_t;
 
 typedef struct {

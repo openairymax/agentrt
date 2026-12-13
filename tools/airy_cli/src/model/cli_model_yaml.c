@@ -25,6 +25,14 @@ static const char *mr_node(const struct yaml_node *n, const char *key)
     return yaml_as_string(yaml_get(n, key), "");
 }
 
+/* tool_rounds：模型条目声明的工具回路轮上限（1~64）；0 = 未声明或越界，
+ * 调用方沿用 CLI 缺省。与 llm_d 的同名键同义（YF_INT）。 */
+static int mr_rounds(const struct yaml_node *row)
+{
+    long long v = yaml_as_int64(yaml_get(row, "tool_rounds"), 0);
+    return (v >= 1 && v <= 64) ? (int)v : 0;
+}
+
 /* token 字面量解析（4k/16k/128k/1M/2M 与纯十进制）；0 = 非法或未声明。
  * 与 llm_d 的 svc_tokens_parse 同口径，CLI 侧不链接 daemons 故本地持有。 */
 static int mr_tokens(const char *s)
@@ -83,6 +91,7 @@ void mr_yaml_load(const mr_ctx_t *c, mr_yaml_t *y)
         r->local = strcmp(mr_node(row, "mode"), "local") == 0 ||
                    strcmp(mr_node(row, "provision"), "managed") == 0;
         r->ctx = mr_tokens(mr_node(row, "context_window"));
+        r->rounds = mr_rounds(row);
         if (r->id[0])
             y->nrow++;
     }
@@ -108,6 +117,30 @@ int mr_ctx_tokens(const mr_ctx_t *c, const char *asset)
         }
     }
     return ctx;
+}
+
+/* 对话模型的工具轮上限（model.yaml tool_rounds）；0 = 未登记或未声明，
+ * 调用方沿用 CLI 缺省。模型名可能是 model_id 或声明的 name，两者都认。 */
+int cli_mdl_rounds(const char *model)
+{
+    mr_ctx_t c;
+    mr_yaml_t y;
+    int rounds = 0;
+
+    if (!model || !model[0])
+        return 0;
+    mr_ctx_init(&c);
+    mr_yaml_load(&c, &y);
+    if (!y.ok)
+        return 0;
+    for (size_t i = 0; i < y.nrow; i++) {
+        if (strcmp(y.row[i].id, model) == 0 ||
+            strcmp(y.row[i].name, model) == 0) {
+            rounds = y.row[i].rounds;
+            break;
+        }
+    }
+    return rounds;
 }
 
 /* 工件名去目录与 .gguf 后缀，用于和 model.yaml 的 model_id 对齐。 */

@@ -164,6 +164,11 @@ int cli_cmd_models(int argc, char *argv[]);
  */
 int cli_cmd_model(int argc, char *argv[]);
 
+/* 0.1.21 S-P0-04：model.yaml 的 tool_rounds 消费面。返回该模型的工具
+ * 回路轮上限；模型未登记或条目未声明时返回 0，调用方沿用 CLI 缺省
+ * （CLI_CHAT_TOOL_MAX_ROUNDS）。 */
+int cli_mdl_rounds(const char *model);
+
 /* 0.1.21 P0-4：安装完整性自证（`status [--json]`）。bin 目录逐文件实测
  * sha256，输出绝对路径/版本/sha256；六个核心件任一缺失 → 退出码非 0。 */
 int cli_cmd_status(int argc, char *argv[]);
