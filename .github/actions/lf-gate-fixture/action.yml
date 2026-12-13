@@ -670,7 +670,13 @@ inputs:
     # 判据消费面（gateway-dispatch/cupolas/language-policy/cognition）未变。
     # 不同步本 pin 则 memory-l3-l4 构建的仍是 1444 行旧快照，G24 定向步骤
     # 继续把该文件记为债务。
-    default: 'c181db2c0a668b7c8c0294a0f737cac5382b7e61'
+    # 589472c：memoryrovol 的 996 行 L2 index.c 拆为三件（公共 API 与嵌入
+    # 230 / HNSW 检索 342 / 建图与 KNN 395），索引结构与层特征收进
+    # index_internal.h；对外契约 layer2_feature.h 零改动，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 996 行旧快照，G24 定向步骤继续把该文件
+    # 记为债务。
+    default: '589472ca3f9fe07ad9c2e76ddfe6b1536ad23126'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
