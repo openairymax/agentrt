@@ -68,6 +68,9 @@ add_executable(airy_cli
     src/core/airy_cli_frontend.c
     # daemon_cmds.c 域拆分（2026-08-27：1480 行 → 3 个命名空间模块）
     src/cmd/airy_cli_cmd_system.c
+    # 0.1.21 G24：/rpc 解析与 /stats 分层视图各独立成件（命令契约不变）
+    src/cmd/cli_cmd_rpc.c
+    src/cmd/cli_cmd_stats.c
     # 0.1.19 §458：进程生命周期与自愈协调自 cmd_system 拆出（910 → 两件）
     src/cmd/cli_daemon_lifecycle.c
     src/cmd/airy_cli_cmd_cognition.c

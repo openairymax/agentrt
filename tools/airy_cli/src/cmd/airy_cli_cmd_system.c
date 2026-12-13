@@ -5,12 +5,14 @@
  * @file airy_cli_cmd_system.c
  * @brief System-face daemon commands: shared table, namespace and socket
  *        resolution, generic RPC printer, /daemons view, /daemon control
- *        dispatch, /stats rendering.
+ *        dispatch.
  *
  * Daemon process lifecycle and the self-heal reconcile loop live in
  * cli_daemon_lifecycle.c (§458): spawning a process and waiting for its
  * readiness depend on a different platform surface than read-only views,
  * and keeping them here pushed the file past the 800-line budget.
+ * /rpc 的解析在 cli_cmd_rpc.c、/stats 的分层视图在 cli_cmd_stats.c
+ * （0.1.21 G24）：两者只经 daemon_cmds.h 契约与本件的共享面相交。
  */
 
 #include "daemon_cmds.h"
@@ -30,10 +32,6 @@
 #include <string.h>
 
 #define CLI_GW_PROBE_TIMEOUT_MS 1000
-
-#ifdef AIRY_HAS_CJSON
-#include <cjson/cJSON.h>
-#endif
 
 /* ==================== shared infrastructure ==================== */
 
@@ -208,133 +206,8 @@ void cli_rpc_print(const char *ns, const char *method, const char *params_json)
     AIRY_FREE(result);
 }
 
-/* ==================== /rpc + /daemons ==================== */
+/* ==================== /daemons ==================== */
 
-/* /rpc 尾部 "--timeout <秒>"（0.1.21 D-8）：摘出覆盖值并返回毫秒，剩余
- * 文本去掉该后缀后写入 out 作为 JSON 参数。未出现返回 0；缺值/非法或
- * 文本超出 cap 返回 -1。
- * out 恒被写入（含无 --timeout 与空参数两种情形）：调用方据 out[0] 判空，
- * 漏写会让其把未初始化栈内存当 JSON 发出，网关侧只能回 -32700。 */
-/* 定位最后一个独立 "--timeout"（前为行首/空白）；未出现返回 NULL。 */
-static const char *rpc_find_timeout(const char *in)
-{
-    const char *p = in;
-    const char *tail = NULL;
-    while ((p = strstr(p, "--timeout")) != NULL) {
-        if (p == in || p[-1] == ' ' || p[-1] == '\t')
-            tail = p;
-        p += 9;
-    }
-    return tail;
-}
-
-/* 解析 "--timeout" 后的秒数（<=86400 且后缀仅空白）；0/-1。 */
-static int rpc_parse_sec(const char *p, int *sec_out)
-{
-    int sec = 0;
-    while (*p == ' ' || *p == '\t')
-        p++;
-    if (*p < '0' || *p > '9')
-        return -1;
-    while (*p >= '0' && *p <= '9') {
-        sec = sec * 10 + (*p - '0');
-        if (sec > 86400)
-            return -1;
-        p++;
-    }
-    while (*p == ' ' || *p == '\t')
-        p++;
-    if (sec <= 0 || *p != '\0')
-        return -1;
-    *sec_out = sec;
-    return 0;
-}
-
-static int rpc_timeout_arg(const char *in, char *out, size_t cap)
-{
-    int sec = 0;
-    size_t n;
-
-    if (cap == 0)
-        return -1;
-    out[0] = '\0';
-    const char *tail = rpc_find_timeout(in);
-    if (!tail) {
-        n = strlen(in);
-        if (n + 1 > cap)
-            return -1;
-        AIRY_MEMCPY(out, in, n + 1);
-        return 0;
-    }
-    if (rpc_parse_sec(tail + 9, &sec) != 0)
-        return -1;
-    n = (size_t)(tail - in);
-    while (n > 0 && (in[n - 1] == ' ' || in[n - 1] == '\t'))
-        n--;
-    if (n + 1 > cap)
-        return -1;
-    AIRY_MEMCPY(out, in, n);
-    out[n] = '\0';
-    return sec * 1000;
-}
-
-int cmd_rpc(const char *arg, void *ctx)
-{
-    (void)ctx;
-    if (!arg || arg[0] == '\0') {
-        cli_print_status("Sub Agent:usage", "/rpc <ns>.<method> [json参数] [--timeout 秒]");
-        cli_outf("    例: /rpc mem.search {\"query\":\"hello\"}\n");
-        cli_outf("        /rpc cupolas.check_permission {\"agent_id\":\"a\",\"action\":\"read\","
-               "\"resource\":\"fs:///tmp/x\"}\n");
-        return 0;
-    }
-    const char *dot = strchr(arg, '.');
-    if (!dot) {
-        cli_print_line("Sub Agent:用法", "需要 <ns>.<method> 形式");
-        return 0;
-    }
-    char ns[64];
-    size_t ns_len = (size_t)(dot - arg);
-    if (ns_len >= sizeof(ns)) ns_len = sizeof(ns) - 1;
-    __builtin_memcpy(ns, arg, ns_len);
-    ns[ns_len] = '\0';
-
-    char ns_resolved[64];
-    if (cli_ns_resolve(ns, ns_resolved, sizeof(ns_resolved)) != 0) {
-        cli_print_line("Sub Agent:RPC",
-                       "未知 daemon 命名空间，/daemons 查看在线列表");
-        return 0;
-    }
-
-    const char *rest = dot + 1;
-    char method[128];
-    size_t mlen = 0;
-    while (rest[mlen] && rest[mlen] != ' ') mlen++;
-    if (mlen >= sizeof(method)) mlen = sizeof(method) - 1;
-    __builtin_memcpy(method, rest, mlen);
-    method[mlen] = '\0';
-
-    const char *params = NULL;
-    char params_buf[4096];
-    int tmo_ms = 0;
-    if (rest[mlen] == ' ') {
-        tmo_ms = rpc_timeout_arg(rest + mlen + 1, params_buf, sizeof(params_buf));
-        if (tmo_ms < 0) {
-            cli_print_line("Sub Agent:用法",
-                           "参数过长或 --timeout 需要 1..86400 的秒数");
-            return 0;
-        }
-        params = params_buf[0] ? params_buf : NULL;
-    }
-
-    /* D-8：尾部 --timeout 对本次调用生效，结束后清除，避免污染后续命令。 */
-    if (tmo_ms > 0)
-        cli_tmo_set(tmo_ms);
-    cli_rpc_print(ns_resolved, method, params);
-    if (tmo_ms > 0)
-        cli_tmo_set(0);
-    return 0;
-}
 
 /* 一次 health_check 探测：rc 与结果体双条件，与 /daemon status 的
  * cli_daemon_online 保持同一判据来源（daemon_rpc_client 的返回约定）。
@@ -388,7 +261,7 @@ int cmd_daemons(const char *arg, void *ctx)
     return 0;
 }
 
-/* ==================== /daemon + /stats + simple wrappers ==================== */
+/* ==================== /daemon + simple wrappers ==================== */
 
 /* 动作与命名空间共享同一套空白分词；解析结果一律持有堆副本，
  * 释放路径不再依赖「指针是否等于静态表项」这一脆弱判定。 */
@@ -524,202 +397,6 @@ int cmd_daemon(const char *arg, void *ctx)
                        "/daemon start|stop|restart|status [ns...]（默认全部）");
 
     dm_free(ns, n);
-    return 0;
-}
-
-#ifdef AIRY_HAS_CJSON
-/* 语义缓存一行统计 + 零命中告警。 */
-static void mem_stats_cache(const char *ns, const cJSON *cache)
-{
-    char line[200];
-    const cJSON *e = cJSON_GetObjectItem(cache, "entries");
-    const cJSON *h = cJSON_GetObjectItem(cache, "hits");
-    const cJSON *m = cJSON_GetObjectItem(cache, "misses");
-    const cJSON *r = cJSON_GetObjectItem(cache, "hit_rate");
-    const cJSON *v = cJSON_GetObjectItem(cache, "evictions");
-    const cJSON *s = cJSON_GetObjectItem(cache, "state");
-    /* 三态（D-4）：disabled/empty/active；hit_rate 仅在有查询样本时呈现，
-     * 未启用时固定 unavailable，避免 -1 被误读为零命中。 */
-    char rate[16];
-    if (cJSON_IsNumber(r) && r->valuedouble >= 0.0)
-        snprintf(rate, sizeof(rate), "%.1f%%", r->valuedouble * 100.0);
-    else
-        snprintf(rate, sizeof(rate), "unavailable");
-    snprintf(line, sizeof(line),
-             "semantic cache: state=%s entries=%d hits=%d misses=%d hit_rate=%s evictions=%d",
-             cJSON_IsString(s) ? s->valuestring : "unknown", e ? e->valueint : 0,
-             h ? h->valueint : 0, m ? m->valueint : 0, rate, v ? v->valueint : 0);
-    cli_sub_print(0, ns, line);
-    if (cJSON_IsTrue(cJSON_GetObjectItem(cache, "enabled")) &&
-        (!h || h->valueint == 0) && m && m->valueint > 0)
-        cli_sub_print(0, ns, "WARN: semantic cache 已启用但有查询零命中，缓存未生效");
-}
-
-/* mem_d 统计含语义缓存命中率与上下文台账两层子对象，默认视图下拆行可读渲染；
- * --print / --json 仍输出原始 JSON 供脚本消费。 */
-static void cli_mem_stats_show(const char *ns, const char *json)
-{
-    cJSON *root = cJSON_Parse(json);
-    if (!root) {
-        cli_sub_print(0, ns, json);
-        return;
-    }
-
-    char line[200];
-    const cJSON *records = cJSON_GetObjectItem(root, "records");
-    const cJSON *max_records = cJSON_GetObjectItem(root, "max_records");
-    if (cJSON_IsNumber(records)) {
-        snprintf(line, sizeof(line), "records %d / %d",
-                 records->valueint, cJSON_IsNumber(max_records) ? max_records->valueint : 0);
-        cli_sub_print(0, ns, line);
-    }
-
-    const cJSON *cache = cJSON_GetObjectItem(root, "cache");
-    if (cJSON_IsObject(cache))
-        mem_stats_cache(ns, cache);
-
-    const cJSON *ledger = cJSON_GetObjectItem(root, "ledger");
-    if (cJSON_IsObject(ledger)) {
-        const cJSON *s = cJSON_GetObjectItem(ledger, "sessions");
-        const cJSON *e = cJSON_GetObjectItem(ledger, "entries");
-        const cJSON *t = cJSON_GetObjectItem(ledger, "total_tokens");
-        snprintf(line, sizeof(line), "ledger: sessions=%d entries=%d total_tokens=%d",
-                 s ? s->valueint : 0, e ? e->valueint : 0, t ? t->valueint : 0);
-        cli_sub_print(0, ns, line);
-    }
-
-    cJSON_Delete(root);
-}
-
-/* llm_d 统计含进程内缓存命中率与逐模型 token/成本累计。 */
-static void cli_llm_stats_show(const char *ns, const char *json)
-{
-    cJSON *root = cJSON_Parse(json);
-    if (!root) {
-        cli_sub_print(0, ns, json);
-        return;
-    }
-
-    char line[200];
-    const cJSON *size = cJSON_GetObjectItem(root, "llm_cache_size");
-    const cJSON *cap = cJSON_GetObjectItem(root, "llm_cache_capacity");
-    const cJSON *h = cJSON_GetObjectItem(root, "llm_cache_hits");
-    const cJSON *m = cJSON_GetObjectItem(root, "llm_cache_misses");
-    const cJSON *r = cJSON_GetObjectItem(root, "llm_cache_hit_rate");
-    if (size || h) {
-        snprintf(line, sizeof(line),
-                 "llm cache: size=%d/%d hits=%d misses=%d hit_rate=%.1f%%",
-                 size ? size->valueint : 0, cap ? cap->valueint : 0, h ? h->valueint : 0,
-                 m ? m->valueint : 0, r ? r->valuedouble * 100.0 : 0.0);
-        cli_sub_print(0, ns, line);
-    }
-
-    const cJSON *cost = cJSON_GetObjectItem(root, "cost");
-    const cJSON *models = cJSON_IsObject(cost) ? cJSON_GetObjectItem(cost, "models") : NULL;
-    if (cJSON_IsArray(models)) {
-        cJSON *entry = NULL;
-        cJSON_ArrayForEach(entry, models) {
-            const cJSON *name = cJSON_GetObjectItem(entry, "model");
-            const cJSON *in = cJSON_GetObjectItem(entry, "prompt_tokens");
-            const cJSON *out = cJSON_GetObjectItem(entry, "completion_tokens");
-            const cJSON *usd = cJSON_GetObjectItem(entry, "cost_usd");
-            snprintf(line, sizeof(line), "usage %s: in=%d out=%d cost=$%.6f",
-                     cJSON_IsString(name) ? name->valuestring : "?", in ? in->valueint : 0,
-                     out ? out->valueint : 0, usd ? usd->valuedouble : 0.0);
-            cli_sub_print(0, ns, line);
-        }
-    }
-
-    cJSON_Delete(root);
-}
-
-/* think_d 推理语言网关统计：Tokenizer 特征校准状态与逐模型语言画像。
- * 默认视图拆分呈现校准漂移；--print / --json 输出原始 JSON。 */
-static void cli_lang_stats_show(const char *ns, const char *json)
-{
-    cJSON *root = cJSON_Parse(json);
-    if (!root) {
-        cli_sub_print(0, ns, json);
-        return;
-    }
-
-    char line[200];
-    const cJSON *pc = cJSON_GetObjectItem(root, "process_count");
-    const cJSON *cc = cJSON_GetObjectItem(root, "calibrate_count");
-    const cJSON *dd = cJSON_GetObjectItem(root, "drift_detected");
-    const cJSON *ri = cJSON_GetObjectItem(root, "recalibrate_interval");
-    snprintf(line, sizeof(line), "lang gateway: process=%d calibrate=%d drift=%d interval=%d",
-             pc ? pc->valueint : 0, cc ? cc->valueint : 0,
-             dd ? dd->valueint : 0, ri ? ri->valueint : 0);
-    cli_sub_print(0, ns, line);
-
-    const cJSON *profiles = cJSON_GetObjectItem(root, "profiles");
-    if (cJSON_IsArray(profiles)) {
-        cJSON *p = NULL;
-        cJSON_ArrayForEach(p, profiles) {
-            const cJSON *mid = cJSON_GetObjectItem(p, "model_id");
-            const cJSON *fam = cJSON_GetObjectItem(p, "family");
-            const cJSON *nl = cJSON_GetObjectItem(p, "native_lang");
-            const cJSON *ratio = cJSON_GetObjectItem(p, "lang_ratio");
-            const cJSON *conf = cJSON_GetObjectItem(p, "lang_confidence");
-            snprintf(line, sizeof(line),
-                     "profile %s: family=%s native=%s ratio=%.3f conf=%.3f",
-                     cJSON_IsString(mid) ? mid->valuestring : "?",
-                     cJSON_IsString(fam) ? fam->valuestring : "?",
-                     cJSON_IsString(nl) ? nl->valuestring : "?",
-                     ratio ? ratio->valuedouble : 0.0,
-                     conf ? conf->valuedouble : 0.0);
-            cli_sub_print(0, ns, line);
-        }
-    }
-
-    cJSON_Delete(root);
-}
-#endif /* AIRY_HAS_CJSON */
-
-static void cli_stats_print(const char *ns, const char *method)
-{
-    if (strcmp(ns, "lang") == 0) {
-#ifdef AIRY_HAS_CJSON
-        if (!g_cli_print_mode && !g_cli_json_mode) {
-            char *result = NULL;
-            if (cli_gw_call("think.lang_stats", NULL, CLI_RPC_TIMEOUT_MS, &result) == 0 &&
-                result) {
-                cli_lang_stats_show(ns, result);
-                AIRY_FREE(result);
-                return;
-            }
-            AIRY_FREE(result);
-        }
-#endif
-        cli_rpc_print("think", "lang_stats", NULL);
-        return;
-    }
-#ifdef AIRY_HAS_CJSON
-    if (!g_cli_print_mode && !g_cli_json_mode &&
-        (strcmp(ns, "mem") == 0 || strcmp(ns, "llm") == 0)) {
-        char method_buf[32];
-        snprintf(method_buf, sizeof(method_buf), "%s.get_stats", ns);
-        char *result = NULL;
-        if (cli_gw_call(method_buf, NULL, CLI_RPC_TIMEOUT_MS, &result) == 0 && result) {
-            if (strcmp(ns, "mem") == 0)
-                cli_mem_stats_show(ns, result);
-            else
-                cli_llm_stats_show(ns, result);
-            AIRY_FREE(result);
-            return;
-        }
-        AIRY_FREE(result);
-    }
-#endif
-    cli_rpc_print(ns, method, NULL);
-}
-
-int cmd_stats(const char *arg, void *ctx)
-{
-    (void)ctx;
-    if (arg && arg[0]) cli_stats_print(arg, "get_stats");
-    else { for (size_t i = 0; i < CLI_DAEMONS_COUNT; i++) cli_stats_print(CLI_DAEMONS[i].ns, "get_stats"); }
     return 0;
 }
 
