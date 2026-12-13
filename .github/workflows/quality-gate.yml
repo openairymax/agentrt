@@ -251,24 +251,56 @@ jobs:
           # 与退出码，artifact 不会是一份无信息的空文件。
           set +e
           script="$RUNNER_TEMP/airymaxhub/tools/scripts/ci/quality/gates/quality-gate.sh"
-          : > /tmp/quality-gate.log
-          printf '# command: bash %s\n# started: %s\n' \
-            "$script" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /tmp/quality-gate.log
-          # 取料溯源：台账与门禁脚本来自 tools/docs 镜像 HEAD，而本 run 由
-          # agentrt push 触发，两者不同步时红因会指向一份不是当前树的台账
-          # （run 48804433806 实证：pin 重登记在 run 启动后 40 秒落库，判红
-          # 仍按旧 pin）。把实际取用的各仓 HEAD 写进日志首部，红蓝两侧都能
-          # 直接对齐到判据版本，不必再靠时间戳推断。
-          printf '# prov: %-28s %s\n' agentrt "$GITHUB_SHA" >> /tmp/quality-gate.log
-          for r in tools docs agent-workload/products \
-                   agent-workload/ecosystem agent-workload/sdk; do
-            printf '# prov: %-28s %s\n' "$r" \
-              "$(git -C "$RUNNER_TEMP/airymaxhub/$r" rev-parse HEAD 2>/dev/null \
-                 || echo absent)" >> /tmp/quality-gate.log
+          UMB="$RUNNER_TEMP/airymaxhub"
+          run_gates() {
+            : > /tmp/quality-gate.log
+            printf '# command: bash %s\n# started: %s\n' \
+              "$script" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /tmp/quality-gate.log
+            # 取料溯源：台账与门禁脚本来自 tools/docs 镜像 HEAD，而本 run 由
+            # agentrt push 触发，两者不同步时红因会指向一份不是当前树的台账
+            # （run 48804433806 实证：pin 重登记在 run 启动后 40 秒落库，判红
+            # 仍按旧 pin）。把实际取用的各仓 HEAD 写进日志首部，红蓝两侧都能
+            # 直接对齐到判据版本，不必再靠时间戳推断。
+            printf '# prov: %-28s %s\n' agentrt "$GITHUB_SHA" >> /tmp/quality-gate.log
+            for r in tools docs agent-workload/products \
+                     agent-workload/ecosystem agent-workload/sdk; do
+              printf '# prov: %-28s %s\n' "$r" \
+                "$(git -C "$UMB/$r" rev-parse HEAD 2>/dev/null \
+                   || echo absent)" >> /tmp/quality-gate.log
+            done
+            bash "$script" >> /tmp/quality-gate.log 2>&1
+            local rc=$?
+            printf '# exit code: %s\n' "$rc" >> /tmp/quality-gate.log
+            return $rc
+          }
+          # 台账漂移重试（run 49111400233 实证）：被测 products 树与台账来源
+          # tools 各自按镜像 HEAD 取料，两者不必来自同一推进批次。本轮守卫
+          # 修复 12:50:38 落库、对应台账 12:51:13 才落库，clone 恰好夹在中间，
+          # LocBudget/G42 按旧台账判「cupolas 超账 +15」——红因指向一份在镜像
+          # HEAD 上已不存在的台账。真正的不变量是「台账覆盖被测树」，不是
+          # 「台账在克隆那一瞬间覆盖」；故刷新台账来源后整体复跑一次。台账
+          # 真缺时复跑同样判红，不会掩盖未登记的增量，只是把取料错配与真欠账
+          # 分开。复跑上限 1 次，避免掩盖持续漂移。
+          attempt=0
+          while :; do
+            attempt=$((attempt + 1))
+            run_gates
+            rc=$?
+            [ $rc -eq 0 ] && break
+            [ $attempt -ge 2 ] && break
+            if ! grep -qE '超账|超 pin|账[一二三].*实测=.*>|LedgerConsistency - FAILED' \
+                 /tmp/quality-gate.log; then
+              break
+            fi
+            echo "::warning::台账漂移疑似取料错配（第 ${attempt} 次），刷新 tools 后复跑"
+            git -C "$UMB/tools" fetch -q --filter=blob:none origin main || break
+            git -C "$UMB/tools" reset -q --hard FETCH_HEAD || break
+            sleep 30
           done
-          bash "$script" >> /tmp/quality-gate.log 2>&1
-          rc=$?
-          printf '# exit code: %s\n' "$rc" >> /tmp/quality-gate.log
+          if [ $attempt -gt 1 ]; then
+            printf '# note: ledger drift retry, attempts=%s\n' "$attempt" \
+              >> /tmp/quality-gate.log
+          fi
           # 判红门禁名与汇总行提为 annotation：它们在完整日志里散落各处，
           # 只靠 tail 窗口会被挤出视图，是取证的第一入口。
           # 回显统一剥 ANSI 颜色码：annotation 与视图都不渲染转义序列，
