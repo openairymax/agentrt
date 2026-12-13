@@ -791,9 +791,15 @@ jobs:
           export PATH="$(cygpath -u "${VCPKG_INSTALLATION_ROOT}")/installed/x64-windows/bin:${PATH}"
           VDIR="$(cygpath -u "${RUNNER_TEMP}")/airy-gate-a4"
           LOG="$(cygpath -u "${RUNNER_TEMP}")/ctest.log"
-          bash scripts/gate_home_isolate.sh selftest --verdict-dir "${VDIR}"
-          bash scripts/gate_home_isolate.sh run --leg tests --verdict-dir "${VDIR}" -- \
-            bash .github/scripts/run-ctest.sh --tag windows --config Release --log "${LOG}"
+          # 本步自身的输出必须落盘：selftest 阶段失败时 ctest.log 不会生成，
+          # triage 与 artifact 都只能看到一份空目录（run 49114752049 实证：
+          # 本步 23 秒即红，既无 issue 也无日志可读）。
+          set -eo pipefail
+          {
+            bash scripts/gate_home_isolate.sh selftest --verdict-dir "${VDIR}"
+            bash scripts/gate_home_isolate.sh run --leg tests --verdict-dir "${VDIR}" -- \
+              bash .github/scripts/run-ctest.sh --tag windows --config Release --log "${LOG}"
+          } 2>&1 | tee "$(cygpath -u "${RUNNER_TEMP}")/ctest-step.log"
 
       # A-5 在 Windows 上补判据：输出泵本轮起两端同源（首个字节才建 .out），
       # 故「静默 daemon 不留 0 字节日志」这条承诺在 Windows 上也可判。此前
@@ -813,7 +819,7 @@ jobs:
       # 定位，需真实调用栈定位。仅测试失败时触发（构建失败时没有可调试的
       # 产物，栈捕获无对象）；runner 无 cdb 则静默跳过（记录说明），不阻塞门禁。
       - name: Triage ctest crash stacks (cdb)
-        if: steps.tests.outcome == 'failure'
+        if: failure() && steps.tests.outcome == 'failure'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -898,7 +904,7 @@ jobs:
       # 单测超时逐个拖死，把 job 顶到 90 分钟护栏才收场（实测一次）。判据
       # 只在测试段失败时才有意义，构建段失败直接把现场留给上一步的日志。
       - name: Rerun failed tests & dump to ci-debug issue
-        if: steps.tests.outcome == 'failure'
+        if: failure() && steps.tests.outcome == 'failure'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
@@ -918,6 +924,7 @@ jobs:
           path: |
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/ctest.log
+            ${{ runner.temp }}/ctest-step.log
             ${{ runner.temp }}/ctest-rerun.log
             ${{ runner.temp }}/ctest-triage.log
           if-no-files-found: ignore
