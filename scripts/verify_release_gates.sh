@@ -1696,6 +1696,7 @@ _wc="$ROOT/daemons/mem_d/src/engine/compress.c"
 _wh="$ROOT/daemons/mem_d/src/engine/compress.h"
 _wch="$ROOT/daemons/mem_d/src/handlers/cache_handlers.c"
 _wsr="$ROOT/daemons/llm_d/src/rpc/service_request.c"
+_wsc="$ROOT/daemons/llm_d/src/rpc/service_cache.c"
 _wlh="$ROOT/daemons/mem_d/src/handlers/ledger_handlers.c"
 section "AA" "B5 压缩/缓存安全门禁（V5.1~V5.3 fail-closed 防回潮）"
 
@@ -1709,11 +1710,11 @@ else
 fi
 
 if grep -q 'mem_cache_admit' "$_wch" \
-    && grep -q '!cacheable' "$_wsr" \
+    && grep -q '!cacheable' "$_wsc" \
     && grep -q 'manager->cacheable' "$_wsr"; then
     ok "AA2 V5.2 缓存双门在位（调用方 cacheable 声明 + mem_d 敏感面 admit 拒绝）"
 else
-    bad "AA2 V5.2 缓存敏感面双门缺失（cache_handlers/service_request）"
+    bad "AA2 V5.2 缓存敏感面双门缺失（cache_handlers/service_cache/service_request）"
 fi
 
 if grep -q 'gate->acr < COMPRESS_GATE_MIN_ACR' "$_wc" \
