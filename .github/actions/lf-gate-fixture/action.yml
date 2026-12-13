@@ -719,7 +719,14 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 652 行旧快照，G24 定向步骤继续把该
     # 文件记为债务。
-    default: '7815b3f49c0dfd37f01288473c5a1cf561f37ea6'
+    # 2470c67：memoryrovol 的 646 行 retrieval/cache.c 按职责拆为五件
+    # （生命周期与配置 127 / 哈希表与 LRU 原语 87 / 读路径 125 / 写路径与
+    # 淘汰 162 / 统计与清扫 134），缓存节点、统计与实例结构收进
+    # cache_internal.h；该模块无公共头声明与外部调用方，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 646 行旧快照，G24 定向步骤继续把该
+    # 文件记为债务。
+    default: '2470c676c37ff9880a517829216db09cd472ee9d'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
