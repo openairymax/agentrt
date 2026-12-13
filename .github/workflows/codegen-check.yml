@@ -3,8 +3,10 @@ name: Codegen Checks
 # 校验类流水线，触发器语义：
 #   - codegen 漂移检查（syscall / daemons）：push/PR 常开（纯 python3，
 #     无编译依赖，开销小）；
-#   - ssot registry 校验：仅 workflow_dispatch 手动（较重——clone 伞仓
-#     只读数据源 + 初始化嵌套子模块），不随 push/PR 自动跑。
+#   - ssot registry 校验：较重——clone 伞仓只读数据源 + 初始化嵌套子模块，
+#     故不随 push/PR 自动跑；但「仅 workflow_dispatch」等于把判据交给人的
+#     记忆，实际从未执行（每次推送该作业 0 步、0 分钟、skipped）。改为
+#     每周定时 + 手动两条入口，判据至少以周为周期自证。
 
 on:
   push:
@@ -18,6 +20,10 @@ on:
   # 才在 main 上首次暴露 codegen 漂移。
   pull_request:
   workflow_dispatch:
+  # registry 的宿主在伞仓，agentrt 的 push 事件看不到它的变更；定时跑
+  # 是唯一不依赖人工的发现路径。
+  schedule:
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: read
@@ -122,7 +128,7 @@ jobs:
   # registry 与校验脚本位于伞仓数据（docs / tools / agent-workload），
   # 故本 job 克隆伞仓 GitHub 镜像到临时区并初始化子模块后运行校验。
   ssot-registry-validate:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
