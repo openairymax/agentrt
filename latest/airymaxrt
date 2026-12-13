@@ -2129,14 +2129,22 @@ case "$CMD" in
             printf '%s' "$_k"
         }
         _dn_probe() {
-            local _k _c
+            local _k _c _try
             _k="$(_dn_key "$2")"
             [ -n "$_k" ] || { printf '401'; return 0; }
             _k="${_k//\\/\\\\}"
             _k="${_k//\"/\\\"}"
-            _c="$(printf 'header = "Authorization: Bearer %s"\n' "$_k" |
-                curl -sS -K - -o /dev/null -w '%{http_code}' --max-time 5 \
-                    "${1%/}/models" 2>/dev/null || true)"
+            # 单次 5s 会把「握手偶发卡死」判成端点不可达：285H 实测同一命令
+            # 5 次里 1 次在 namelookup 0.006s 后干等到 5.0s 超时，而前后两次
+            # 都在 0.15s 回 401。判据要么给足预算，要么重试，二者取一都会
+            # 继续误报，故两次尝试 + 每次 12s。
+            for _try in 1 2; do
+                _c="$(printf 'header = "Authorization: Bearer %s"\n' "$_k" |
+                    curl -sS -K - -o /dev/null -w '%{http_code}' \
+                        --connect-timeout 5 --max-time 12 \
+                        "${1%/}/models" 2>/dev/null || true)"
+                [ "$_c" = "000" ] || break
+            done
             case "$_c" in 2?? | 401 | 403 | 000) ;; *) _c=000 ;; esac
             printf '%s' "$_c"
         }
@@ -2167,7 +2175,7 @@ case "$CMD" in
                             401 | 403)
                                 _dn_fail "provider ${_dn_mn}: key 无效（HTTP ${_dn_code}）——检查 $AIRY_CFG_DIR/secrets.env 的 ${_dn_me}"
                                 ;;
-                            000) _dn_warn "provider ${_dn_mn}: 端点不可达（${_dn_mu}）——检查网络或 base_url" ;;
+                            000) _dn_warn "provider ${_dn_mn}: 端点不可达或握手超时（${_dn_mu}，两次尝试）——检查网络、DNS 或 base_url" ;;
                             *) _dn_pass "provider ${_dn_mn}: 端点可达（HTTP ${_dn_code}，未校验鉴权）" ;;
                         esac
                     fi

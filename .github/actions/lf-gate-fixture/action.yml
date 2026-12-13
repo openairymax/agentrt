@@ -429,7 +429,9 @@ inputs:
     # $AIRY_HOME/agents/main.agent.yaml 判定 agent 包）。旧 pin 的 tui 只查
     # lib/agents 目录树，真实安装树必报「agent 包: 未找到」，AF1 双面一致
     # 判据也会把 latest 与 sdk 启动器判成两份不同实现。
-    default: '9f8289f76679568ea6fa0d5b4b36b4f6b719196d'
+    # 488dc09：sdk 再前推（tui d43d95c，doctor --online 单次 5s 会把握手卡死
+    # 误判为端点不可达；改为 12s 预算 + 000 重试一次）。
+    default: '488dc091e76f401b38b5f722c5012c97c3b3f45a'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
