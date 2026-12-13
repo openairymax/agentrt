@@ -186,7 +186,13 @@ inputs:
     # 际落盘的 $AIRY_HOME/agents/main.agent.yaml 判定；--online 探测改为
     # 12s 预算 + 000 重试一次）。旧 pin 的启动器在真实安装树必报「agent
     # 包: 未找到」，且把 285H 上偶发的握手卡死判成端点不可达。
-    default: '488dc091e76f401b38b5f722c5012c97c3b3f45a'
+    # 16d95dc：前推至 6cf406f（JSON-RPC 信封单点构造 + HTTP 状态诚实化）。
+    # 旧 pin 的 tui 把网关 5xx 的 HTML 错误页报成「Failed to parse」，把
+    # 网关不可用误诊为协议错误；审批面更把「没问到网关」降级成空列表 /
+    # false，等于谎称当前无待审批。门禁快照与发行包都会停在误诊面。本笔
+    # 只改 src/client，启动器 scripts/airymaxrt 两 pin 零差异，AF1 双面
+    # 判据不因本前推而变。
+    default: '16d95dcb17424ecd2b86f7d563356c615e29dde2'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
