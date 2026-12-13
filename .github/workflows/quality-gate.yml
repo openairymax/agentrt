@@ -825,6 +825,15 @@ jobs:
             test_gccp_strategy test_metacognition_calibration test_mc_learn_loop \
             --parallel "$(nproc)"
 
+      # 第四批：意图解析、反应式规划与认知进化三个套件。三者在 standalone
+      # 形态下直编其机制侧实现单元（id_utils/gccp_goal、plan_model），不依赖
+      # 机制核目标，属本作业可建面内最后三个无判据的策略套件。
+      - name: Build intent/reactive/evolution suites
+        run: |
+          cmake --build "$RUNNER_TEMP/cog_build" --target \
+            test_intent_parser test_plan_reactive test_cognitive_evolution \
+            --parallel "$(nproc)"
+
       # ctest 对「测试集合为空」恒返回 0：目标改名或注册条件漂移会让本作业
       # 在全绿外观下退化成空跑，故先点名断言该用例确已注册。
       - name: Run grad suite
@@ -889,6 +898,26 @@ jobs:
           ctest --test-dir "$RUNNER_TEMP/cog_build" -R "$pat" --no-tests=error \
             --output-on-failure | tee "$RUNNER_TEMP/cog-batch3.log"
           grep -qE '100% tests passed, 0 tests failed out of 3' "$RUNNER_TEMP/cog-batch3.log" || {
+            echo "::error::this batch must execute exactly 3 cognition suites"
+            exit 1
+          }
+
+      # 第四批沿用同一套双向断言，批内套件数仍为 3，红时可归因到单个用例。
+      - name: Run intent/reactive/evolution suites
+        run: |
+          set -euo pipefail
+          suites="cognition_intent_parser_tests cognition_plan_reactive_tests cognition_evolution_tests"
+          for n in $suites; do
+            ctest --test-dir "$RUNNER_TEMP/cog_build" -N \
+              | grep -qE "Test +#0*[0-9]+: ${n}$" || {
+                echo "::error::${n} not registered in the build"
+                exit 1
+              }
+          done
+          pat="^($(echo "$suites" | tr ' ' '|'))$"
+          ctest --test-dir "$RUNNER_TEMP/cog_build" -R "$pat" --no-tests=error \
+            --output-on-failure | tee "$RUNNER_TEMP/cog-batch4.log"
+          grep -qE '100% tests passed, 0 tests failed out of 3' "$RUNNER_TEMP/cog-batch4.log" || {
             echo "::error::this batch must execute exactly 3 cognition suites"
             exit 1
           }
