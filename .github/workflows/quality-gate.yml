@@ -237,6 +237,22 @@ jobs:
             test -f "$UMB/agent-workload/products/cupolas/CMakeLists.txt" \
               || { echo "::error::products/cupolas tree incomplete"; exit 1; }
           fi
+          # 输入快照：把本步实际取到的各仓 HEAD 连同其上游 URL 落成一张表。
+          # 取料溯源（下一 job 的 # prov）记录「判了什么」，本表回答另一件事：
+          # 「判完时上游是否已经变了」。两表合起来才能区分「判据不成立」与
+          # 「判据针对的树已被上游取代」，后者重跑一次即可定论。
+          inputs="$RUNNER_TEMP/airy-inputs.tsv"
+          : > "$inputs"
+          for rel in tools docs agent-workload/products \
+                     agent-workload/ecosystem agent-workload/sdk; do
+            case "$rel" in
+              docs) url=https://atomgit.com/openairymax/docs.git ;;
+              *) url="https://github.com/openairymax/${rel#agent-workload/}.git" ;;
+            esac
+            printf '%s\t%s\t%s\n' "$rel" \
+              "$(git -C "$UMB/$rel" rev-parse HEAD)" "$url" >> "$inputs"
+          done
+          cat "$inputs"
 
       - name: Run quality gates (tools orchestrator)
         env:
@@ -273,14 +289,47 @@ jobs:
             printf '# exit code: %s\n' "$rc" >> /tmp/quality-gate.log
             return $rc
           }
-          # 台账漂移重试（run 49111400233 实证）：被测 products 树与台账来源
-          # tools 各自按镜像 HEAD 取料，两者不必来自同一推进批次。本轮守卫
-          # 修复 12:50:38 落库、对应台账 12:51:13 才落库，clone 恰好夹在中间，
-          # LocBudget/G42 按旧台账判「cupolas 超账 +15」——红因指向一份在镜像
-          # HEAD 上已不存在的台账。真正的不变量是「台账覆盖被测树」，不是
-          # 「台账在克隆那一瞬间覆盖」；故刷新台账来源后整体复跑一次。台账
-          # 真缺时复跑同样判红，不会掩盖未登记的增量，只是把取料错配与真欠账
-          # 分开。复跑上限 1 次，避免掩盖持续漂移。
+          # 取料漂移重试（run 49111400233 实证）：门禁判的是 assemble 那一刻
+          # 克隆到的各仓快照，而推送方（本仓与伞仓链）可能在本 job 启动后才
+          # 陆续落库。本轮守卫修复 12:50:38 落库、对应台账 12:51:13 才落库，
+          # clone 恰好夹在中间，LocBudget/G42 按旧台账判「cupolas 超账 +15」
+          # ——红因指向一份在上游已不存在的树。
+          #
+          # 此前以「失败文本含台账字样」为复跑条件：那是把症状当判据，只覆盖
+          # 台账一类漂移，Compile / 跨仓门因旧树判红时不会被复跑，而真欠账
+          # 恰含同样字样时又会无谓复跑。真正的不变量是「判红须针对上游当前
+          # 状态」，故改为按 assemble 落下的输入快照比对上游 HEAD：有漂移即
+          # 刷新漂移仓库并整体复跑一次（上限 1 次，避免掩盖持续漂移）。上游
+          # 未动而判红时不再复跑——那是判据本身不成立，必须原样暴露。
+          inputs="$RUNNER_TEMP/airy-inputs.tsv"
+          drift_list() {
+            while IFS=$'\t' read -r rel sha url; do
+              [ -n "${rel:-}" ] || continue
+              now="$(git ls-remote "$url" refs/heads/main 2>/dev/null | cut -f1)"
+              [ -n "$now" ] || continue
+              [ "$now" = "$sha" ] || printf '%s %s..%s ' \
+                "$rel" "${sha:0:7}" "${now:0:7}"
+            done < "$inputs"
+          }
+          refresh_drift() {
+            while IFS=$'\t' read -r rel sha url; do
+              [ -n "${rel:-}" ] || continue
+              dir="$UMB/$rel"
+              now="$(git ls-remote "$url" refs/heads/main 2>/dev/null | cut -f1)"
+              [ -n "$now" ] || continue
+              [ "$now" = "$(git -C "$dir" rev-parse HEAD 2>/dev/null)" ] && continue
+              # products 须保全历史（L-9 判祖先链），该仓按全量取回，其余
+              # 仓无祖先链判据，浅取即可。
+              if [ "$rel" = "agent-workload/products" ]; then
+                git -C "$dir" fetch -q origin main || return 1
+              else
+                git -C "$dir" fetch -q --depth 1 origin main || return 1
+              fi
+              git -C "$dir" reset -q --hard FETCH_HEAD || return 1
+              git -C "$dir" submodule update --init --recursive >/dev/null 2>&1 || true
+              printf '# refresh: %s -> %s\n' "$rel" "${now:0:7}"
+            done < "$inputs"
+          }
           attempt=0
           while :; do
             attempt=$((attempt + 1))
@@ -288,17 +337,20 @@ jobs:
             rc=$?
             [ $rc -eq 0 ] && break
             [ $attempt -ge 2 ] && break
-            if ! grep -qE '超账|超 pin|账[一二三].*实测=.*>|LedgerConsistency - FAILED' \
-                 /tmp/quality-gate.log; then
-              break
+            drifted="$(drift_list)"
+            if [ -n "$drifted" ]; then
+              printf '# drift: %s\n' "$drifted" >> /tmp/quality-gate.log
+              echo "::warning::取料漂移（第 ${attempt} 次，判红后上游已前进）：${drifted}"
+              refresh_drift >> /tmp/quality-gate.log 2>&1 || break
+              sleep 20
+              continue
             fi
-            echo "::warning::台账漂移疑似取料错配（第 ${attempt} 次），刷新 tools 后复跑"
-            git -C "$UMB/tools" fetch -q --filter=blob:none origin main || break
-            git -C "$UMB/tools" reset -q --hard FETCH_HEAD || break
-            sleep 30
+            # 兜底：ls-remote 全部不可达时无从比对上游，只能退回按失败文本
+            # 判断——此时不做复跑，宁可让红因原样呈现，也不掩盖真欠账。
+            break
           done
           if [ $attempt -gt 1 ]; then
-            printf '# note: ledger drift retry, attempts=%s\n' "$attempt" \
+            printf '# note: input drift retry, attempts=%s\n' "$attempt" \
               >> /tmp/quality-gate.log
           fi
           # 判红门禁名与汇总行提为 annotation：它们在完整日志里散落各处，
