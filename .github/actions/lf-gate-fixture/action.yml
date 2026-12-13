@@ -182,7 +182,11 @@ inputs:
     # 74da5ed：前推至 4ed9846（技能投递失败不再假报成功：通道关闭即报错、
     # 退避重投、用尽后 System 行披露）。旧 pin 的装配快照仍会声称「已沉淀」
     # 而重启后丢记录，IS-12 的判据无面可读。
-    default: '74da5ed78fb0f2a81ef034bcb4054ca9bdf2dc25'
+    # 488dc09：前推至 d43d95c（doctor 两处判据诚实化：agent 包按安装器实
+    # 际落盘的 $AIRY_HOME/agents/main.agent.yaml 判定；--online 探测改为
+    # 12s 预算 + 000 重试一次）。旧 pin 的启动器在真实安装树必报「agent
+    # 包: 未找到」，且把 285H 上偶发的握手卡死判成端点不可达。
+    default: '488dc091e76f401b38b5f722c5012c97c3b3f45a'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -425,13 +429,7 @@ inputs:
     # 豁免的 agent_d 净增 35 原始行，V16.1 与 Gate 18 判红（run 48995597151
     # 实证 3 门失败）；基线注释同步改写，不 bump 则 CI 取到旧注释与旧
     # daemons 指针，判据面与事实再次分叉。
-    # 9f8289f：sdk 前推至 9f8289f（tui 5287076，doctor 改按安装器实际落盘的
-    # $AIRY_HOME/agents/main.agent.yaml 判定 agent 包）。旧 pin 的 tui 只查
-    # lib/agents 目录树，真实安装树必报「agent 包: 未找到」，AF1 双面一致
-    # 判据也会把 latest 与 sdk 启动器判成两份不同实现。
-    # 488dc09：sdk 再前推（tui d43d95c，doctor --online 单次 5s 会把握手卡死
-    # 误判为端点不可达；改为 12s 预算 + 000 重试一次）。
-    default: '488dc091e76f401b38b5f722c5012c97c3b3f45a'
+    default: '8de4fe9209234a0e88488950850f3e1dc6cc1119'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
