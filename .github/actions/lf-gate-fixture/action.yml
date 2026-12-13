@@ -691,7 +691,14 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 1226 行旧快照，G24 定向步骤继续把该
     # 文件记为债务。
-    default: 'cedb3169b62e4f2c5b5f0ea78602a6346b9506b2'
+    # e4f04e3：memoryrovol 的 714 行 layer1_raw/storage.c 按职责拆为三件
+    # （单条记录读写删与墓碑 251 / 路径与实例生命周期 223 / 批量枚举与刷盘
+    # 205），实例结构、队列类型与平台包含收进 storage_internal.h；对外契约
+    # layer1_raw.h 零改动，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 714 行旧快照，G24 定向步骤继续把该
+    # 文件记为债务。
+    default: 'e4f04e37e1499c119a6d6097797e1ae92c1131bb'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
