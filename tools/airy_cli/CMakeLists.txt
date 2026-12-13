@@ -114,6 +114,8 @@ add_executable(airy_cli
     src/core/cli_timeout.c
     src/core/cli_dag.c
     src/cmd/cli_cmds.c
+    # 0.1.21 G24：/chain 与 /hall 的视图/审计自 cli_cmds.c 拆出
+    src/cmd/cli_cmd_chain.c
     # 0.1.21 P0-4：status 自证面（bin 绝对路径/版本/实测 sha256）
     src/cmd/cli_status.c
     # cli_render.c：渲染域唯一机制件（0.1.19 M5-3：直印化后体验渲染三件
