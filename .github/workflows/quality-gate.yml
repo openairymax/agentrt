@@ -363,6 +363,13 @@ jobs:
               [ -d "$UMB/$rel/.git" ] || continue
               git -C "$UMB/$rel" submodule update --init --recursive >/dev/null 2>&1 || true
             done < "$pins"
+            # agentrt 是触发器自己的工作区（装配段 ln -s 接入），不是取料仓；
+            # apply-input-pins.sh 检出 agent-workload 新 pin 时会把占位的软链
+            # 当受管路径清掉，门禁随即对着空树判红（run 49156171214 实证：
+            # 21 门 0s 全红，缺 atoms/coreloopthree/include/grad.h）。重取后
+            # 必须按同一装配口径重接，否则漂移重试反而把树打空。
+            rm -rf "$UMB/agent-workload/agentrt"
+            ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
             printf '# refresh: umbrella snapshot advanced\n'
           }
           attempt=0
