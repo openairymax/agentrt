@@ -399,11 +399,13 @@ jobs:
           fi
           # 判红门禁名与汇总行提为 annotation：它们在完整日志里散落各处，
           # 只靠 tail 窗口会被挤出视图，是取证的第一入口。
-          # 回显统一剥 ANSI 颜色码：annotation 与视图都不渲染转义序列，
-          # 残留码会把判据行糊成不可读噪声。
+          # 解析统一交给 gate-report.py：workflow 里再写一份 grep 判据，两份
+          # 判据迟早互相矛盾（r91 取证即遇到作业日志提示五门判红、artifact
+          # 里只有一门 FAILED），annotation 与 JSON/markdown 必须同源。
+          # 回显统一剥 ANSI 颜色码：annotation 与视图都不渲染转义序列。
           if [ $rc -ne 0 ]; then
-            grep -E '\[ERR\].*GATE:.*FAILED|GATE\(S\) FAILED|WARNING\(S\) TREATED' /tmp/quality-gate.log \
-              | sed -E 's/\x1b\[[0-9;]*m//g; s/^/::error::  /' | head -20
+            python3 .github/scripts/gate-report.py \
+              --log /tmp/quality-gate.log --annotate
             echo "::error::quality gates FAILED rc=$rc"
           fi
           grep -vE 'libselinux\.so\.1: no version information' /tmp/quality-gate.log \
@@ -424,32 +426,33 @@ jobs:
       # 而「降级门禁的名字」只存在于该日志里：视图上只剩
       # `WARNING(S): 3 gate(s) degraded` 一个计数。计数无法定位、也无法判断
       # 某个门禁是否长期降级（run 48989399975 实证：3 个降级门禁查不到名字）。
-      # 这里把降级清单与最慢十段提为 step summary，成功 run 同样可审计。
+      # 这里把逐门结论提为 step summary，成功 run 同样可审计；同一份内容另
+      # 以 JSON 归档（下一层），使跨 run 的「同比」与「抖动」首次可查：此前
+      # 只有一份几十万行 ANSI 日志，且只留失败轮 14 天。
       # 同一份内容另打一份到 stdout：step summary 文件不随 run 归档、API 也
       # 不暴露，只有落进作业日志这一份才能被后续 run 匿名复核。
-      - name: Gate summary (degraded gates + cost)
+      - name: Gate summary (per-gate verdicts + cost)
         if: always()
         run: |
           [ -f /tmp/quality-gate.log ] || exit 0
-          out=$(mktemp)
-          {
-            echo '## Quality gate summary'
-            echo
-            echo '### Degraded gates (WARNING)'
-            echo '```'
-            grep -E '\[WARN\].*GATE:.*WARNING' /tmp/quality-gate.log \
-              | sed -E 's/\x1b\[[0-9;]*m//g' || true
-            echo '```'
-            echo
-            echo '### Gate cost (slowest 10)'
-            echo '```'
-            sed -n '/Gate cost (slowest 10)/,/^\s*$/p' /tmp/quality-gate.log \
-              | sed -E 's/\x1b\[[0-9;]*m//g' || true
-            echo '```'
-          } > "$out"
-          cat "$out"
-          cat "$out" >> "$GITHUB_STEP_SUMMARY"
-          rm -f "$out"
+          report="${RUNNER_TEMP}/quality-gate-report.json"
+          python3 .github/scripts/gate-report.py \
+            --log /tmp/quality-gate.log \
+            --markdown "$GITHUB_STEP_SUMMARY" \
+            --json "$report"
+          cat "$report"
+
+      # 逐门结论的稳定证据：体积在 KB 量级，与失败轮的海量日志分开归档，
+      # 保留期按趋势分析需要放宽，且成功轮同样上传——只留失败轮就等于
+      # 「只在出事时开始记录」，无法回答「上周这门是不是也在红」。
+      - name: Upload gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-report
+          path: ${{ runner.temp }}/quality-gate-report.json
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Dump gate log to ci-debug issue
         if: failure()
@@ -662,6 +665,13 @@ jobs:
       # 区分，故用四组反例（未登记 / 已登记 / 无降级 / 日志缺席）各注入一次。
       - name: Degraded gates allowlist selftest
         run: python3 .github/scripts/check-degraded-gates.py --selftest
+
+      # 门禁日志解析器的自证：annotation、stage summary 与归档 JSON 共用这一份
+      # 判据，它错一次就是三处同时说谎（早期 grep 版即把漂移复跑前的结论与
+      # 复跑后的 artifact 混为一谈）。反例覆盖 ANSI 剥离、同名门取末轮、
+      # 判红优先排序、声明计数与日志缺席的退出码。
+      - name: Gate report selftest
+        run: python3 .github/scripts/gate-report.py --selftest
 
   # ==================== 记忆 L3/L4 集成验证（商业件） ====================
   # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
