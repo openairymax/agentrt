@@ -705,7 +705,14 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 687 行旧快照，G24 定向步骤继续把该
     # 文件记为债务。
-    default: '76d0cbd83442137898ab4aad5fdac07ecfea2c36'
+    # 7424dd1：memoryrovol 的 806 行 miner.c 按职责拆为五件（生命周期与
+    # 数据源 152 / 挖掘流水线 265 / 三步计算原语 109 / 规则生成 146 /
+    # 自动线程 106），上下文结构体与默认宏收进 miner_internal.h；miner 系列
+    # 函数本就未进 include/ 公共头，故对外契约零改动，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 806 行旧快照，G24 定向步骤继续把该
+    # 文件记为债务。
+    default: '7424dd141f0fb25159d3c1ebb74da0f0419776d3'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
