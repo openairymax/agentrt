@@ -110,6 +110,24 @@ jobs:
       #     ecosystem 需再递归其第二层子模块，见下）
       # 私有嵌套子模块（atoms 等）经 ~/.netrc 认证——该文件已由上方
       # init-submodules.sh 单点写入（检出语义单点），此处不再重复写。
+      # 取料快照：门禁判的那批树必须先被钉定，再被取。此前各仓按远端 main
+      # 的 tip 现场克隆，同一个 agentrt 提交重跑两次可能判到两棵不同的树，
+      # 「已收口」与「判红」都不可复现。伞仓 gitlink 是本批次唯一权威指针
+      # （发行即指针链），本步只解析指针，不碰业务树。
+      - name: Resolve input snapshot (umbrella gitlinks)
+        run: |
+          set -euo pipefail
+          hub="$RUNNER_TEMP/airymaxpin/airymaxhub"
+          mkdir -p "$RUNNER_TEMP/airymaxpin"
+          # 反例自证先行：解析器的全部价值在「指针不全即拒绝」，正向路径
+          # 每次运行都会被走到，反向路径只有注入才看得见。
+          bash .github/scripts/resolve-input-pins.sh selftest
+          git clone -q --filter=blob:none --no-checkout \
+            https://github.com/openairymax/airymaxhub.git "$hub" \
+            || { echo "::error::umbrella unavailable, gate inputs unpinnable"; exit 1; }
+          bash .github/scripts/resolve-input-pins.sh \
+            "$hub" "$RUNNER_TEMP/airy-pins.tsv"
+
       - name: Assemble gate dataset (tools, docs, agent-workload)
         env:
           ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
@@ -117,13 +135,11 @@ jobs:
           set -euo pipefail
           UMB="$RUNNER_TEMP/airymaxhub"
           mkdir -p "$UMB/agent-workload"
-          # tools 必须带提交历史：Gate 41 审的就是基线文件的 git 历史（pin 上升
-          # 须在提交消息里带 RATCHET-JUSTIFY）。深度 1 会让「脚本入库」锚点退化
-          # 成浅克隆根，审计循环空转即过——门禁在、判据不在。故取全量提交图，
-          # blob 按需惰性获取（--filter=blob:none），审计读到的仍是真实文件内容。
-          git clone -q --filter=blob:none https://github.com/openairymax/tools.git "$UMB/tools"
-          git clone -q --depth 1 https://atomgit.com/openairymax/docs.git "$UMB/docs" \
-            || git clone -q --depth 1 https://github.com/openairymax/docs.git "$UMB/docs"
+          # 取料唯一实现：按快照 clone 并强制校验 HEAD == pin。tools 亦在
+          # 快照内（Gate 41 审基线文件的历史，故取全量提交图、blob 惰性获取；
+          # 深度 1 会让「脚本入库」锚点退化成浅克隆根，审计循环空转即过）。
+          bash .github/scripts/apply-input-pins.sh \
+            "$RUNNER_TEMP/airy-pins.tsv" "$UMB"
           # docs 的 docs-workload 子模块承载 SSoT 权威源注册表等判据
           # 文件；顶层浅克隆不展开子模块工作树，缺席即 Gate 7 结构性
           # 必红。子模块 URL 为 atomgit SCP 形式且 runner 无对应 SSH
@@ -167,25 +183,15 @@ jobs:
           git -C "$UMB/docs" submodule update --init --depth 1 -- docs-linux \
             || { echo "::error::docs docs-linux submodule unavailable, Gate 7 unjudgeable"; exit 1; }
           ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
-          # 本腿对 products 取 github main HEAD（非 pin）。推送时序纪律：
-          # agentrt push 即触发本 workflow，若伞仓链（products/aw/ah/伞仓）
-          # 尚未推完，此处 clone 到的就是旧树——run 46619412846 实证：
-          # products 修复 7bd29dda 在本腿启动后才推上 github，Compile 仍按
-          # 旧树判 poison。纪律 = 先推完伞仓链与台账四级，agentrt 一律
-          # 最后推（B&T 腿的 lf-gate-fixture fetch 同受此约束，同 run
-          # "not our ref 7bd29dda" 三连重试失败实证）。
+          # products/ecosystem/sdk 已由 apply-input-pins.sh 按伞仓二级 gitlink
+          # 落位并校验 sha。L-9 补丁回流判据以 commit 是否在 HEAD 祖先链上为
+          # 唯一口径，浅克隆只带一条提交会让历史回流点一律「not found」
+          # （run 464e29 实证）；取料侧统一用 blob:none 全量提交图，祖先链
+          # 完整而 blob 仍按需惰性获取，无需再单独 unshallow。
           for r in ecosystem sdk products; do
-            git clone -q --depth 1 "https://github.com/openairymax/$r.git" \
-              "$UMB/agent-workload/$r" \
-              || { echo "::error::$r mirror unavailable, cross-repo gates unjudgeable"; exit 1; }
+            [ -d "$UMB/agent-workload/$r/.git" ] \
+              || { echo "::error::$r not materialized from pin, cross-repo gates unjudgeable"; exit 1; }
           done
-          # L-9 补丁回流判据以 commit 是否在 HEAD 祖先链上为唯一口径；浅克隆
-          # 只带一条提交，历史回流点一律「not found」（run 464e29 实证）。
-          # products 体量小，取全历史；其余两仓无祖先链判据，维持浅克隆。
-          if [ -d "$UMB/agent-workload/products/.git" ]; then
-            git -C "$UMB/agent-workload/products" fetch -q --unshallow \
-              || { echo "::error::products history not deepened, L-9 unjudgeable"; exit 1; }
-          fi
           # sdk 的 tui 子模块承载启动器与 TUI 判据面：G38-4 的
           # launcher_profile_parse 直接读取 tui/scripts/airymaxrt。顶层
           # 浅克隆不含子模块工作树，缺席即该探针结构性红（run #369 实证）。
@@ -237,22 +243,10 @@ jobs:
             test -f "$UMB/agent-workload/products/cupolas/CMakeLists.txt" \
               || { echo "::error::products/cupolas tree incomplete"; exit 1; }
           fi
-          # 输入快照：把本步实际取到的各仓 HEAD 连同其上游 URL 落成一张表。
-          # 取料溯源（下一 job 的 # prov）记录「判了什么」，本表回答另一件事：
-          # 「判完时上游是否已经变了」。两表合起来才能区分「判据不成立」与
-          # 「判据针对的树已被上游取代」，后者重跑一次即可定论。
-          inputs="$RUNNER_TEMP/airy-inputs.tsv"
-          : > "$inputs"
-          for rel in tools docs agent-workload/products \
-                     agent-workload/ecosystem agent-workload/sdk; do
-            case "$rel" in
-              docs) url=https://atomgit.com/openairymax/docs.git ;;
-              *) url="https://github.com/openairymax/${rel#agent-workload/}.git" ;;
-            esac
-            printf '%s\t%s\t%s\n' "$rel" \
-              "$(git -C "$UMB/$rel" rev-parse HEAD)" "$url" >> "$inputs"
-          done
-          cat "$inputs"
+          # 取料溯源只留一份：生效快照由 apply-input-pins.sh 逐仓 sha 断言
+          # （HEAD == pin），此处直接回显，不再另造一张「实际 HEAD」表——两表
+          # 并存时任一处漏改都会让「判的是哪一批」出现两个答案。
+          cat "$RUNNER_TEMP/airy-pins.tsv"
 
       - name: Run quality gates (tools orchestrator)
         env:
@@ -284,51 +278,64 @@ jobs:
                 "$(git -C "$UMB/$r" rev-parse HEAD 2>/dev/null \
                    || echo absent)" >> /tmp/quality-gate.log
             done
+            # 钉定快照原文一并落日志：判红时「判的是哪一批」与「取到的是不是
+            # 那一批」是两件事，只有两者都在场，红因才可归因到判据而非取料。
+            printf '# pins: %s\n' \
+              "$(tr '\t' '=' < "$pins" | tr '\n' ' ')" >> /tmp/quality-gate.log
             bash "$script" >> /tmp/quality-gate.log 2>&1
             local rc=$?
             printf '# exit code: %s\n' "$rc" >> /tmp/quality-gate.log
             return $rc
           }
-          # 取料漂移重试（run 49111400233 实证）：门禁判的是 assemble 那一刻
-          # 克隆到的各仓快照，而推送方（本仓与伞仓链）可能在本 job 启动后才
-          # 陆续落库。本轮守卫修复 12:50:38 落库、对应台账 12:51:13 才落库，
-          # clone 恰好夹在中间，LocBudget/G42 按旧台账判「cupolas 超账 +15」
-          # ——红因指向一份在上游已不存在的树。
+          # 取料漂移重试（run 49111400233 实证）：门禁判的是钉定快照，而钉定
+          # 指针（伞仓 gitlink）可能在本 job 启动后才前进。本轮守卫修复
+          # 12:50:38 落库、对应台账 12:51:13 才落库，取料恰好夹在中间，
+          # LocBudget/G42 按旧台账判「cupolas 超账 +15」——红因指向一份在上游
+          # 已不存在的组合。
           #
-          # 此前以「失败文本含台账字样」为复跑条件：那是把症状当判据，只覆盖
-          # 台账一类漂移，Compile / 跨仓门因旧树判红时不会被复跑，而真欠账
-          # 恰含同样字样时又会无谓复跑。真正的不变量是「判红须针对上游当前
-          # 状态」，故改为按 assemble 落下的输入快照比对上游 HEAD：有漂移即
-          # 刷新漂移仓库并整体复跑一次（上限 1 次，避免掩盖持续漂移）。上游
-          # 未动而判红时不再复跑——那是判据本身不成立，必须原样暴露。
-          inputs="$RUNNER_TEMP/airy-inputs.tsv"
+          # 漂移的唯一判据是「伞仓指针前进」，不是「钉定 sha ≠ 各仓 tip」：
+          # 钉定 sha 落后于 tip 是常态（兄弟仓各自演进），拿 tip 比对会把常态
+          # 误判成漂移（旧实现在钉定后会无休止复跑）。这里重解析一次伞仓指针，
+          # 与本次生效的快照逐条比对；有差异即按新快照重取（apply-input-pins.sh
+          # 单点实现）并整体复跑一次，上限 1 次，避免掩盖持续漂移。指针未动
+          # 而判红时不再复跑——那是判据本身不成立，必须原样暴露。
+          pins="$RUNNER_TEMP/airy-pins.tsv"
+          hubdir="$RUNNER_TEMP/airymaxpin/airymaxhub"
           drift_list() {
-            while IFS=$'\t' read -r rel sha url; do
+            local next="$RUNNER_TEMP/airy-pins.next.tsv" rel sha npin
+            : > "$next"
+            git -C "$hubdir" fetch -q --depth 1 origin main 2>/dev/null || return 0
+            bash .github/scripts/resolve-input-pins.sh \
+              "$hubdir" "$next" FETCH_HEAD >/dev/null 2>&1 || {
+              printf 'umbrella-unresolvable '
+              return 0
+            }
+            while IFS=$'\t' read -r rel sha _; do
               [ -n "${rel:-}" ] || continue
-              now="$(git ls-remote "$url" refs/heads/main 2>/dev/null | cut -f1)"
-              [ -n "$now" ] || continue
-              [ "$now" = "$sha" ] || printf '%s %s..%s ' \
-                "$rel" "${sha:0:7}" "${now:0:7}"
-            done < "$inputs"
+              npin="$(awk -F'\t' -v k="$rel" '$1 == k { print $2 }' "$next")"
+              [ -n "$npin" ] || continue
+              [ "$npin" = "$sha" ] || printf '%s %s..%s ' \
+                "$rel" "${sha:0:7}" "${npin:0:7}"
+            done < "$pins"
           }
           refresh_drift() {
-            while IFS=$'\t' read -r rel sha url; do
-              [ -n "${rel:-}" ] || continue
-              dir="$UMB/$rel"
-              now="$(git ls-remote "$url" refs/heads/main 2>/dev/null | cut -f1)"
-              [ -n "$now" ] || continue
-              [ "$now" = "$(git -C "$dir" rev-parse HEAD 2>/dev/null)" ] && continue
-              # products 须保全历史（L-9 判祖先链），该仓按全量取回，其余
-              # 仓无祖先链判据，浅取即可。
-              if [ "$rel" = "agent-workload/products" ]; then
-                git -C "$dir" fetch -q origin main || return 1
-              else
-                git -C "$dir" fetch -q --depth 1 origin main || return 1
-              fi
-              git -C "$dir" reset -q --hard FETCH_HEAD || return 1
-              git -C "$dir" submodule update --init --recursive >/dev/null 2>&1 || true
-              printf '# refresh: %s -> %s\n' "$rel" "${now:0:7}"
-            done < "$inputs"
+            local next="$RUNNER_TEMP/airy-pins.next.tsv" rel
+            [ -s "$next" ] || return 1
+            bash .github/scripts/apply-input-pins.sh "$next" "$UMB" || return 1
+            cp "$next" "$pins"
+            # 子模块随新 pin 重定位（products/cupolas 等十余门直接读该树）。
+            # 只对二级仓做：agent-workload 顶层仓的 gitlink（products/…）本身
+            # 就是我们要单独落位的兄弟仓，对它跑 submodule update 会把它们
+            # 覆盖成同一棵树，取料布局即失真。
+            while IFS=$'\t' read -r rel _ _; do
+              case "${rel:-}" in
+                agent-workload/*) ;;
+                *) continue ;;
+              esac
+              [ -d "$UMB/$rel/.git" ] || continue
+              git -C "$UMB/$rel" submodule update --init --recursive >/dev/null 2>&1 || true
+            done < "$pins"
+            printf '# refresh: umbrella snapshot advanced\n'
           }
           attempt=0
           while :; do
