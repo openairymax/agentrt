@@ -326,7 +326,10 @@ jobs:
           drift_list() {
             local next="$RUNNER_TEMP/airy-pins.next.tsv" rel sha npin
             : > "$next"
-            git -C "$hubdir" fetch -q --depth 1 origin main 2>/dev/null || return 0
+            # 跟随远端自己的默认分支：分支名硬编码一份在此、另一份在
+            # 解析器内部，改名时两处不会同时发现。取不到即按「无漂移」
+            # 返回，由调用点保持判红原样呈现。
+            git -C "$hubdir" fetch -q --depth 1 origin HEAD 2>/dev/null || return 0
             bash .github/scripts/resolve-input-pins.sh \
               "$hubdir" "$next" FETCH_HEAD >/dev/null 2>&1 || {
               printf 'umbrella-unresolvable '
