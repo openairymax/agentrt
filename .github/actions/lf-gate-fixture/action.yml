@@ -764,7 +764,11 @@ inputs:
     # 仍是 gateway-dispatch/cupolas/language-policy/cognition，两笔都落在
     # 消费面内：不同步本 pin，cognition-tests 构建的仍是拆分前的旧快照，
     # 拆分可编性在 CI 上无从证明；cupolas 用例判的也是旧守卫语义。
-    default: '404c568b42444d3f03a3a39cb11221e304dd0553'
+    # a031a48：products 前进一笔——memoryrovol 的 JSON 转义改走 AIRY_MEMCPY
+    # （7a69630：严格模式毒化 memcpy，整树构建在此处首红）。memoryrovol 不在
+    # 本 action 的 sparse 五面内，判据消费面零漂移；前推只为让门禁输入与伞仓
+    # agent-workload 的 gitlink 同一出处，同一输入不留两个各自漂移的副本。
+    default: 'a031a48b7556c88a1d8401e9d9ac8e6114b47962'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
