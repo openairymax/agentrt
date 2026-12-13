@@ -817,6 +817,14 @@ jobs:
             test_plan_strategy test_coord_strategy test_cog_review_strategy \
             --parallel "$(nproc)"
 
+      # 第三批：GCCP 目标模型与元认知（校准/学习环）三个套件。三者同属
+      # standalone 可建的策略套件，此前同样只有源码没有判据。
+      - name: Build gccp/metacognition suites
+        run: |
+          cmake --build "$RUNNER_TEMP/cog_build" --target \
+            test_gccp_strategy test_metacognition_calibration test_mc_learn_loop \
+            --parallel "$(nproc)"
+
       # ctest 对「测试集合为空」恒返回 0：目标改名或注册条件漂移会让本作业
       # 在全绿外观下退化成空跑，故先点名断言该用例确已注册。
       - name: Run grad suite
@@ -860,6 +868,27 @@ jobs:
           ctest --test-dir "$RUNNER_TEMP/cog_build" -R "$pat" --no-tests=error \
             --output-on-failure | tee "$RUNNER_TEMP/cog-batch2.log"
           grep -qE '100% tests passed, 0 tests failed out of 3' "$RUNNER_TEMP/cog-batch2.log" || {
+            echo "::error::this batch must execute exactly 3 cognition suites"
+            exit 1
+          }
+
+      # 第三批与第二批同一套双向断言：先逐名确认注册，再按名运行，最后
+      # 核对执行数恰为 3。
+      - name: Run gccp/metacognition suites
+        run: |
+          set -euo pipefail
+          suites="cognition_gccp_tests cognition_mc_calibration_tests cognition_mc_learn_tests"
+          for n in $suites; do
+            ctest --test-dir "$RUNNER_TEMP/cog_build" -N \
+              | grep -qE "Test +#0*[0-9]+: ${n}$" || {
+                echo "::error::${n} not registered in the build"
+                exit 1
+              }
+          done
+          pat="^($(echo "$suites" | tr ' ' '|'))$"
+          ctest --test-dir "$RUNNER_TEMP/cog_build" -R "$pat" --no-tests=error \
+            --output-on-failure | tee "$RUNNER_TEMP/cog-batch3.log"
+          grep -qE '100% tests passed, 0 tests failed out of 3' "$RUNNER_TEMP/cog-batch3.log" || {
             echo "::error::this batch must execute exactly 3 cognition suites"
             exit 1
           }
