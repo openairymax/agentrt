@@ -655,7 +655,16 @@ inputs:
     # 509 → 443，新增 pattern_validate.c 75）。纯搬运，原型仍在
     # layer4_pattern.h；不同步本 pin 则 memory-l3-l4 构建的仍是 509 行旧
     # 快照，G24 定向步骤少记一项收敛。
-    default: 'f57753f5d90dd15971d742dc394e94a18f4959a1'
+    # 0af53f0：memoryrovol 的 1509 行 license.c 按职责拆为五件（入口与公共
+    # API 231 / 解析验签 454 / 试用期 177 / 吊销 383 / 计量 372），跨单元
+    # 契约集中到 license_internal.h，对外契约 include/license.h 零改动。
+    # 三处改名（crc32_compute→license_crc32、do_license_verify→
+    # license_do_verify）与两处内部入口（license_metering_bind_persist、
+    # license_crl_release）都不在公共头文件上，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变；不同步本
+    # pin 则 memory-l3-l4 构建的仍是 1509 行旧快照，G24 定向步骤继续记
+    # 该项债务，拆分成效在判据面外。
+    default: '0af53f00bdaee43078b43c170a9154028d67015e'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
