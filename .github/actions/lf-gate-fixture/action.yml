@@ -712,7 +712,14 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 806 行旧快照，G24 定向步骤继续把该
     # 文件记为债务。
-    default: '7424dd141f0fb25159d3c1ebb74da0f0419776d3'
+    # 7815b3f：memoryrovol 的 652 行 monitoring.c 按职责拆为四件（生命周期
+    # 与采集线程 182 / 四类采集入口 88 / 健康评分与健康检查 130 / 统计报告
+    # 与阈值预警 156），监控数据结构、阈值常量与两个跨单元工具原型收进
+    # monitoring_internal.h；对外契约 monitoring.h 零改动，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 652 行旧快照，G24 定向步骤继续把该
+    # 文件记为债务。
+    default: '7815b3f49c0dfd37f01288473c5a1cf561f37ea6'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
