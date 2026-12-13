@@ -726,7 +726,13 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 646 行旧快照，G24 定向步骤继续把该
     # 文件记为债务。
-    default: '2470c676c37ff9880a517829216db09cd472ee9d'
+    # 3b10f5e：memoryrovol 的 620 行 forgetting/decay.c 按职责拆为四件
+    # （引擎生命周期与 exp 查表 214 / 三种权重原语 60 / 单条权重查询 99 /
+    # 自适应学习 266），自适应状态结构与跨单元原型并入 forgetting_internal.h；
+    # 五个原静态函数短名化（mr_adapt_init/sample/lambda、mr_ebbinghaus、
+    # mr_access_w），对外 forgetting.h 零改动。不同步本 pin 则 memory-l3-l4
+    # 构建的仍是 620 行旧快照，G24 定向步骤继续把该文件记为债务。
+    default: '3b10f5e9ef307d8b888925c1e3c185ac3bed5353'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
