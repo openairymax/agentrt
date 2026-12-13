@@ -758,7 +758,13 @@ inputs:
     # 文件记为债务。
     # 1a2290d：clustering_internal.h 补入 memory_compat.h（mutex 别名所在），
     # 修复 memory-l3-l4 在 6dda8c0 上的 "unknown type name 'airy_mr_mutex_t'"。
-    default: '1a2290d55617bb572c29d2430ddc53aed7308340'
+    # 404c568：products 前推两笔——cupolas 在「守卫求值失败」时改判拦截
+    # （1aa4457，安全面 fail-closed），cognition 把 schema v1 视图序列化自
+    # grad_patch.c 拆为 grad_json.c（404c568，单文件行数上限）。判据消费面
+    # 仍是 gateway-dispatch/cupolas/language-policy/cognition，两笔都落在
+    # 消费面内：不同步本 pin，cognition-tests 构建的仍是拆分前的旧快照，
+    # 拆分可编性在 CI 上无从证明；cupolas 用例判的也是旧守卫语义。
+    default: '404c568b42444d3f03a3a39cb11221e304dd0553'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
