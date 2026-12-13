@@ -35,9 +35,11 @@ message(STATUS "airy_cli version (SSoT): ${AIRY_CLI_VERSION}")
 # 网关客户端 SSoT（0.1.19 §452 分层：传输在 cli_gw.c，JSON-RPC 在
 # cli_gw_rpc.c，两者以 include/cli_gw_int.h 为唯一契约）。所有引用网关
 # 客户端的可执行目标一律展开此变量，禁止只链其中一半。
+# 0.1.21 G24：失败载荷可读化自 cli_gw_rpc.c 拆出 cli_gw_fail.c（同一契约面）。
 set(CLI_GW_SRCS
     src/cmd/cli_gw.c
     src/net/cli_gw_rpc.c
+    src/net/cli_gw_fail.c
 )
 
 # 0.1.21 D-15 事件流出口：帧编码/桥接/输入面/会话循环 + SSE 传输。
