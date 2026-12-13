@@ -684,7 +684,14 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 1206 行旧快照，G24 定向步骤继续把该
     # 文件记为债务，拆分成效在判据面外。
-    default: '53d9b4423752b0716f6a06562569298642d39c02'
+    # cedb316：memoryrovol 的 1226 行 llm_client.c 按职责拆为四件（服务
+    # 生命周期与单轮降级 426 / 单轮 HTTP 交换 218 / 完整双思考编排 450 /
+    # 双思考提示词与 S1 解析 205），跨单元契约收进 llm_client_internal.h；
+    # 对外契约 llm_client.h 零改动，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 1226 行旧快照，G24 定向步骤继续把该
+    # 文件记为债务。
+    default: 'cedb3169b62e4f2c5b5f0ea78602a6346b9506b2'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
