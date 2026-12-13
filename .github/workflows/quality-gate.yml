@@ -182,6 +182,11 @@ jobs:
           fi
           git -C "$UMB/docs" submodule update --init --depth 1 -- docs-linux \
             || { echo "::error::docs docs-linux submodule unavailable, Gate 7 unjudgeable"; exit 1; }
+          # agent-workload 的检出会给 agentrt 这个 gitlink 留一个空目录（子模块
+          # 占位，未 init 时不展开工作树）。把触发器自己的工作区接到该路径之前
+          # 必须先清掉占位，否则 ln -s 直接 File exists——装配段即死，而门禁
+          # 一条都不会跑。此前该目录由 mkdir -p 现造，故没有这个碰撞面。
+          rm -rf "$UMB/agent-workload/agentrt"
           ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
           # products/ecosystem/sdk 已由 apply-input-pins.sh 按伞仓二级 gitlink
           # 落位并校验 sha。L-9 补丁回流判据以 commit 是否在 HEAD 祖先链上为
