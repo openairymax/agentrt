@@ -746,7 +746,9 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 592 行旧快照，G24 定向步骤继续把该
     # 文件记为债务。
-    default: '1ce325383891684cc3fe4993346818e1aa971e0c'
+    # 1a2290d：clustering_internal.h 补入 memory_compat.h（mutex 别名所在），
+    # 修复 memory-l3-l4 在 6dda8c0 上的 "unknown type name 'airy_mr_mutex_t'"。
+    default: '1a2290d55617bb572c29d2430ddc53aed7308340'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
