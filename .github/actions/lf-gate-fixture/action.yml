@@ -676,7 +676,15 @@ inputs:
     # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
     # pin 则 memory-l3-l4 构建的仍是 996 行旧快照，G24 定向步骤继续把该文件
     # 记为债务。
-    default: '589472ca3f9fe07ad9c2e76ddfe6b1536ad23126'
+    # 53d9b44：memoryrovol 的 1206 行 L2 embedder.c 按后端归属拆为三件
+    # （单例/初始化/公共 API 329 / 远端 OpenAI+DeepSeek 417 / 本地
+    # BM25+TF-IDF、hash、SentenceTransformers、ONNX 449），实例布局与后端
+    # 枚举收进 embedder_internal.h；对外契约 embedder.h 与 layer2_feature.h
+    # 零改动，降级裁决仍由公共 API 统一给出，判据消费面
+    # （gateway-dispatch/cupolas/language-policy/cognition）未变。不同步本
+    # pin 则 memory-l3-l4 构建的仍是 1206 行旧快照，G24 定向步骤继续把该
+    # 文件记为债务，拆分成效在判据面外。
+    default: '53d9b4423752b0716f6a06562569298642d39c02'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
