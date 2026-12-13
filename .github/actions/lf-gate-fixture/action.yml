@@ -732,7 +732,14 @@ inputs:
     # 五个原静态函数短名化（mr_adapt_init/sample/lambda、mr_ebbinghaus、
     # mr_access_w），对外 forgetting.h 零改动。不同步本 pin 则 memory-l3-l4
     # 构建的仍是 620 行旧快照，G24 定向步骤继续把该文件记为债务。
-    default: '3b10f5e9ef307d8b888925c1e3c185ac3bed5353'
+    # 711fca7：memoryrovol 的 611 行 layer4_pattern/persistence.c 按职责拆为
+    # 三件（生命周期与噪声阈值配置 100 / 0D 并查集与边图计算 304 / 特征收集
+    # 与质量评分排序 233），跨单元符号（collector_add、persistence_compute）
+    # 本就由 include/layer4_pattern.h 提供，未新增内部头，对外头零改动，
+    # 判据消费面（gateway-dispatch/cupolas/language-policy/cognition）未变。
+    # 不同步本 pin 则 memory-l3-l4 构建的仍是 611 行旧快照，G24 定向步骤
+    # 继续把该文件记为债务。
+    default: '711fca7eebaa5ea57bc58f764d01755da4f0f7e3'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
