@@ -2101,10 +2101,16 @@ case "$CMD" in
         else
             _dn_warn "模型配置缺失: $MODEL_CONFIG（或 AIRY_MODEL_CONFIG 指定）"
         fi
-        if [ -d "$AIRY_HOME/lib/agents" ] || [ -d "$AIRYRT_HOME/ecosystem/agents" ]; then
-            _dn_pass "agent 包: 已就位"
+        # 安装器只落单文件角色描述符 $AIRY_HOME/agents/main.agent.yaml，
+        # 从不创建 lib/agents 目录树；只查目录会把已就位误报成缺失。
+        if [ -f "$AIRY_HOME/agents/main.agent.yaml" ]; then
+            _dn_pass "agent 包: $AIRY_HOME/agents/main.agent.yaml"
+        elif [ -d "$AIRY_HOME/lib/agents" ]; then
+            _dn_pass "agent 包: $AIRY_HOME/lib/agents"
+        elif [ -d "$AIRYRT_HOME/ecosystem/agents" ]; then
+            _dn_pass "agent 包: $AIRYRT_HOME/ecosystem/agents"
         else
-            _dn_warn "agent 包: 未找到（$AIRY_HOME/lib/agents）"
+            _dn_warn "agent 包: 未找到（$AIRY_HOME/agents/main.agent.yaml）"
         fi
 
         # 连接三态（A-7）：local 免 key；api 缺 key 给出两条可执行修法；
