@@ -127,6 +127,12 @@ jobs:
             || { echo "::error::umbrella unavailable, gate inputs unpinnable"; exit 1; }
           bash .github/scripts/resolve-input-pins.sh \
             "$hub" "$RUNNER_TEMP/airy-pins.tsv"
+          # 快照出处与被解析出的六条指针同等重要：要重放同一批取料，必须
+          # 回到同一条伞仓提交；只凭 pin 表分不出「同一批指针、不同出处」
+          # （伞仓在指针未变时继续前进即此形态），落一行供判红侧对齐。
+          git -C "$hub" rev-parse HEAD > "$RUNNER_TEMP/airy-hub.rev"
+          printf '# snapshot origin: umbrella %s\n' \
+            "$(cat "$RUNNER_TEMP/airy-hub.rev")"
 
       - name: Assemble gate dataset (tools, docs, agent-workload)
         env:
@@ -267,29 +273,40 @@ jobs:
           set +e
           script="$RUNNER_TEMP/airymaxhub/tools/scripts/ci/quality/gates/quality-gate.sh"
           UMB="$RUNNER_TEMP/airymaxhub"
+          gate_log=""
           run_gates() {
-            : > /tmp/quality-gate.log
+            # 每轮 attempt 单独成文件：取料漂移会整轮复跑，共用一份日志时
+            # 首轮的红因被第二轮截断覆盖，而「首轮为什么红」恰是漂移复跑
+            # 要回答的问题（复跑转绿不等于首轮没有真欠账）。下游步骤读
+            # 固定名，故每轮结束回落到 /tmp/quality-gate.log。
+            local log="/tmp/quality-gate.attempt${attempt}.log"
+            gate_log="$log"
+            : > "$log"
             printf '# command: bash %s\n# started: %s\n' \
-              "$script" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /tmp/quality-gate.log
+              "$script" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$log"
             # 取料溯源：台账与门禁脚本来自 tools/docs 镜像 HEAD，而本 run 由
             # agentrt push 触发，两者不同步时红因会指向一份不是当前树的台账
             # （run 48804433806 实证：pin 重登记在 run 启动后 40 秒落库，判红
             # 仍按旧 pin）。把实际取用的各仓 HEAD 写进日志首部，红蓝两侧都能
             # 直接对齐到判据版本，不必再靠时间戳推断。
-            printf '# prov: %-28s %s\n' agentrt "$GITHUB_SHA" >> /tmp/quality-gate.log
+            printf '# prov: %-28s %s\n' umbrella \
+              "$(cat "$RUNNER_TEMP/airy-hub.rev" 2>/dev/null \
+                 || echo absent)" >> "$log"
+            printf '# prov: %-28s %s\n' agentrt "$GITHUB_SHA" >> "$log"
             for r in tools docs agent-workload/products \
                      agent-workload/ecosystem agent-workload/sdk; do
               printf '# prov: %-28s %s\n' "$r" \
                 "$(git -C "$UMB/$r" rev-parse HEAD 2>/dev/null \
-                   || echo absent)" >> /tmp/quality-gate.log
+                   || echo absent)" >> "$log"
             done
             # 钉定快照原文一并落日志：判红时「判的是哪一批」与「取到的是不是
             # 那一批」是两件事，只有两者都在场，红因才可归因到判据而非取料。
             printf '# pins: %s\n' \
-              "$(tr '\t' '=' < "$pins" | tr '\n' ' ')" >> /tmp/quality-gate.log
-            bash "$script" >> /tmp/quality-gate.log 2>&1
+              "$(tr '\t' '=' < "$pins" | tr '\n' ' ')" >> "$log"
+            bash "$script" >> "$log" 2>&1
             local rc=$?
-            printf '# exit code: %s\n' "$rc" >> /tmp/quality-gate.log
+            printf '# exit code: %s\n' "$rc" >> "$log"
+            cp "$log" /tmp/quality-gate.log
             return $rc
           }
           # 取料漂移重试（run 49111400233 实证）：门禁判的是钉定快照，而钉定
@@ -328,6 +345,9 @@ jobs:
             [ -s "$next" ] || return 1
             bash .github/scripts/apply-input-pins.sh "$next" "$UMB" || return 1
             cp "$next" "$pins"
+            # 出处随快照一起前进：否则判红侧看到的 umbrella 仍是首轮那条，
+            # 与 pin 表（已刷新）分属两批，重放取料会回到错误批次。
+            git -C "$hubdir" rev-parse FETCH_HEAD > "$RUNNER_TEMP/airy-hub.rev"
             # 子模块随新 pin 重定位（products/cupolas 等十余门直接读该树）。
             # 只对二级仓做：agent-workload 顶层仓的 gitlink（products/…）本身
             # 就是我们要单独落位的兄弟仓，对它跑 submodule update 会把它们
@@ -351,14 +371,16 @@ jobs:
             [ $attempt -ge 2 ] && break
             drifted="$(drift_list)"
             if [ -n "$drifted" ]; then
-              printf '# drift: %s\n' "$drifted" >> /tmp/quality-gate.log
+              # 记进本轮 attempt 自己的日志：固定名是末轮副本，写在那里会
+              # 被下一轮 run_gates 覆盖，首轮「因漂移而复跑」的痕迹即丢失。
+              printf '# drift: %s\n' "$drifted" >> "$gate_log"
               echo "::warning::取料漂移（第 ${attempt} 次，判红后上游已前进）：${drifted}"
-              refresh_drift >> /tmp/quality-gate.log 2>&1 || break
+              refresh_drift >> "$gate_log" 2>&1 || break
               sleep 20
               continue
             fi
-            # 兜底：ls-remote 全部不可达时无从比对上游，只能退回按失败文本
-            # 判断——此时不做复跑，宁可让红因原样呈现，也不掩盖真欠账。
+            # 上游取不到（网络/凭据）或新快照解析不出时，漂移无从比对，故
+            # 不复跑：宁可让红因原样呈现，也不掩盖真欠账。
             break
           done
           if [ $attempt -gt 1 ]; then
@@ -444,6 +466,7 @@ jobs:
           name: quality-gate-logs
           path: |
             /tmp/quality-gate.log
+            /tmp/quality-gate.attempt*.log
             ${{ runner.temp }}/agentrt-quality-gate-build/*.log
           if-no-files-found: warn
           retention-days: 14
