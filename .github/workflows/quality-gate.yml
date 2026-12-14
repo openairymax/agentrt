@@ -55,8 +55,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # 证据策略（r96，与 build-test.yml 同源）：PR 面按 ref 只留最新一次；
+  # main / 派发 / 定时面按 SHA 分组、互不取消，保证每个落库提交都有自己的
+  # 门禁结论。门禁判据本身已按钉定快照取料，取消一条 main 运行不会让判据
+  # 更准，只会让「哪一批判过」无法取证。
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality-gate:

@@ -19,8 +19,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # 证据策略见 build-test.yml（r96）：main 面按 SHA 分组不互取消。审计结论
+  # 与提交一一对应，取消即等于对某些提交「没有审计结论」。
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   commit-audit:

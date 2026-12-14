@@ -17,8 +17,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # 证据策略（r96）：PR 面同一 ref 只保留最新一次，反馈时效优先；main /
+  # 派发 / 定时面按 SHA 分组、互不取消——每个落库提交都必须留下自己的
+  # 构建证据，否则「某提交已验」只能靠推断。r96 实证：`249018842` 的
+  # Build & Test（run `49198740160`）被后继 `ee9de05d5` 取消，`cancelled`
+  # 在 Checks 视图里与 `failed` 同色，证据缺口极难察觉；本仓每轮以指针
+  # 提交连推，取消面正好落在真正需要证据的那一段。
+  # 成本侧的对策是压缩单次工作量（缓存、分片、目标裁剪），不是删证据。
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # 跨仓门禁判据取料（sdk tui + tools permission_rules.yaml + products
 # gateway-dispatch）收敛至复合 action lf-gate-fixture：SHA 单点在其 input

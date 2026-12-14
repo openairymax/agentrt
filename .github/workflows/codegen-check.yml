@@ -30,8 +30,9 @@ permissions:
 
 # 校验类作业无副作用：同 ref 只保留最新结论，旧的一律取消。
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # 证据策略见 build-test.yml（r96）：main 面按 SHA 分组不互取消。
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   syscall-codegen-check:
