@@ -526,7 +526,9 @@ inputs:
     # 并登记 core pin 77431 -> 77444（+13）。
     # 9b01e0eb：随 commons f327938a 拆出错误处理国际化域收敛 G24 台账 86 -> 85，
     # 并登记 core pin 77444 -> 77452（+8）。
-    default: '9b01e0eb3f1c911e86f1caa97cae20ff63643dc6'
+    # 5f2fd3d6：随 atoms 9d6a8c42 拆出认知引擎审计域收敛 G24 台账 85 -> 84，
+    # 并登记 core pin 77452 -> 77457（+5）。
+    default: '5f2fd3d67cee6388a23f096ad941cfa5de3e51c9'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
