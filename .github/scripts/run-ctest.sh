@@ -121,10 +121,26 @@ show_fail() {
     tail -n 40 "$l" 2>/dev/null | sed 's/^/::error::  /'
 }
 
+# 绿必须自带计数：ctest 在用例全被跳过/未注册时也可能以 rc=0 收场，而
+# 「PASS」二字一旦没有用例数就退化成不可审计的断言。汇总行缺席即判失败。
+report_pass() {
+    local l="$1" line
+    line=$(grep -E '^[0-9]+% tests passed, [0-9]+ tests failed out of [0-9]+' "$l" | tail -1)
+    if [ -z "$line" ]; then
+        printf '::error::%s ctest rc=0 但日志无汇总行（用例未真正执行）\n' "$TAG"
+        tail -n 30 "$l" 2>/dev/null | sed 's/^/::error::  /'
+        return 1
+    fi
+    printf 'PASS %s: %s\n' "$TAG" "$line"
+}
+
 build_cmd "$RERUN"
 exec_run "$LOG"
 rc=$?
-if [ $rc -eq 0 ]; then exit 0; fi
+if [ $rc -eq 0 ]; then
+    report_pass "$LOG" || exit 1
+    exit 0
+fi
 
 show_fail "$LOG" "$rc"
 [ "$RETRY" = 1 ] || exit "$rc"
@@ -136,6 +152,7 @@ exec_run "$RL"
 rc2=$?
 if [ $rc2 -eq 0 ]; then
     printf '::warning::%s 首轮失败但 rerun-failed 全过（flaky 一次性放行）\n' "$TAG"
+    report_pass "$RL" || exit 1
     exit 0
 fi
 show_fail "$RL" "$rc2"
