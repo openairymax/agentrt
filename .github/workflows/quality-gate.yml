@@ -154,6 +154,10 @@ jobs:
           set -euo pipefail
           UMB="$RUNNER_TEMP/airymaxhub"
           mkdir -p "$UMB/agent-workload"
+          # 取料来源自证先行：双源（权威端 / 同名镜像）切换与「两端皆缺必须
+          # 判红」只在注入下可见。run 49201127347 因 docs 3eab390 在 atomgit
+          # 侧取不到而停线，同一 sha 在镜像侧始终可达——来源不该决定结论。
+          bash .github/scripts/apply-input-pins.sh selftest
           # 取料唯一实现：按快照 clone 并强制校验 HEAD == pin。tools 亦在
           # 快照内（Gate 41 审基线文件的历史，故取全量提交图、blob 惰性获取；
           # 深度 1 会让「脚本入库」锚点退化成浅克隆根，审计循环空转即过）。
