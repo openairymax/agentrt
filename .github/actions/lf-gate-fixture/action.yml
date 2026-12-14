@@ -507,7 +507,10 @@ inputs:
     # 3d021a8f + bb84fcb5：随 commons 30e2818f airy_quality 头拆件登记 G24
     # 台账 93 -> 92 与 core pin 77386 -> 77390（RATCHET-JUSTIFY：头文件拆件
     # 守卫与包含衔接行），两笔分开提交。
-    default: 'bb84fcb5e1776df11f620e21032c51bc2ffe1063'
+    # 6859d6d7 + 2eb708d4：随 products aa9f5cb0 网络安全类型头拆件登记 G24
+    # 台账 92 -> 91 与 cupolas pin 19994 -> 20004（RATCHET-JUSTIFY：头文件
+    # 拆件守卫与包含衔接行），两笔分开提交。
+    default: '2eb708d4749b734f4b47a836e06970e36e96bdc8'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
