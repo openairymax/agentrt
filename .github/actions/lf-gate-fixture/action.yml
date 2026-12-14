@@ -192,7 +192,10 @@ inputs:
     # false，等于谎称当前无待审批。门禁快照与发行包都会停在误诊面。本笔
     # 只改 src/client，启动器 scripts/airymaxrt 两 pin 零差异，AF1 双面
     # 判据不因本前推而变。
-    default: '16d95dcb17424ecd2b86f7d563356c615e29dde2'
+    # 5c220a3：前推两笔——24c2aeb 网关环境修正、5c220a3 tui 非交互提示改引
+    # 真实开关（旧 pin 的提示指向发行包里不存在的 `airy chat`，且把
+    # `airymaxrt --probe` 当成 CLI 开关）。
+    default: '5c220a358a265d46775b5cd1ee4e46532d52241e'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -435,7 +438,10 @@ inputs:
     # 豁免的 agent_d 净增 35 原始行，V16.1 与 Gate 18 判红（run 48995597151
     # 实证 3 门失败）；基线注释同步改写，不 bump 则 CI 取到旧注释与旧
     # daemons 指针，判据面与事实再次分叉。
-    default: '8de4fe9209234a0e88488950850f3e1dc6cc1119'
+    # 939442e9：退役 gateway-dispatch handler 条目（108 → 107）。products
+    # ef393a2 已把三处手搓信封收敛到单点，该文件降到 484 行；不 bump 则
+    # 门禁仍按旧台账把已达标文件算作存量债。
+    default: '939442e9c36634ea04571c9f560207f1a438397b'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -768,7 +774,9 @@ inputs:
     # （7a69630：严格模式毒化 memcpy，整树构建在此处首红）。memoryrovol 不在
     # 本 action 的 sparse 五面内，判据消费面零漂移；前推只为让门禁输入与伞仓
     # agent-workload 的 gitlink 同一出处，同一输入不留两个各自漂移的副本。
-    default: 'a031a48b7556c88a1d8401e9d9ac8e6114b47962'
+    # ef393a2：ping / shutdown / l0_status 三处手搓信封收敛到
+    # gateway_dispatch_jsonrpc_emit 单点（字符串 id 不再被降级成 null）。
+    default: 'ef393a2efcf1442e473c74ecff175d519d779784'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
