@@ -468,7 +468,9 @@ inputs:
     # pid 隔离与 SQLite 忙等，带 RATCHET-JUSTIFY）。注意 quality-gate 实际
     # 按伞仓 airymaxhub 的 gitlink 装配取料，只 bump 本 fixture 不够，还须
     # 把 tools 指针推进伞仓（run 49247487363 实证：fixture 已新、伞仓仍旧）。
-    default: '0c7eb5a1f8fd3d034bceead2ada77ef4f0df1a55'
+    # d2bd78be：G24 台账退役 commons/platform/src/platform_paths.c（102 -> 101）
+    # 并收敛 Gate 18 core pin 77395 -> 77394（commons 35516dce 拆件实测）。
+    default: 'd2bd78be7a66675d0f486f9b7dfdd1b0d65e6033'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
