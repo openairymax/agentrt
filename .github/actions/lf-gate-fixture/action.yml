@@ -489,7 +489,9 @@ inputs:
     # （RATCHET-JUSTIFY：POSIX/Windows 双平台层与统计/判定/执行补齐）。
     # dabaf0ef：随 products 4c56cc6 严格合规修复登记 pin 19956 -> 19989
     # （RATCHET-JUSTIFY：/proc 解析与内存分配收敛）。
-    default: 'dabaf0ef1a3f25a7e14f5a3d172c196784204eed'
+    # 752e5c2a：随 products 25b8e8a 运行时保护拆件登记 pin 19989 -> 19992
+    # （RATCHET-JUSTIFY：CFI/seccomp 功能域拆件），G24 台账 98 -> 97。
+    default: '752e5c2a1498199a7ecbcb9ce78e946cfddbaa81'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -852,7 +854,8 @@ inputs:
     # 模式判定、回调与 ENFORCED 终止，新增 test_workbench_limits 单测）。
     # 4c56cc67：严格合规构建修复（去 memset/sscanf/fscanf/malloc/free 调用）。
     # c6ae963e：Windows 进程快照改正为 PROCESSENTRY32/Process32First。
-    default: 'c6ae963efe9aee6c0fd3edeb1219b0de78e490ab'
+    # 25b8e8aa：运行时保护 check 按功能域拆出 CFI（555 -> 484 行）。
+    default: '25b8e8aa3fa8db70ef505c9b8628ee499e272d0d'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
