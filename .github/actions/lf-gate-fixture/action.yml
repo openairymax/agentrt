@@ -500,7 +500,7 @@ inputs:
     # 185c28a0 + 4e1eff0a：随 daemons 211f1442 maths_d 统计域拆件登记 G24
     # 台账 94 -> 93 与 facade pin 87106 -> 87110（RATCHET-JUSTIFY：纯计算
     # 域拆件），两笔分开提交。
-    default: '4e1eff0a0314d14d9ac55c8e73ddc9ff52889aa3'
+    default: 'cc84d5bc3b78330fdb8abf98d99f7798a6bf513e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
