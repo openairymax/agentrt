@@ -20,6 +20,8 @@
 #   --retry          首轮失败自动 rerun-failed 一次，全过按 flaky 放行
 #   --tag NAME       注解前缀（默认 ctest）
 #   --wrap CMD       以命令前缀包裹 ctest（如 HOME 隔离门禁 run --）
+# 副产物：--log 指定的日志末尾并入 `ctest -N` 用例清单，绿腿与红腿都随
+#   artifact 归档——「跑了几例」与「注册了哪些例」因此可跨平台逐条比对。
 # 退出：0 通过（含 flaky 放行）/ 1 用例失败 / 2 参数或环境错误
 set -uo pipefail
 
@@ -71,8 +73,11 @@ if [ "$RERUN" = 0 ]; then
     [ -n "$CFG" ] && SEL+=(-C "$CFG")
     [ -n "$RE" ] && SEL+=(-R "$RE")
     [ -n "$EX" ] && SEL+=(-E "$EX")
-    TOTAL=$(ctest --test-dir "$BLD" -N ${SEL[@]+"${SEL[@]}"} 2>/dev/null \
-        | sed -n 's/^Total Tests: //p' | head -1)
+    # 清单落盘而非丢弃：计数相等不代表注册面相同（daemons 整树在 Windows
+    # 由中央开关不注册），跨平台差异只能逐条比对用例名才能定因。
+    INVF="${LOG}.inventory"
+    ctest --test-dir "$BLD" -N ${SEL[@]+"${SEL[@]}"} >"$INVF" 2>/dev/null
+    TOTAL=$(sed -n 's/^Total Tests: //p' "$INVF" | head -1)
     case "$TOTAL" in
         ''|*[!0-9]*) die "无法枚举用例（--build-dir=${BLD}）" ;;
         0) die "选择集为空：--regex='${RE}' --exclude='${EX}' 未命中任何用例" ;;
@@ -136,9 +141,22 @@ report_pass() {
     printf 'PASS %s: %s\n' "$TAG" "$line"
 }
 
+# 清单并入运行日志：日志已是 artifact，并进去即随证归档，无需再为三平台
+# 各加一条上传路径。失败日志同样并入，红腿也能回答「本平台注册了哪些用例」。
+attach_inventory() {
+    [ -n "${INVF:-}" ] && [ -f "$INVF" ] || return 0
+    {
+        printf '\n=== ctest -N 用例清单（注册面取证，%s 例）===\n' "${TOTAL:-?}"
+        cat "$INVF"
+    } >>"$1"
+    rm -f "$INVF"
+    printf 'INVENTORY %s: %s 例（清单并入 %s）\n' "$TAG" "${TOTAL:-?}" "$1"
+}
+
 build_cmd "$RERUN"
 exec_run "$LOG"
 rc=$?
+attach_inventory "$LOG"
 if [ $rc -eq 0 ]; then
     report_pass "$LOG" || exit 1
     exit 0
