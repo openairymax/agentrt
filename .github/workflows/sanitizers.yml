@@ -90,10 +90,18 @@ jobs:
       - name: Configure (ENABLE_SANITIZERS=ON, BUILD_TESTS=ON)
         run: |
           set +e
+          # 配置面必须与本腿声明的插桩子集一致：SANITIZER_TARGETS 只含
+          # commons/gateway/corekern，daemons 与 cupolas 不在其中。此前
+          # 配置保持 BUILD_DAEMON 默认 ON，而本腿的 targeted 检出并不物化
+          # products/cupolas——daemon 的 "daemon_security_dome.h" 永远编不到，
+          # 于是「配置成功、子集构建、判绿」把一项结构性不可构建伪装成通过。
+          # 现由根 CMakeLists 的配置期前置直接判红（run 49204855130），故在此
+          # 显式声明不构建 daemon 面；扩到 daemon 面需要连 products 一起检出。
           cmake -S . -B ${{ env.BUILD_DIR }} \
             -DCMAKE_BUILD_TYPE=Debug \
             -DBUILD_TESTS=ON \
             -DENABLE_SANITIZERS=ON \
+            -DBUILD_DAEMON=OFF \
             -DAIRY_BUILD_ALL=ON \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             > /tmp/sanitizer-configure.log 2>&1
