@@ -517,7 +517,9 @@ inputs:
     # 包含衔接行），取料快照随之前移。
     # c9d95fe7：随 atoms 146dc031 语义缓存匹配域拆件收敛 G24 台账 90 -> 89
     # 并登记 core pin 77412 -> 77431，取料快照随之前移。
-    default: 'c9d95fe7252ca2478c49eae018dba55a0cfa8d5d'
+    # 5ccbada7：随 daemons 8ca6bbe2 拆出 Windows 命令行构造域收敛 G24
+    # 台账 89 -> 88、登记 facade pin +20 与 agent_d loc-ceiling 12472。
+    default: '5ccbada788aa6a87ea2de782e368cfe97c41af8f'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
