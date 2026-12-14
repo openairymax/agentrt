@@ -24,6 +24,12 @@ workflows:
     - windows-build
   build-toolchain-images.yml:
     - build-push
+  # 指针链批次面：判「伞仓声明的七条指针作为一整批」是否成立。它与
+  # quality-gate 互为补集（后者判变更中的工作区 × 当前指针推出的兄弟批），
+  # 触发面为 repository_dispatch / workflow_dispatch，不在推送面自动跑，
+  # 但作业一旦消失即无法对已声明批次出结论，故同样登记。
+  chain-gate.yml:
+    - chain-gate
   codegen-check.yml:
     - syscall-codegen-check
     - daemon-codegen-check

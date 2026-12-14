@@ -91,6 +91,12 @@ else
   echo "auth: GH_TOKEN not set, private submodule (atoms) may fail"
 fi
 
+# 指针链面（chain-gate）的 agentrt 来自钉定快照，工作树只承担脚本宿主：
+# 这里落完 ~/.netrc 即返回，不必为一次性凭据先克隆六个叶子仓。
+if [ "${1:-}" = "netrc-only" ]; then
+  exit 0
+fi
+
 # 叶子 gitlink 的远端可达性预检：镜像竞态最终必然由 retry 兜住，但
 # 「SHA 根本没推上 GitHub」与「镜像尚未同步」的失败外观完全相同（都是
 # git submodule update 退出 128），而前者重试六次也只能得到同一条含糊

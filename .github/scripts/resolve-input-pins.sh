@@ -4,7 +4,11 @@
 #
 # 取料快照解析（门禁输入的唯一权威指针）
 #
-# 用法: resolve-input-pins.sh <hub-git-dir> <out-file> [rev]
+# 用法: resolve-input-pins.sh [--with-agentrt] <hub-git-dir> <out-file> [rev]
+#
+# --with-agentrt：额外解析 agent-workload 树里的 agentrt 指针（第七行）。默认
+# 不解析——门禁面判的是「触发器自己的工作区」，agentrt 由调用方以工作区接入；
+# 指针链面（chain-gate）判的是「伞仓声明的整批」，agentrt 也必须来自指针。
 #
 # 门禁判的是一组仓的树，而这组树此前由各仓远端 main 的 tip 现场决定：
 # 同一个 agentrt 提交重跑两次可能判到两棵不同的树，结论无法复现；推送
@@ -58,7 +62,7 @@ aw_clone() {
 }
 
 resolve() {
-    local hub="$1" rev="$2" out="$3" aw pin rel tmp
+    local hub="$1" rev="$2" out="$3" with_agentrt="$4" aw pin rel tmp
     # td 不设 local：EXIT trap 在函数返回后仍会引用它，set -u 下局部变量
     # 已消失，清理动作会以 unbound variable 把正常退出变成 rc=1。
     td=""
@@ -94,6 +98,15 @@ resolve() {
         printf 'agent-workload/%s\t%s\t%s\n' "$rel" "$pin" \
             "$(url_of "agent-workload/${rel}")" >> "$tmp"
     done
+    if [ "$with_agentrt" = 1 ]; then
+        pin="$(gitlink_of "$td/aw" "$aw" agentrt)"
+        [ -n "$pin" ] || {
+            echo "resolve-input-pins: agent-workload gitlink missing: agentrt (rev=${aw})" >&2
+            return 1
+        }
+        printf 'agent-workload/agentrt\t%s\t%s\n' "$pin" \
+            "$(url_of agent-workload/agentrt)" >> "$tmp"
+    fi
     mv "$tmp" "$out"
     trap - EXIT
     cat "$out"
@@ -116,7 +129,7 @@ selftest() {
         echo "resolve-input-pins selftest: 非 git 目录未被拒绝" >&2
         return 1
     }
-    for k in products ecosystem sdk tools docs; do
+    for k in products ecosystem sdk tools docs agentrt; do
         git init -q "$td/$k"
         : > "$td/$k/README"
         git -C "$td/$k" add README
@@ -124,7 +137,7 @@ selftest() {
             commit -qm "fixture ${k}"
     done
     git init -q "$td/aw"
-    for k in products ecosystem sdk; do
+    for k in products ecosystem sdk agentrt; do
         git -C "$td/aw" update-index --add \
             --cacheinfo "160000,$(git -C "$td/$k" rev-parse HEAD),$k"
     done
@@ -154,6 +167,24 @@ selftest() {
         echo "resolve-input-pins selftest: 二级指针未按 agent-workload 树解析" >&2
         return 1
     }
+    # agentrt 行只在 --with-agentrt 下出现：默认面判触发者工作区，多一行会
+    # 让取料把工作区替换成指针树，判据与被判对象就不再是同一个提交。
+    if GIT_CONFIG_GLOBAL="$td/gitconfig" bash "$0" "$td/hub" "$td/full.tsv" \
+        --with-agentrt > "$td/log2" 2>&1; then
+        [ "$(wc -l < "$td/full.tsv")" -eq 7 ] || {
+            echo "resolve-input-pins selftest: --with-agentrt 快照行数不是 7" >&2
+            return 1
+        }
+        grep -qx "agent-workload/agentrt	$(git -C "$td/agentrt" rev-parse HEAD)	https://github.com/openairymax/agentrt.git" \
+            "$td/full.tsv" || {
+            echo "resolve-input-pins selftest: agentrt 指针未按 agent-workload 树解析" >&2
+            return 1
+        }
+    else
+        echo "resolve-input-pins selftest: --with-agentrt 夹具未产出快照" >&2
+        sed 's/^/  /' "$td/log2" >&2
+        return 1
+    fi
     git init -q "$td/bare"
     : > "$td/bare/README"
     git -C "$td/bare" add README
@@ -168,7 +199,7 @@ selftest() {
         echo "resolve-input-pins selftest: 失败时仍产出快照" >&2
         return 1
     }
-    echo "resolve-input-pins selftest: PASS（正反两例：六行快照按两级指针解析 / 缺 gitlink 拒绝且不落残表）"
+    echo "resolve-input-pins selftest: PASS（正反三例：六行快照按两级指针解析 / --with-agentrt 补出第七行 / 缺 gitlink 拒绝且不落残表）"
 }
 
 if [ "${1:-}" = "selftest" ]; then
@@ -176,6 +207,15 @@ if [ "${1:-}" = "selftest" ]; then
     exit $?
 fi
 
-resolve "${1:?usage: resolve-input-pins.sh <hub-git-dir> <out-file> [rev]}" \
-    "${3:-HEAD}" \
-    "${2:?usage: resolve-input-pins.sh <hub-git-dir> <out-file> [rev]}"
+with_agentrt=0
+pos=()
+for arg in "$@"; do
+    case "$arg" in
+        --with-agentrt) with_agentrt=1 ;;
+        *) pos+=("$arg") ;;
+    esac
+done
+resolve "${pos[0]:?usage: resolve-input-pins.sh [--with-agentrt] <hub-git-dir> <out-file> [rev]}" \
+    "${pos[2]:-HEAD}" \
+    "${pos[1]:?usage: resolve-input-pins.sh [--with-agentrt] <hub-git-dir> <out-file> [rev]}" \
+    "$with_agentrt"

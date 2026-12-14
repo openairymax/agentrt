@@ -1,0 +1,177 @@
+name: Chain Gate
+
+# 指针链批次门禁
+#
+# quality-gate 判的是「变更中的 agentrt 工作区 × 当前伞仓指针推出的兄弟批」：
+# 它必须在 PR/推送当下就能给出结论，所以 agentrt 取触发者工作区。指针链推进
+# 之后（agent-workload 与伞仓各落一笔 gitlink），真正会被安装/发行的那一批
+# ——伞仓声明的七条指针（tools / docs / agent-workload/{products,ecosystem,
+# sdk,agentrt}）——没有任何一跑在判它：伞仓与 agent-workload 都不带 CI，
+# agentrt 的绿只对「当时的工作区」成立。发行物因此可能产自一个从未作为整体
+# 被判过的组合。
+#
+# 本工作流补上这一面：给定伞仓提交，按 --with-agentrt 解析出整批指针并全部
+# 按 pin 物化（agentrt 亦来自指针，不取工作区），再跑与 quality-gate 同一套
+# 门禁脚本（tools 快照内）与同一套装配实现。判据与被判对象同为「声明的树」。
+#
+# 与 quality-gate 的方法学差异只有一处，且是刻意的：本面判的是固定批次，
+# 伞仓提交一旦给定，七条指针即固定，「取料漂移」不可能发生，故不做漂移
+# 复跑——复跑在这里只会掩盖「这一批本来就不成立」。
+
+on:
+  repository_dispatch:
+    types: [chain-gate]
+  workflow_dispatch:
+    inputs:
+      umbrella_sha:
+        description: 伞仓提交（指针链起点）；留空取伞仓默认分支最新
+        required: false
+        default: ""
+
+concurrency:
+  group: chain-gate-${{ github.event.client_payload.umbrella_sha || github.event.inputs.umbrella_sha || github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  chain-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      # 只作脚本宿主：判据来自 tools 快照，被判对象来自七条指针。叶子仓不必
+      # 展开（不编译本工作树），故仅落凭据。
+      - name: Checkout (script host, minimal)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Prepare vendor credentials
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/init-submodules.sh netrc-only
+
+      - name: Install gate dependencies
+        run: bash .github/scripts/install-gate-deps.sh
+
+      - name: Resolve pointer-chain snapshot
+        env:
+          UMB_REV: ${{ github.event.client_payload.umbrella_sha || github.event.inputs.umbrella_sha }}
+        run: |
+          set -euo pipefail
+          hub="$RUNNER_TEMP/airymaxpin/airymaxhub"
+          mkdir -p "$RUNNER_TEMP/airymaxpin"
+          bash .github/scripts/resolve-input-pins.sh selftest
+          git clone -q --filter=blob:none --no-checkout \
+            https://github.com/openairymax/airymaxhub.git "$hub" \
+            || { echo "::error::umbrella unavailable, the declared batch is unpinnable"; exit 1; }
+          rev=""
+          if [ -n "${UMB_REV:-}" ]; then
+            # 指名提交必须精确落位：取不到即红，不回落默认分支——回落等于
+            # 判另一批，而调用方要求的是「这一批」。
+            git -C "$hub" fetch -q --depth 1 origin "$UMB_REV" \
+              || { echo "::error::umbrella ${UMB_REV} not fetchable"; exit 1; }
+            rev="$(git -C "$hub" rev-parse FETCH_HEAD)"
+          fi
+          # 七行快照：agentrt 也在其中。少一行即等于「判的批次」与「声明的
+          # 批次」不是同一个组合（解析器对缺 gitlink 一律拒绝产出）。
+          bash .github/scripts/resolve-input-pins.sh --with-agentrt \
+            "$hub" "$RUNNER_TEMP/airy-pins.tsv" ${rev:+"$rev"}
+          if [ -n "$rev" ]; then
+            printf '%s\n' "$rev" > "$RUNNER_TEMP/airy-hub.rev"
+          else
+            git -C "$hub" rev-parse HEAD > "$RUNNER_TEMP/airy-hub.rev"
+          fi
+          printf '# snapshot origin: umbrella %s\n' "$(cat "$RUNNER_TEMP/airy-hub.rev")"
+
+      - name: Assemble declared batch
+        env:
+          ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          UMB="$RUNNER_TEMP/airymaxhub"
+          # 取料来源自证：同一 sha 在一端可达、另一端滞后，结论不能因此改变。
+          bash .github/scripts/apply-input-pins.sh selftest
+          bash .github/scripts/assemble-gate-dataset.sh \
+            "$RUNNER_TEMP/airy-pins.tsv" "$UMB"
+          # 钉定快照里的 agentrt 也要展开叶子仓：Gate 1 编译与十余门直接读
+          # atoms/commons/daemons/... 的源码；空树会让整批以「文件不存在」
+          # 判红，而红因指向被判的批次而非取料，属判据失真。
+          for attempt in 1 2 3; do
+            git -C "$UMB/agent-workload/agentrt" submodule sync --recursive \
+              >/dev/null 2>&1 || true
+            if git -C "$UMB/agent-workload/agentrt" submodule update \
+                 --init --recursive; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::pinned agentrt leaves unavailable, the batch is unjudgeable"
+              exit 1
+            fi
+            sleep $((attempt * 20))
+          done
+
+      - name: Run quality gates over the declared batch
+        env:
+          QUALITY_GATE_BUILD_DIR: ${{ runner.temp }}/chain-gate-build
+        run: |
+          set +e
+          UMB="$RUNNER_TEMP/airymaxhub"
+          log=/tmp/chain-gate.log
+          : > "$log"
+          printf '# command: bash %s\n# started: %s\n' \
+            "$UMB/tools/scripts/ci/quality/gates/quality-gate.sh" \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$log"
+          printf '# prov: %-28s %s\n' umbrella \
+            "$(cat "$RUNNER_TEMP/airy-hub.rev")" >> "$log"
+          while IFS=$'\t' read -r rel sha _; do
+            [ -n "${rel:-}" ] || continue
+            printf '# prov: %-28s %s\n' "$rel" "$sha" >> "$log"
+          done < "$RUNNER_TEMP/airy-pins.tsv"
+          # 判据版本与被判对象分列两行：tools 决定门禁脚本，agentrt 决定被
+          # 判代码；两者都来自同一批指针时，「哪一批」只有一个答案。
+          bash "$UMB/tools/scripts/ci/quality/gates/quality-gate.sh" >> "$log" 2>&1
+          rc=$?
+          printf '# exit code: %s\n' "$rc" >> "$log"
+          if [ $rc -ne 0 ]; then
+            python3 .github/scripts/gate-report.py --log "$log" --annotate
+            echo "::error::chain gates FAILED rc=$rc"
+          fi
+          grep -vE 'libselinux\.so\.1: no version information' "$log" \
+            | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 200
+          exit $rc
+
+      - name: Gate summary (per-gate verdicts + cost)
+        if: always()
+        run: |
+          [ -f /tmp/chain-gate.log ] || exit 0
+          report="${RUNNER_TEMP}/chain-gate-report.json"
+          python3 .github/scripts/gate-report.py \
+            --log /tmp/chain-gate.log \
+            --markdown "$GITHUB_STEP_SUMMARY" \
+            --json "$report"
+          cat "$report"
+
+      - name: Upload chain verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chain-gate-report
+          path: |
+            ${{ runner.temp }}/chain-gate-report.json
+            ${{ runner.temp }}/airy-pins.tsv
+            ${{ runner.temp }}/airy-hub.rev
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload chain log
+        if: always() && (failure() || cancelled())
+        uses: actions/upload-artifact@v4
+        with:
+          name: chain-gate-logs
+          path: |
+            /tmp/chain-gate.log
+            ${{ runner.temp }}/chain-gate-build/*.log
+          if-no-files-found: warn
+          retention-days: 14
