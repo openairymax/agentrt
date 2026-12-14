@@ -448,7 +448,11 @@ inputs:
     # bf4982be：G24 台账退役 llm_client.c 条目（107 → 106）。atoms f64f5aaf
     # 已把双思考族整族迁到 llm_dual_think.c（508 → 314 行）；不 bump 则门禁
     # 仍把已达标文件算作存量债，抵消该次拆分。
-    default: 'bf4982be5ca8f2a1fa90b1286a9a8a50bb5f974d'
+    # 5268bd9d：Gate 18 两账重新钉值——core 77369 → 77383（双思考族拆件的
+    # include 与内部头结构开销）、cupolas 19505 → 19532（握手期 SIGPIPE
+    # 屏蔽的最小实现面），两行均带 RATCHET-JUSTIFY。不 bump 则 Gate 18/42
+    # 仍按旧 pin 判红（run 49214730033 的 LocBudget/LedgerConsistency 实证）。
+    default: '5268bd9db40cf1d349ae72ebb1a456af364d4123'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -788,7 +792,9 @@ inputs:
     # 旧 pin 下 cupolas_net_stats_tests 在 canary-off 腿连续两次 0.00s
     # 以 SIGPIPE 退出（run 49214161856 直证），与本次拆分无因果关系。
     # 与旧 pin 单提交差，仅 cupolas_network_security.c，不触判据消费路径。
-    default: '0c1ba884d6bbb1b4faf0fa28bbcaf2d2cff9a497'
+    # 3c2ce5c：该修复的写法收敛（屏蔽集合一次构造、恢复函数复用），净减 6
+    # 有效行回到 19532；行为与信号语义不变，Gate 18 的 cupolas pin 同批钉定。
+    default: '3c2ce5c9b5ed853896409d86bd16804f6511c661'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
