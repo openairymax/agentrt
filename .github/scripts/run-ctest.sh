@@ -20,8 +20,8 @@
 #   --retry          首轮失败自动 rerun-failed 一次，全过按 flaky 放行
 #   --tag NAME       注解前缀（默认 ctest）
 #   --wrap CMD       以命令前缀包裹 ctest（如 HOME 隔离门禁 run --）
-# 副产物：--log 指定的日志末尾并入 `ctest -N` 用例清单，绿腿与红腿都随
-#   artifact 归档——「跑了几例」与「注册了哪些例」因此可跨平台逐条比对。
+# 副产物：--log 指定的日志末尾并入 `ctest -N` 用例清单，同一清单同时打印到
+#   作业日志（绿腿 artifact 不上传）——「跑了几例」与「注册了哪些例」都随证。
 # 退出：0 通过（含 flaky 放行）/ 1 用例失败 / 2 参数或环境错误
 set -uo pipefail
 
@@ -141,16 +141,19 @@ report_pass() {
     printf 'PASS %s: %s\n' "$TAG" "$line"
 }
 
-# 清单并入运行日志：日志已是 artifact，并进去即随证归档，无需再为三平台
-# 各加一条上传路径。失败日志同样并入，红腿也能回答「本平台注册了哪些用例」。
+# 清单双投：并入 --log（三平台的红腿日志本就作为 artifact 上传），同时打到
+# 作业日志——绿腿不上传 artifact，只并入文件等于绿色运行仍然无证可查。
 attach_inventory() {
     [ -n "${INVF:-}" ] && [ -f "$INVF" ] || return 0
+    local block="${INVF}.block"
     {
         printf '\n=== ctest -N 用例清单（注册面取证，%s 例）===\n' "${TOTAL:-?}"
         cat "$INVF"
-    } >>"$1"
-    rm -f "$INVF"
-    printf 'INVENTORY %s: %s 例（清单并入 %s）\n' "$TAG" "${TOTAL:-?}" "$1"
+    } >"$block"
+    cat "$block" >>"$1"
+    cat "$block"
+    rm -f "$INVF" "$block"
+    printf 'INVENTORY %s: %s 例（清单并入 %s 并打印至作业日志）\n' "$TAG" "${TOTAL:-?}" "$1"
 }
 
 build_cmd "$RERUN"
