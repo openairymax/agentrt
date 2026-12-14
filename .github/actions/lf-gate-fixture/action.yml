@@ -458,7 +458,10 @@ inputs:
     # b0cfd82b：同批 re-pin——cupolas 19532 → 19602（+70 为拆件的 include /
     # 头守卫 / extern "C" 结构开销，非"减重"），带 RATCHET-JUSTIFY；
     # Gate 18 三表与 Gate 42 差异 0 才能判绿。
-    default: 'b0cfd82bc5fa93dde84352e97182b48b8c5e70ad'
+    # 4e6fe9cb：INV-10 写点清单随 keyring 拆件迁移（fdab434a 的 /dev/null
+    # 重定向从 cupolas_vault_keyring.c 改挂 _secret.c），否则两处判红：
+    # 新件 undeclared write point + 旧件 stale inventory entry。
+    default: '4e6fe9cb39bc8c708e714255060597e17a739a42'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
