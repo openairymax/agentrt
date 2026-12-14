@@ -532,7 +532,9 @@ inputs:
     # 84 -> 83（账二不入三本账，core/facade/cupolas pin 不变）。
     # c49159f9：随 skills fdcaa94e 拆出文本摘要词频分析域收敛 G24 台账
     # 83 -> 82（ecosystem 不入三本账，core/facade/cupolas pin 不变）。
-    default: 'c49159f9a11f6fe91e6f7b66ac686fe1f607fa0f'
+    # 22f52dfc：随 atoms c9cb9c70 拆出 OOM daemon 回调域头收敛 G24 台账
+    # 82 -> 81、Gate18 core pin 77457 -> 77471（RATCHET-JUSTIFY）。
+    default: '22f52dfc0ba87590855d2283d7df55591d36bc3b'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
