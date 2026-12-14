@@ -530,7 +530,9 @@ inputs:
     # 并登记 core pin 77452 -> 77457（+5）。
     # ddb1ac62：随 products af64d0a0 拆出 ML 规划规则分解域收敛 G24 台账
     # 84 -> 83（账二不入三本账，core/facade/cupolas pin 不变）。
-    default: 'ddb1ac6200de1be1e5ff813d92fdf41846aa5ff9'
+    # c49159f9：随 skills fdcaa94e 拆出文本摘要词频分析域收敛 G24 台账
+    # 83 -> 82（ecosystem 不入三本账，core/facade/cupolas pin 不变）。
+    default: 'c49159f9a11f6fe91e6f7b66ac686fe1f607fa0f'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
