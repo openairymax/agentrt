@@ -485,7 +485,9 @@ inputs:
     # 提取 apply_rlimit 单一入口、折叠恒等平台分支）。
     # 5138a8d3：随 products e596815 审计链原子提交登记 pin 19566 -> 19571
     # （RATCHET-JUSTIFY：新增 audit_chain_commit 的锁内封链写盘与失败回滚）。
-    default: '5138a8d342b214af6aabb472fe0c9e266eb41408'
+    # 650006e6：随 products 3c4601b 资源限制平台层重写登记 pin 19571 -> 19956
+    # （RATCHET-JUSTIFY：POSIX/Windows 双平台层与统计/判定/执行补齐）。
+    default: '650006e67720242bcbff08e7535333846060ccc2'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -844,7 +846,9 @@ inputs:
     # 才推进链尾、失败回滚，写线程与 OOM 兜底统一入口），并新增并发/回滚单测。
     # cf2e4e2d：仅测试时序修正（并发用例等待异步写线程落盘后再读统计），
     # 不触 SLOC 与生产代码，三平台 Build 腿同点断言失败由此消除。
-    default: 'cf2e4e2d4f4e66958479e8c802157992ce5d968b'
+    # 3c4601b7：资源限制平台层重写（拆 POSIX/Windows 双平台层，补统计、
+    # 模式判定、回调与 ENFORCED 终止，新增 test_workbench_limits 单测）。
+    default: '3c4601b7ff5a5e3ce4df2d619b132e2069ab2897'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
