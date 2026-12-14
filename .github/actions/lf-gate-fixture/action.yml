@@ -491,7 +491,9 @@ inputs:
     # （RATCHET-JUSTIFY：/proc 解析与内存分配收敛）。
     # 752e5c2a：随 products 25b8e8a 运行时保护拆件登记 pin 19989 -> 19992
     # （RATCHET-JUSTIFY：CFI/seccomp 功能域拆件），G24 台账 98 -> 97。
-    default: '752e5c2a1498199a7ecbcb9ce78e946cfddbaa81'
+    # 94185cae：随 products 6016b87 vault 导入拆件登记 pin 19992 -> 19994
+    # （RATCHET-JUSTIFY：导出/导入功能域拆件），G24 台账 97 -> 96。
+    default: '94185caeac3b8ef3385c2e7db4bef8bd945d5626'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -855,7 +857,8 @@ inputs:
     # 4c56cc67：严格合规构建修复（去 memset/sscanf/fscanf/malloc/free 调用）。
     # c6ae963e：Windows 进程快照改正为 PROCESSENTRY32/Process32First。
     # 25b8e8aa：运行时保护 check 按功能域拆出 CFI（555 -> 484 行）。
-    default: '25b8e8aa3fa8db70ef505c9b8628ee499e272d0d'
+    # 6016b873：vault 导入按功能域拆出 cupolas_vault_import.c（564 -> 180 行）。
+    default: '6016b873a884415046e119d3d00d26ab1de35117'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
