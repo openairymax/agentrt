@@ -132,7 +132,11 @@ else
     cp "$SB/fake_d" "$SB/h1/.airymaxrt/bin/think_d"
     "$SB/h1/.airymaxrt/bin/think_d" &
     D_PID=$!
-    sh -c "sleep 60 # $SB/h1/.airymaxrt/bin/think_d ssh-proxy" &
+    # 同串会话夹具用单进程：目标路径只出现在非首参数位，cmdline 形如
+    # "<fake_d> ssh-proxy <target>"，锚定判据不命中但携带同串。此前用
+    # sh -c "sleep 60 # ..." 会再起 sleep 孙进程，只杀 sh 会遗留 60s
+    # 孙进程并占住 stdout 管道，selftest 的 $(...) 空等两轮共 120s。
+    "$SB/fake_d" ssh-proxy "$SB/h1/.airymaxrt/bin/think_d" &
     S_PID=$!
     sleep 0.3
     pkill_bin "$SB/h1/.airymaxrt/bin/think_d" || true
