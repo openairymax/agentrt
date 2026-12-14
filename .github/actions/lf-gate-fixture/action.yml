@@ -524,7 +524,9 @@ inputs:
     # 5c29b50f：INV-10 写点清单随 cli_boot_log 迁移至 airy_cli_boot.c。
     # d9c72856：随 heapstore 812cdaa 拆出日志查询域收敛 G24 台账 87 -> 86，
     # 并登记 core pin 77431 -> 77444（+13）。
-    default: 'd9c72856bac7088fd0cc6918c927aa18f5536a2f'
+    # 9b01e0eb：随 commons f327938a 拆出错误处理国际化域收敛 G24 台账 86 -> 85，
+    # 并登记 core pin 77444 -> 77452（+8）。
+    default: '9b01e0eb3f1c911e86f1caa97cae20ff63643dc6'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
