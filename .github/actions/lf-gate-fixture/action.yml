@@ -487,7 +487,9 @@ inputs:
     # （RATCHET-JUSTIFY：新增 audit_chain_commit 的锁内封链写盘与失败回滚）。
     # 650006e6：随 products 3c4601b 资源限制平台层重写登记 pin 19571 -> 19956
     # （RATCHET-JUSTIFY：POSIX/Windows 双平台层与统计/判定/执行补齐）。
-    default: '650006e67720242bcbff08e7535333846060ccc2'
+    # dabaf0ef：随 products 4c56cc6 严格合规修复登记 pin 19956 -> 19989
+    # （RATCHET-JUSTIFY：/proc 解析与内存分配收敛）。
+    default: 'dabaf0ef1a3f25a7e14f5a3d172c196784204eed'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -848,7 +850,8 @@ inputs:
     # 不触 SLOC 与生产代码，三平台 Build 腿同点断言失败由此消除。
     # 3c4601b7：资源限制平台层重写（拆 POSIX/Windows 双平台层，补统计、
     # 模式判定、回调与 ENFORCED 终止，新增 test_workbench_limits 单测）。
-    default: '3c4601b7ff5a5e3ce4df2d619b132e2069ab2897'
+    # 4c56cc67：严格合规构建修复（去 memset/sscanf/fscanf/malloc/free 调用）。
+    default: '4c56cc6736f47be4ba8390e044ff703bd320a8ad'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
