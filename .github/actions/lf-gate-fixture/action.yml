@@ -528,7 +528,9 @@ inputs:
     # 并登记 core pin 77444 -> 77452（+8）。
     # 5f2fd3d6：随 atoms 9d6a8c42 拆出认知引擎审计域收敛 G24 台账 85 -> 84，
     # 并登记 core pin 77452 -> 77457（+5）。
-    default: '5f2fd3d67cee6388a23f096ad941cfa5de3e51c9'
+    # ddb1ac62：随 products af64d0a0 拆出 ML 规划规则分解域收敛 G24 台账
+    # 84 -> 83（账二不入三本账，core/facade/cupolas pin 不变）。
+    default: 'ddb1ac6200de1be1e5ff813d92fdf41846aa5ff9'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -896,7 +898,9 @@ inputs:
     # 91ef5d05：认知进化拆出 knowledge transfer 与私有头（532 -> 444 行）。
     # aa9f5cb0：网络安全头拆出 cupolas_network_security_types.h（533 -> 305 行），
     # 判据消费与构建装配保持同源。
-    default: 'aa9f5cb0090ac162ccd0e404d7ec6a13d714a990'
+    # af64d0a0：ML 规划规则分解域拆出 ml_planner_rule.c（559 -> 142 行），
+    # 判据消费与构建装配保持同源。
+    default: 'af64d0a07a141f87c93d69674e85a2e3b629f5e1'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
