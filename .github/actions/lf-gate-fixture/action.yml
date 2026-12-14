@@ -452,7 +452,13 @@ inputs:
     # include 与内部头结构开销）、cupolas 19505 → 19532（握手期 SIGPIPE
     # 屏蔽的最小实现面），两行均带 RATCHET-JUSTIFY。不 bump 则 Gate 18/42
     # 仍按旧 pin 判红（run 49214730033 的 LocBudget/LedgerConsistency 实证）。
-    default: '5268bd9db40cf1d349ae72ebb1a456af364d4123'
+    # 609cedc4：G24 台账退役三行（106 → 103）——cupolas 的
+    # runtime_protection.h / vault_keyring.c 与 cognition 的 reflective.c 已在
+    # products 27a5dd7 拆到 500 行以下，旧台账会把已达标文件继续算作存量债。
+    # b0cfd82b：同批 re-pin——cupolas 19532 → 19602（+70 为拆件的 include /
+    # 头守卫 / extern "C" 结构开销，非"减重"），带 RATCHET-JUSTIFY；
+    # Gate 18 三表与 Gate 42 差异 0 才能判绿。
+    default: 'b0cfd82bc5fa93dde84352e97182b48b8c5e70ad'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -794,7 +800,11 @@ inputs:
     # 与旧 pin 单提交差，仅 cupolas_network_security.c，不触判据消费路径。
     # 3c2ce5c：该修复的写法收敛（屏蔽集合一次构造、恢复函数复用），净减 6
     # 有效行回到 19532；行为与信号语义不变，Gate 18 的 cupolas pin 同批钉定。
-    default: '3c2ce5c9b5ed853896409d86bd16804f6511c661'
+    # 27a5dd7：G24 拆件三件——runtime_protection.h 按四个实现单元切成
+    # types/memory/check/integrity 四张契约 + 伞头；vault_keyring 的
+    # secret-service 后端独立成 TU；reflective 的 S1/S2 适配层独立成 TU。
+    # 只移动文件边界，声明与函数体逐字保留，Gate 18 两账不变。
+    default: '27a5dd73a2d7b3372134c369d7f94244740114cb'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
