@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2025-2026 SPHARX Ltd.
+# SPDX-License-Identifier: AGPL-3.0-or-later OR Apache-2.0
+#
+# 注册面平台变体声明
+#
+# 同一契约在两端由不同机制实现时，用例名会随实现分裂（Linux 的
+# Landlock/seccomp 与 macOS 的 seatbelt 各有一份验收用例，源码文件名不同，
+# target 名由源文件名派生，于是 ctest 名也不同）。这类分裂属于真实语义，
+# 不应为了「名字对齐」而合并用例；但也不能放任其变成盲区，否则改名与漏注册
+# 依旧无法被发现。
+#
+# 格式（空白分隔，三列）：<canonical> <platform> <actual>
+#   canonical  跨平台统一的契约名，参与集合比对
+#   platform   linux / macos / windows 之一
+#   actual     该平台清单里真实存在的名字
+#
+# 登记规则：
+#   1) 只有「同一契约、不同机制」才登记；单纯改名请改源文件名，不要登记；
+#   2) actual 必须在对应平台清单里真实存在，否则闸门判红（残留检测）；
+#   3) 每登记一条都会在 GREEN 汇总行计数，评审可直接看到例外总数。
+#
+# 当前条目：1（macOS 沙箱机制验收）
+tool_d_test_os_sandbox macos tool_d_test_os_sandbox_mac

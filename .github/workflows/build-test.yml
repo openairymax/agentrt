@@ -1102,3 +1102,4 @@ jobs:
           bash .github/scripts/check-test-parity.sh
           "${{ runner.temp }}/inv"
           .github/test-parity-allowlist.txt
+          .github/test-parity-variants.txt
