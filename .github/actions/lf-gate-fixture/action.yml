@@ -470,7 +470,10 @@ inputs:
     # 把 tools 指针推进伞仓（run 49247487363 实证：fixture 已新、伞仓仍旧）。
     # d2bd78be：G24 台账退役 commons/platform/src/platform_paths.c（102 -> 101）
     # 并收敛 Gate 18 core pin 77395 -> 77394（commons 35516dce 拆件实测）。
-    default: 'd2bd78be7a66675d0f486f9b7dfdd1b0d65e6033'
+    # 9cb58020：G24 台账退役 commons/utils/observability/trace.c（101 -> 100）
+    # 并收敛 Gate 18 core pin 77394 -> 77386（commons 4a080f88 拆件实测）。
+    # 不 bump 则 Gate 18/42 仍按 77394 判「pin 滞后 8 行」，发行腿必红。
+    default: '9cb58020ee43c2d654bbf9c43e3626f1931962b3'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
