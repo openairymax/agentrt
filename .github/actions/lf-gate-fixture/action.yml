@@ -873,7 +873,9 @@ inputs:
     # 25b8e8aa：运行时保护 check 按功能域拆出 CFI（555 -> 484 行）。
     # 6016b873：vault 导入按功能域拆出 cupolas_vault_import.c（564 -> 180 行）。
     # 91ef5d05：认知进化拆出 knowledge transfer 与私有头（532 -> 444 行）。
-    default: '91ef5d051b56acd869f8db81c32abc1f345df49f'
+    # aa9f5cb0：网络安全头拆出 cupolas_network_security_types.h（533 -> 305 行），
+    # 判据消费与构建装配保持同源。
+    default: 'aa9f5cb0090ac162ccd0e404d7ec6a13d714a990'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
