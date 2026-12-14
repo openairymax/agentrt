@@ -519,7 +519,9 @@ inputs:
     # 并登记 core pin 77412 -> 77431，取料快照随之前移。
     # 5ccbada7：随 daemons 8ca6bbe2 拆出 Windows 命令行构造域收敛 G24
     # 台账 89 -> 88、登记 facade pin +20 与 agent_d loc-ceiling 12472。
-    default: '5ccbada788aa6a87ea2de782e368cfe97c41af8f'
+    # 881d7d9f：随 agentrt 0cee756f 拆出 airy_cli 启动阶段域，收敛 G24
+    # 台账 88 -> 87 并登记 facade pin 87157 -> 87178（+21）。
+    default: '881d7d9fdf81ddc6759e415939a1c112a5a5bef3'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
