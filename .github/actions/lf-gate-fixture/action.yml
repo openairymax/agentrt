@@ -481,7 +481,9 @@ inputs:
     # （99 -> 98，products e0c997fe 拆出配置域，565 -> 323 行；cupolas pin
     # 不变仍为 19583）。不 bump 则 G24 仍要求 500 行上限外的
     # workbench_limits.c、Gate 18/42 按旧 pin 判「差异非零」，发行腿必红。
-    default: '3b923345f9445e01fbe1dcbf5b4cf4ada1cea3f7'
+    # a1a0fecf：Gate 18 cupolas pin 再收敛 19583 -> 19566（products ff91e815
+    # 提取 apply_rlimit 单一入口、折叠恒等平台分支）。
+    default: 'a1a0fecf8053b814755fcfbf4c5f51e94954d39e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -834,7 +836,9 @@ inputs:
     # e0c997fe：资源限制拆出配置域独立 TU（workbench_limits_config.c +
     # workbench_limits_internal.h），workbench_limits.c 565 -> 323；
     # Gate 18 cupolas pin 仍为 19583，仅 G24 台账需同步退役一项。
-    default: 'e0c997fe89905290ad0f78f899d84bd598a1ab4b'
+    # ff91e815：资源限制配置域收敛平台分支与重复 include，cupolas SLOC
+    # 19602 -> 19566，回落到 pin 以内。
+    default: 'ff91e81544745b3fc67edb18b3ce7ebee9084262'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
