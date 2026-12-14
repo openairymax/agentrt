@@ -494,7 +494,10 @@ inputs:
     # 94185cae：随 products 6016b87 vault 导入拆件登记 pin 19992 -> 19994
     # （RATCHET-JUSTIFY：导出/导入功能域拆件），G24 台账 97 -> 96。
     # 3dd3521e：随 products 91ef5d0 认知进化拆件退役一行台账（96 -> 95）。
-    default: '3dd3521e45f56e12c911be672f7294c5b0653624'
+    # b34ce4b0 + add73efa：随 agentrt f77afce0 引导机制头拆件登记 G24 台账
+    # 95 -> 94 与 facade pin 87102 -> 87106（RATCHET-JUSTIFY：符号声明域
+    # 拆件），两笔分开提交。
+    default: 'add73efa122ed8a27618a7b39e4e3ba3d0f07408'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
