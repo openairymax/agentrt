@@ -58,6 +58,8 @@ set(CLI_EV_SRCS
 
 add_executable(airy_cli
     src/core/main.c
+    # 0.1.21 G24：入口启动阶段（终端装配/模型页头/网关探针/自愈/日志落盘）
+    src/core/airy_cli_boot.c
     # main.c 域拆分（2026-08-27：1930 行 → 3 个职责模块）
     src/core/airy_cli_pipeline.c
     src/core/airy_cli_exec.c
