@@ -473,7 +473,11 @@ inputs:
     # 9cb58020：G24 台账退役 commons/utils/observability/trace.c（101 -> 100）
     # 并收敛 Gate 18 core pin 77394 -> 77386（commons 4a080f88 拆件实测）。
     # 不 bump 则 Gate 18/42 仍按 77394 判「pin 滞后 8 行」，发行腿必红。
-    default: '9cb58020ee43c2d654bbf9c43e3626f1931962b3'
+    # 55f1bb25：G24 台账退役 cupolas/src/audit/audit_logger.c（100 -> 99）
+    # 并收敛 Gate 18 cupolas pin 19602 -> 19583（products 2a3b81d 拆件 +
+    # OOM 紧急通路死代码清理实测）。不 bump 则 G24 仍要求 500 行上限外的
+    # audit_logger.c、Gate 18/42 按旧 pin 判「差异非零」，发行腿必红。
+    default: '55f1bb25f11220a0f633e53f3df646587c6c9467'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -819,7 +823,11 @@ inputs:
     # types/memory/check/integrity 四张契约 + 伞头；vault_keyring 的
     # secret-service 后端独立成 TU；reflective 的 S1/S2 适配层独立成 TU。
     # 只移动文件边界，声明与函数体逐字保留，Gate 18 两账不变。
-    default: '27a5dd73a2d7b3372134c369d7f94244740114cb'
+    # 2a3b81d：审计日志器拆出哈希链域独立 TU（audit_chain.c），并把 OOM
+    # 紧急通路从"从未初始化的预分配池 + 丢弃 JSON"改为栈上条目直写；
+    # audit_logger.c 530 -> 265，Gate 18 cupolas pin 19602 -> 19583。
+    # 旧 pin 下 G24 台账仍登记该文件、Gate 42 按旧 pin 判红。
+    default: '2a3b81d6378e55448ee4b127713977b60b4ace67'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
