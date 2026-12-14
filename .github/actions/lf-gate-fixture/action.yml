@@ -464,7 +464,11 @@ inputs:
     # 9172b2ee：Gate 18 core 77383 → 77388（heapstore 指标契约独立成头的
     # 守卫与 include 开销），该行带 RATCHET-JUSTIFY；不 bump 则 Gate 18/42
     # 仍按旧 pin 判红（run 的 LocBudget/LedgerConsistency 实证）。
-    default: '9172b2ee07b1898d8bfa99943d572419dcb35a90'
+    # 0c7eb5a1：Gate 18 core 77388 → 77395（heapstore 并发首启竞态修复的
+    # pid 隔离与 SQLite 忙等，带 RATCHET-JUSTIFY）。注意 quality-gate 实际
+    # 按伞仓 airymaxhub 的 gitlink 装配取料，只 bump 本 fixture 不够，还须
+    # 把 tools 指针推进伞仓（run 49247487363 实证：fixture 已新、伞仓仍旧）。
+    default: '0c7eb5a1f8fd3d034bceead2ada77ef4f0df1a55'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
