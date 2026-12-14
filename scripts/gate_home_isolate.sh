@@ -38,8 +38,9 @@ A4_SNAP_OPTS="-mindepth 1"
 #   1) 产品可写根**递归**（深度不限）：历史上全部越界写入都落在这些树里；
 #   2) `$HOME` 只扫 A4_HOME_DEPTH 层：抓新增顶层条目与 XDG 位置
 #      （如 `.config/airymax-release.env`）。
-#   3) OS 自管子树不判：`Library` / `.Trash`（见 a4_drop_os_home——偏好目录
-#      是否出现取决于镜像状态，判它会让同一棵树在 A 机绿、B 机红）。
+#   3) OS 自管子树不判：`Library` / `.Trash` / Windows 容器目录与配置单元
+#      文件（见 a4_drop_os_home——是否出现取决于镜像状态，判它会让同一棵树
+#      在 A 机绿、B 机红）。
 # 为什么不全量递归：BSD/macOS find 没有 -printf，取属性要逐文件 stat；
 # macOS runner 的 `~/Library` 有十万级条目，一次全量快照要几十分钟，门禁会
 # 退化成「跑不完」——那是另一种失效。限定范围后两平台耗时同量级，范围本身
@@ -182,13 +183,29 @@ a4_drop_os_home() {
     # 内；而产品真正落盘的 `%LOCALAPPDATA%\<产品名>` 由 a4_data_roots 在**快照
     # 时刻**递归取（即测试跑完之后），新建的产品根照样进判据。因此这条放行
     # 不削弱「测试不得写真实产品状态」的承诺。
+    #
+    # 再放行 Windows 用户配置单元的注册表文件本身（仅 HOME 根层）：`ntuser.dat`
+    # 及其 `ntuser.ini` / `.LOG1` / `.LOG2` / `{GUID}.TM.blf` / `.regtrans-ms`。
+    # 依据是一次真实判红（windows 腿 run 49221517464，issue 3240）：
+    # `ntuser.dat.LOG1` 在 ctest 窗口内被写，但这几个文件由注册表子系统以独占
+    # 句柄持有，用户态进程既不能创建也不能改写——它们出现与否只取决于 OS 何时
+    # 刷配置单元日志，与被测用例是否守规矩无关。放行它们不可能掩盖测试对 HOME
+    # 的写入：同名文件落在产品根下（如 `~/.airymaxrt/data/ntuser.dat.LOG1`）
+    # 仍逐条判红，这一条由 selftest 的判据边界自证逐项断言。
     awk -F'\t' -v lib="$1/Library" -v trash="$1/.Trash" \
         -v wapp="$1/AppData" -v wloc="$1/AppData/Local" \
-        -v wroam="$1/AppData/Roaming" '
+        -v wroam="$1/AppData/Roaming" \
+        -v hlow="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" \
+        -v hive='^ntuser[.](ini|dat([.]log[12]|[{][^}]*[}][.](tm[.]blf|regtrans-ms|tmcontainer[0-9]+[.]regtrans-ms))?)$' '
         $4 == lib || index($4, lib "/") == 1 { next }
         $4 == trash || index($4, trash "/") == 1 { next }
         $4 == wapp || $4 == wloc || $4 == wroam { next }
-        { print }'
+        {
+            leaf = tolower($4)
+            if (index(leaf, hlow "/") == 1 &&
+                substr(leaf, length(hlow) + 2) ~ hive) next
+            print
+        }'
 }
 
 # 快照：产品可写根递归 + 平台数据根递归 + HOME 浅扫，合并去重后排序（同一
@@ -308,6 +325,29 @@ a4_probe() {
     echo "probe wrote $home/.airy_gate_selftest_probe"
 }
 
+# 判据边界自证：放行规则若写得过宽，门禁就退化成失明。用合成快照断言两件事——
+# OS 托管的配置单元文件被放行，产品根下的同名文件与普通写入仍被判红。
+a4_filter_selftest() {
+    local home="$1" tmp n
+    tmp="$(mktemp)" || return 1
+    {
+        printf 'f\t1\t0\t%s/ntuser.dat.LOG1\n' "$home"
+        printf 'f\t1\t0\t%s/NTUSER.DAT.LOG2\n' "$home"
+        printf 'f\t1\t0\t%s/ntuser.ini\n' "$home"
+        printf 'f\t1\t0\t%s/ntuser.dat{1234}.TM.blf\n' "$home"
+        printf 'f\t1\t0\t%s/.airymaxrt/data/ntuser.dat.LOG1\n' "$home"
+        printf 'f\t1\t0\t%s/.airy_gate_filter_probe\n' "$home"
+    } >"$tmp"
+    n=$(a4_drop_os_home "$home" <"$tmp" | wc -l | tr -d ' ')
+    rm -f "$tmp"
+    if [ "$n" = "2" ]; then
+        echo "A-4 判据边界：PASS（放行 OS 托管项 4 项，产品根同名与普通写入仍判红 2 项）"
+        return 0
+    fi
+    echo "::error::A-4 判据边界：FAIL——判据应保留 2 项，实际 ${n} 项（放行规则过宽或失效）"
+    return 1
+}
+
 a4_selftest() {
     local vdir=""
     while [ $# -gt 0 ]; do
@@ -328,6 +368,11 @@ a4_selftest() {
     local home
     home=$(a4_real_home)
     rm -f "$home/.airy_gate_selftest_probe"
+
+    if ! a4_filter_selftest "$home"; then
+        printf 'FAIL\n判据边界自证失败\n' >"$vdir/selftest.verdict"
+        return 1
+    fi
 
     # 快照 → 探针 → 比对：探针只写真实 $HOME，隔离沙箱内的写不算污染。
     local sandbox="$vdir/sandbox-selftest"
