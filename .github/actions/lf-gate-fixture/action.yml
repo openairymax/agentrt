@@ -510,7 +510,9 @@ inputs:
     # 6859d6d7 + 2eb708d4：随 products aa9f5cb0 网络安全类型头拆件登记 G24
     # 台账 92 -> 91 与 cupolas pin 19994 -> 20004（RATCHET-JUSTIFY：头文件
     # 拆件守卫与包含衔接行），两笔分开提交。
-    default: '2eb708d4749b734f4b47a836e06970e36e96bdc8'
+    # cf66f5fe：按 Gate 41 例外登记补记 2eb708d4 的 pin 抬升豁免（已推送
+    # 不可改写，归因与数值已复核），取料快照随之前移。
+    default: 'cf66f5feebafd3872ffaf1dd51264f5ed7b854dc'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
