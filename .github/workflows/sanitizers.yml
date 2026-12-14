@@ -43,8 +43,9 @@ jobs:
       ASAN_OPTIONS: halt_on_error=1:detect_stack_use_after_return=1:detect_leaks=1:allocator_may_return_null=1
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       # 目标子集：commons + gateway + corekern 的插桩面。
-      # 显式列目标而非全量构建，把不相关模块（daemons/CLI/集成）排除在
-      # sanitizer 插桩编译之外，缩短流水线。
+      # 显式列目标而非全量构建，把不参与判据的模块排除在插桩编译之外
+      #（daemon 库 svc_common 作为 test_gateway 的链接依赖仍会编译，
+      #  但 daemon 二进制与 CLI 不构建），缩短流水线。
       # 目标名必须与当前 CMake 注册名严格一致：test_cost/test_print/
       # test_airy_effect 已在历史收敛中合并删除，test_ipc 随其退役单元
       # （commons/tests/unit/commons/unit/test_ipc.c，属已整体禁用的陈旧
@@ -73,6 +74,17 @@ jobs:
         with:
           groups: agent-workload
           gh_token: ${{ secrets.GH_TOKEN }}
+      # 产品件取料（仅 products 腿）：本腿的 test_gateway 链接 daemons 内的
+      # svc_common，daemons 又无条件依赖 cupolas 的 daemon_security_dome.h /
+      # airy_security_dome。缺 products 时两条路都断——关掉 daemon 面则
+      # test_gateway 链接期 `cannot find -lsvc_common`（run 49206086365），
+      # 打开 daemon 面则配置期即缺头（run 49204855130）。门禁子集不变，
+      # 变化的是它真正需要的装配输入被取齐。
+      - name: Fetch cross-repo gate fixtures (products)
+        uses: ./.github/actions/lf-gate-fixture
+        with:
+          gh_token: ${{ secrets.GH_TOKEN }}
+          legs: products
 
       - name: Install build dependencies
         run: |
@@ -87,21 +99,18 @@ jobs:
       # ENABLE_SANITIZERS=ON 的 Linux 语义（根 CMakeLists L255-L257）：
       # -fsanitize=address,undefined,leak,float-divide-by-zero。
       # Debug 构建保留符号与行号，栈回溯可读（sanitizer 报告落源码行）。
+      #
+      # BUILD_DAEMON 保持默认 ON：插桩子集虽只列 commons/gateway/corekern，
+      # 但 test_gateway 链接 daemons 的 svc_common，daemon 库必须在场。
+      # 此前两种走法都在掩盖同一件事——「声明子集」与「实际可构建图」不一致，
+      # 用 BUILD_DAEMON=OFF 删掉依赖只会把链接错误推到更晚一步。
       - name: Configure (ENABLE_SANITIZERS=ON, BUILD_TESTS=ON)
         run: |
           set +e
-          # 配置面必须与本腿声明的插桩子集一致：SANITIZER_TARGETS 只含
-          # commons/gateway/corekern，daemons 与 cupolas 不在其中。此前
-          # 配置保持 BUILD_DAEMON 默认 ON，而本腿的 targeted 检出并不物化
-          # products/cupolas——daemon 的 "daemon_security_dome.h" 永远编不到，
-          # 于是「配置成功、子集构建、判绿」把一项结构性不可构建伪装成通过。
-          # 现由根 CMakeLists 的配置期前置直接判红（run 49204855130），故在此
-          # 显式声明不构建 daemon 面；扩到 daemon 面需要连 products 一起检出。
           cmake -S . -B ${{ env.BUILD_DIR }} \
             -DCMAKE_BUILD_TYPE=Debug \
             -DBUILD_TESTS=ON \
             -DENABLE_SANITIZERS=ON \
-            -DBUILD_DAEMON=OFF \
             -DAIRY_BUILD_ALL=ON \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             > /tmp/sanitizer-configure.log 2>&1
