@@ -783,7 +783,12 @@ inputs:
     # agent-workload 的 gitlink 同一出处，同一输入不留两个各自漂移的副本。
     # ef393a2：ping / shutdown / l0_status 三处手搓信封收敛到
     # gateway_dispatch_jsonrpc_emit 单点（字符串 id 不再被降级成 null）。
-    default: 'ef393a2efcf1442e473c74ecff175d519d779784'
+    # 0c1ba88：cupolas 的 TLS 探测在握手期屏蔽 SIGPIPE（对端 accept 后立即
+    # close，SSL_connect 写 ClientHello 命中 RST，默认处置杀掉整个进程）；
+    # 旧 pin 下 cupolas_net_stats_tests 在 canary-off 腿连续两次 0.00s
+    # 以 SIGPIPE 退出（run 49214161856 直证），与本次拆分无因果关系。
+    # 与旧 pin 单提交差，仅 cupolas_network_security.c，不触判据消费路径。
+    default: '0c1ba884d6bbb1b4faf0fa28bbcaf2d2cff9a497'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
