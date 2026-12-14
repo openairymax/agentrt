@@ -104,16 +104,7 @@ jobs:
       #   pytest-asyncio（skills 的异步用例）；一律显式安装——依赖缺失时
       #   Gate 46 fail-closed 判红，不做 skip。
       - name: Install gate dependencies
-        run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build \
-            libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
-            libssl-dev zlib1g-dev libzstd-dev \
-            libmicrohttpd-dev libwebsockets-dev libevent-dev \
-            python3 python3-pip python3-yaml python3-pytest \
-            python3-pytest-asyncio python3-aiohttp
-          python3 -m pip install --quiet 'lizard==1.23.0'
+        run: bash .github/scripts/install-gate-deps.sh
 
       # 组装门禁数据集，对齐 quality-gate.sh 的 PROJECT_ROOT 布局契约：
       #   tools   ← GitHub 镜像（门禁脚本与校验器宿主）
@@ -153,128 +144,19 @@ jobs:
         run: |
           set -euo pipefail
           UMB="$RUNNER_TEMP/airymaxhub"
-          mkdir -p "$UMB/agent-workload"
           # 取料来源自证先行：双源（权威端 / 同名镜像）切换与「两端皆缺必须
           # 判红」只在注入下可见。run 49201127347 因 docs 3eab390 在 atomgit
           # 侧取不到而停线，同一 sha 在镜像侧始终可达——来源不该决定结论。
           bash .github/scripts/apply-input-pins.sh selftest
-          # 取料唯一实现：按快照 clone 并强制校验 HEAD == pin。tools 亦在
-          # 快照内（Gate 41 审基线文件的历史，故取全量提交图、blob 惰性获取；
-          # 深度 1 会让「脚本入库」锚点退化成浅克隆根，审计循环空转即过）。
-          bash .github/scripts/apply-input-pins.sh \
+          # 装配序列单点实现（chain-gate 共用）：六条指针物化、
+          # docs/sdk/ecosystem/products 嵌套展开与「缺席即红」全在该脚本内。
+          bash .github/scripts/assemble-gate-dataset.sh \
             "$RUNNER_TEMP/airy-pins.tsv" "$UMB"
-          # docs 的 docs-workload 子模块承载 SSoT 权威源注册表等判据
-          # 文件；顶层浅克隆不展开子模块工作树，缺席即 Gate 7 结构性
-          # 必红。子模块 URL 为 atomgit SCP 形式且 runner 无对应 SSH
-          # key；url.insteadOf 对 submodule update 的克隆 URL 实测
-          # 不生效（CI 复现 Host key verification failed），直接覆
-          # 写 submodule.<name>.url 为 https 匿名拉取（公开仓，与
-          # docs 主仓同通道）。
-          git -C "$UMB/docs" config submodule.docs-workload.url \
-            https://atomgit.com/openairymax/docs-workload.git
-          git -C "$UMB/docs" submodule update --init --depth 1 -- docs-workload \
-            || { echo "::error::docs docs-workload submodule unavailable, Gate 7 unjudgeable"; exit 1; }
-          # docs-closed 承载受辖文档本体（如 0.1.20 方案）：Gate 45
-          # DocConsistency 以「受辖文档缺席（fail-closed）」判红，其根因
-          # 即此处未 init（run 40884260525 实证）。闭源属性与 docs-linux
-          # 同（无公网镜像，匿名 https 被拒），走同一 oauth2 覆写模式；
-          # token 缺失时退回匿名，取不到即本步直接判红（不降级为告警）。
-          if [ -n "${ATOMGIT_TOKEN:-}" ]; then
-            git -C "$UMB/docs" config submodule.docs-closed.url \
-              "https://oauth2:${ATOMGIT_TOKEN}@atomgit.com/openairymax/docs-closed.git"
-          else
-            git -C "$UMB/docs" config submodule.docs-closed.url \
-              https://atomgit.com/openairymax/docs-closed.git
-          fi
-          git -C "$UMB/docs" submodule update --init --depth 1 -- docs-closed \
-            || { echo "::error::docs docs-closed submodule unavailable, Gate 45 unjudgeable"; exit 1; }
-          # docs-workload 的 50-engineering-standards 是指向
-          # ../docs-linux/50-engineering-standards 的 symlink（跨子
-          # 模块依赖），docs-linux 不 init 则 symlink 悬空，Gate 7
-          # 依旧找不到 09-ssot-registry.md。docs-linux 在 atomgit 为
-          # 私有仓（匿名 https 被拒：could not read Username），带
-          # ATOMGIT_TOKEN 走 oauth2 basic auth（同 sync-mirror.sh
-          # src_url_authed 的已验证模式）；token 缺失时退回匿名，取不到
-          # 即本步直接判红。Actions 对日志中 secret 自动掩码。
-          if [ -n "${ATOMGIT_TOKEN:-}" ]; then
-            git -C "$UMB/docs" config submodule.docs-linux.url \
-              "https://oauth2:${ATOMGIT_TOKEN}@atomgit.com/openairymax/docs-linux.git"
-          else
-            git -C "$UMB/docs" config submodule.docs-linux.url \
-              https://atomgit.com/openairymax/docs-linux.git
-          fi
-          git -C "$UMB/docs" submodule update --init --depth 1 -- docs-linux \
-            || { echo "::error::docs docs-linux submodule unavailable, Gate 7 unjudgeable"; exit 1; }
-          # agent-workload 的检出会给 agentrt 这个 gitlink 留一个空目录（子模块
-          # 占位，未 init 时不展开工作树）。把触发器自己的工作区接到该路径之前
-          # 必须先清掉占位，否则 ln -s 直接 File exists——装配段即死，而门禁
-          # 一条都不会跑。此前该目录由 mkdir -p 现造，故没有这个碰撞面。
+          # agentrt 由触发者工作区代表本次提交：快照不带 agentrt 行（本工作流
+          # 不传 --with-agentrt），故此处接入不会被装配脚本覆盖；先清占位目录
+          # 再软链，避免取料留下的空目录把工作区挡在外面。
           rm -rf "$UMB/agent-workload/agentrt"
           ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
-          # products/ecosystem/sdk 已由 apply-input-pins.sh 按伞仓二级 gitlink
-          # 落位并校验 sha。L-9 补丁回流判据以 commit 是否在 HEAD 祖先链上为
-          # 唯一口径，浅克隆只带一条提交会让历史回流点一律「not found」
-          # （run 464e29 实证）；取料侧统一用 blob:none 全量提交图，祖先链
-          # 完整而 blob 仍按需惰性获取，无需再单独 unshallow。
-          for r in ecosystem sdk products; do
-            [ -d "$UMB/agent-workload/$r/.git" ] \
-              || { echo "::error::$r not materialized from pin, cross-repo gates unjudgeable"; exit 1; }
-          done
-          # sdk 的 tui 子模块承载启动器与 TUI 判据面：G38-4 的
-          # launcher_profile_parse 直接读取 tui/scripts/airymaxrt。顶层
-          # 浅克隆不含子模块工作树，缺席即该探针结构性红（run #369 实证）。
-          # tui 为公开仓，相对 URL 经 https 匿名解析，与 sdk 主仓同通道。
-          if [ -d "$UMB/agent-workload/sdk" ]; then
-            git -C "$UMB/agent-workload/sdk" submodule update --init --depth 1 -- tui \
-              || { echo "::error::sdk tui submodule unavailable, G38 launcher probe unjudgeable"; exit 1; }
-            # sdk-python 承载 `agentrt` Python 包：Gate 46 的 skills 守卫在
-            # 插件模块内 `from agentrt.plugin_types import ...`，其源码兜底
-            # 路径正是 agent-workload/sdk/sdk-python。未 init 时该目录为空，
-            # 兜底静默落空，Guard 以 ImportError 判红而红因指向插件源码
-            # （run 41122590599 实证）。sdk-python 为私有仓，相对 URL 经
-            # .netrc 的 GH_TOKEN 解析，与 ecosystem 第二层子模块同通道。
-            git -C "$UMB/agent-workload/sdk" submodule update --init --depth 1 -- sdk-python \
-              || { echo "::error::sdk sdk-python submodule unavailable, Gate 46 unjudgeable"; exit 1; }
-          fi
-          # ecosystem 的第二层子模块（agents/manager/…）承载门禁的直接数据源：
-          #   Gate 5 工具 schema 双源之一 agents/airymax_agents/base.py，
-          #   Gate 7 TP-012 物理宿主 manager/schema/plugin-manifest.schema.json。
-          # 顶层浅克隆不含子模块工作树，必须显式初始化——缺席即两门结构性
-          # 必红。子模块 URL 为相对路径（../<repo>.git），
-          # 经 .netrc 的 GH_TOKEN 认证解析到 openairymax/<repo>。
-          if [ -d "$UMB/agent-workload/ecosystem" ]; then
-            git -C "$UMB/agent-workload/ecosystem" submodule update --init --recursive \
-              || { echo "::error::ecosystem nested submodules unavailable, Gate 5/7 unjudgeable"; exit 1; }
-          fi
-          # §254a：cupolas 叶子挂点迁出至 products 装配仓，Gate M（R-6 PDP
-          # 双 Schema）直接消费 products/cupolas/src/permission/，Compile /
-          # CrossRepo / INV-10 / LayerBoundary 等十余门也以该树为输入。
-          # 顶层浅克隆不含子模块工作树，须显式初始化；memoryrovol
-          # （update=none）自动豁免。
-          #
-          # 镜像竞态：products 的 gitlink 先落库、cupolas 镜像尚未同步时，
-          # 浅取拿不到钉定 SHA。此前只打 warning，下游十余门各自报「文件
-          # 不存在」，真实原因被埋在噪声里。这里重试三次（20s/40s 退避），
-          # 仍失败即 fail-fast 报一条可执行错误，不再让下游门禁替它背锅。
-          if [ -d "$UMB/agent-workload/products" ]; then
-            for attempt in 1 2 3; do
-              if git -C "$UMB/agent-workload/products" submodule update \
-                   --init --recursive; then
-                break
-              fi
-              if [ "$attempt" = 3 ]; then
-                echo "::error::products nested submodules unavailable (mirror sync race or missing gitlink)"
-                exit 1
-              fi
-              sleep $((attempt * 20))
-            done
-            test -f "$UMB/agent-workload/products/cupolas/CMakeLists.txt" \
-              || { echo "::error::products/cupolas tree incomplete"; exit 1; }
-          fi
-          # 取料溯源只留一份：生效快照由 apply-input-pins.sh 逐仓 sha 断言
-          # （HEAD == pin），此处直接回显，不再另造一张「实际 HEAD」表——两表
-          # 并存时任一处漏改都会让「判的是哪一批」出现两个答案。
-          cat "$RUNNER_TEMP/airy-pins.tsv"
 
       - name: Run quality gates (tools orchestrator)
         env:
