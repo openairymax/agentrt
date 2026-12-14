@@ -322,6 +322,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # 注册面 artifact 与上一步分开：日志只在红腿上传，而「注册了哪些用例」
+      # 是绿腿也要判的契约输入，故无条件上传、由 parity 作业跨平台比对。
+      - name: Upload ctest inventory artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-inventory-linux
+          path: |
+            /tmp/ctest.log.inventory
+            /tmp/ctest-tools.log.inventory
+          if-no-files-found: warn
+          retention-days: 14
+
       # 覆盖率门禁：低于阈值（COVERAGE_THRESHOLD）即失败，
       # 防止发行版功能回归（50-engineering-standards / TEST-03）。
       # 用 gcovr（非 lcov 2.0）：lcov 2.0 + gcc 13.3 中间 gcov 格式下
@@ -672,6 +685,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Upload ctest inventory artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-inventory-macos
+          path: |
+            /tmp/macos-ctest.log.inventory
+            /tmp/macos-ctest-tools.log.inventory
+          if-no-files-found: warn
+          retention-days: 14
+
   # ==================== Windows 跨平台构建门禁 ====================
   windows-build:
     # hosted runner 争抢治理：组按 workflow 隔离，组内串行防同一流水线的
@@ -948,6 +972,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Upload ctest inventory artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-inventory-windows
+          path: ${{ runner.temp }}/ctest.log.inventory
+          if-no-files-found: warn
+          retention-days: 14
+
       # 安装腿实跑：ctest 只证明二进制可测，不证明发行形态可装。安装器
       # 的包布局解析、前缀落地、画像固化、daemon 完整性校验任一环断裂都会
       # 让用户装出半成品，而构建腿全绿。此处按 release 包布局（顶层
@@ -1034,3 +1067,38 @@ jobs:
           & "$binDir\airymaxrt.cmd" doctor
           if ($LASTEXITCODE -ne 0) { throw "airymaxrt doctor exited $LASTEXITCODE" }
 
+
+  # ==================== 用例注册面契约 ====================
+  # 三腿各交一份 `ctest -N` 清单，此处只做集合关系判定：POSIX 两腿逐名
+  # 同集，windows 落在 linux 内且例外只允许名单条目。计数相等不代表注册
+  # 面相同——没有这一步，改名/漏注册只能靠人读 CMake 才发现。
+  test-registration-parity:
+    name: test-registration-parity
+    needs: [linux-build-test-coverage, macos-build, windows-build]
+    if: >-
+      needs.linux-build-test-coverage.result == 'success' &&
+      needs.macos-build.result == 'success' &&
+      needs.windows-build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Download ctest inventories
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ctest-inventory-*
+          path: ${{ runner.temp }}/inv
+
+      # 先证判据本身：正则不吃 CRLF、集合比较写反时，真实数据仍会给出
+      # 一个「结论」，只有反例能把它变成红因。
+      - name: Gate selftest
+        run: bash .github/scripts/check-test-parity.sh --selftest
+
+      - name: Compare registration surface
+        run: >-
+          bash .github/scripts/check-test-parity.sh
+          "${{ runner.temp }}/inv"
+          .github/test-parity-allowlist.txt

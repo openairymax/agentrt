@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2025-2026 SPHARX Ltd.
+# SPDX-License-Identifier: AGPL-3.0-or-later OR Apache-2.0
+#
+# Windows 专属用例名单（用例注册面契约的例外面）
+#
+# 契约见 .github/scripts/check-test-parity.sh：windows 的用例集合必须是
+# linux 的子集。此文件只放「Windows 有、POSIX 没有且合理」的用例——即
+# 验证 Windows 独有语义的那几例。放进来的每一条都要能被解释，否则应当
+# 改的是测试本身而不是名单：名单是例外登记，不是放行通道。
+#
+# 格式：每行一个 ctest 用例名，`#` 起注释。条目必须真实存在于 windows
+# 清单，用例改名或删除后不同步即判红。
+commons_test_process_wait_win_argv

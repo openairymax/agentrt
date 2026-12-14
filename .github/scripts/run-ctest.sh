@@ -141,19 +141,15 @@ report_pass() {
     printf 'PASS %s: %s\n' "$TAG" "$line"
 }
 
-# 清单双投：并入 --log（三平台的红腿日志本就作为 artifact 上传），同时打到
-# 作业日志——绿腿不上传 artifact，只并入文件等于绿色运行仍然无证可查。
+# 清单双投：并入 --log（红腿日志本就作为 artifact 上传）+ 打到作业日志
+# （绿腿不上传日志 artifact）。原始清单文件保留，供注册面比对门禁取数。
 attach_inventory() {
     [ -n "${INVF:-}" ] && [ -f "$INVF" ] || return 0
-    local block="${INVF}.block"
     {
         printf '\n=== ctest -N 用例清单（注册面取证，%s 例）===\n' "${TOTAL:-?}"
         cat "$INVF"
-    } >"$block"
-    cat "$block" >>"$1"
-    cat "$block"
-    rm -f "$INVF" "$block"
-    printf 'INVENTORY %s: %s 例（清单并入 %s 并打印至作业日志）\n' "$TAG" "${TOTAL:-?}" "$1"
+    } | tee -a "$1"
+    printf 'INVENTORY %s: %s 例（清单 %s）\n' "$TAG" "${TOTAL:-?}" "$INVF"
 }
 
 build_cmd "$RERUN"

@@ -22,6 +22,9 @@ workflows:
     - linux-canary-off-build
     - macos-build
     - windows-build
+    # 注册面契约：三腿的 `ctest -N` 清单在此比对（POSIX 同集、windows 子集 +
+    # 例外名单）。它与「跑了几例」互为补集：计数相等仍可能注册了不同用例。
+    - test-registration-parity
   build-toolchain-images.yml:
     - build-push
   # 指针链批次面：判「伞仓声明的七条指针作为一整批」是否成立。它与
