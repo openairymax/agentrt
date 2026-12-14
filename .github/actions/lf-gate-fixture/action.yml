@@ -842,7 +842,9 @@ inputs:
     # 19602 -> 19566，回落到 pin 以内。
     # e5968159：审计链封链与写盘合并为 audit_chain_commit（锁内封链、写成功
     # 才推进链尾、失败回滚，写线程与 OOM 兜底统一入口），并新增并发/回滚单测。
-    default: 'e596815956a79994a66529bbe4967f649ff99bfe'
+    # cf2e4e2d：仅测试时序修正（并发用例等待异步写线程落盘后再读统计），
+    # 不触 SLOC 与生产代码，三平台 Build 腿同点断言失败由此消除。
+    default: 'cf2e4e2d4f4e66958479e8c802157992ce5d968b'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
