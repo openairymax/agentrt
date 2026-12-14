@@ -125,7 +125,9 @@ show_fail() {
 # 「PASS」二字一旦没有用例数就退化成不可审计的断言。汇总行缺席即判失败。
 report_pass() {
     local l="$1" line
-    line=$(grep -E '^[0-9]+% tests passed, [0-9]+ tests failed out of [0-9]+' "$l" | tail -1)
+    # 汇总行两种形态并存：POSIX 版「100% tests passed, 0 tests failed out of N」，
+    # Windows 版「100% tests passed out of N」（失败项省略）。
+    line=$(grep -E '^[0-9]+% tests passed(, [0-9]+ tests failed)? out of [0-9]+' "$l" | tail -1)
     if [ -z "$line" ]; then
         printf '::error::%s ctest rc=0 但日志无汇总行（用例未真正执行）\n' "$TAG"
         tail -n 30 "$l" 2>/dev/null | sed 's/^/::error::  /'
