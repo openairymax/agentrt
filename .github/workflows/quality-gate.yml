@@ -422,7 +422,7 @@ jobs:
       - name: Install gate deps
         run: |
           sudo bash .github/scripts/apt-update.sh
-          sudo apt-get install -y --no-install-recommends python3 python3-yaml
+          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends python3 python3-yaml
 
       # S30-P1-10：gateway/deploy/k8s 清单此前「仅清单、未验证」。以固定
       # 版本 + 校验和的 kubeconform 严格模式在合入前否决非法清单；未知 CRD
@@ -520,7 +520,7 @@ jobs:
       - name: Install yaml
         run: |
           sudo bash .github/scripts/apt-update.sh
-          sudo apt-get install -y --no-install-recommends python3 python3-yaml
+          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends python3 python3-yaml
 
       - name: Installer version drift
         run: bash .github/scripts/check-version-drift.sh
@@ -655,7 +655,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo bash .github/scripts/apt-update.sh
-          sudo apt-get install -y --no-install-recommends \
+          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 
@@ -751,7 +751,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo bash .github/scripts/apt-update.sh
-          sudo apt-get install -y --no-install-recommends \
+          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 
@@ -830,7 +830,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo bash .github/scripts/apt-update.sh
-          sudo apt-get install -y --no-install-recommends \
+          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 

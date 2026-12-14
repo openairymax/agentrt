@@ -89,7 +89,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo bash .github/scripts/apt-update.sh
-          sudo apt-get install -y --no-install-recommends \
+          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
             build-essential cmake ninja-build \
             libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
             libssl-dev zlib1g-dev libzstd-dev \
