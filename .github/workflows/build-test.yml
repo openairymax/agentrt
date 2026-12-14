@@ -917,6 +917,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           $rerunLog = Join-Path $env:RUNNER_TEMP "ctest-rerun.log"
+          # 没有失败清单时 `--rerun-failed` 会退化成跑全量（run 49221517464 实测
+          # 106 例 4108 秒），把 job 顶到 90 分钟护栏，而这 68 分钟产不出任何
+          # 「重试是否翻绿」的结论——清单不存在等于没有可重试的对象，先判清单
+          # 再决定是否开跑，避免把一次假阳性放大成一次超时。
+          $failLog = Join-Path ${{ env.BUILD_DIR }} "Testing\Temporary\LastTestsFailed.log"
+          if (-not (Test-Path $failLog)) {
+            "no LastTestsFailed.log under ${{ env.BUILD_DIR }}/Testing/Temporary — 无失败清单，跳过 rerun" |
+              Tee-Object -FilePath $rerunLog
+            bash .github/scripts/ci-debug-dump.sh "windows ctest rerun skipped" $rerunLog
+            exit 0
+          }
           ctest --test-dir ${{ env.BUILD_DIR }} -C Release --output-on-failure --rerun-failed --timeout 240 2>&1 | Tee-Object -FilePath $rerunLog
           bash .github/scripts/ci-debug-dump.sh "windows ctest rerun" $rerunLog
 
