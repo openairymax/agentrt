@@ -12,12 +12,15 @@ name: Quality Gates
 # 引用编排器，不复述门数与门名。
 # 双副本 = 漏改 = 视图与事实分叉（与本仓 SHA 单点同一纪律）。
 #
-# 四 job 结构：quality-gate 跑伞仓全量门禁编排器；release-gates 跑本仓
+# 作业分工（清单以 .github/required-jobs.yml 为准，此处不复述数量）：
+# quality-gate 跑伞仓全量门禁编排器；release-gates 跑本仓
 # WS-9 发布门禁编排器（scripts/verify_release_gates.sh，0.1.19 §3.4
 # 「门禁脚本在而不生效」→ L1 接线 fail-closed，详见该 job 注释）；
 # workflow-lint 静态校验全部工作流（actionlint，版本与 sha256 双固定）；
 # ci-consistency 校验安装器兜底版本漂移、release.yml 的作业图不变量，
-# 以及全部工作流的跨文件策略（超时/并发/引用固定/凭据不整包继承）。
+# 以及全部工作流的跨文件策略（超时/并发/引用固定/凭据不整包继承）；
+# memory-oss 与 memory-l3-l4 跑记忆产品的数据面前置；
+# cognition-tests 跑认知产品的强制改名红线。
 #
 # 纯文档变更跳过；同一 ref 的并发运行自动取消；构建树外化到 runner
 # temp，不落源码区。
@@ -41,6 +44,12 @@ on:
   repository_dispatch:
     types: [quality-gate]
   workflow_dispatch:
+  # 定时巡检：门禁的输入是「本仓 + 伞仓 gitlink 钉定的兄弟仓」，而兄弟仓
+  # 推进、基线收敛、镜像同步落后都不会触发本仓事件。缺这条腿时，「钉定
+  # 快照已落后上游」「基线已收敛未销账」只会在下次有人改本仓时才暴露，
+  # 时间维度等于没有判据。04:17 UTC（12:17 北京时间）避开整点排队。
+  schedule:
+    - cron: '17 4 * * *'
 
 permissions:
   contents: read
