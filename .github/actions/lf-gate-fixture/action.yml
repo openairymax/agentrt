@@ -441,7 +441,11 @@ inputs:
     # 939442e9：退役 gateway-dispatch handler 条目（108 → 107）。products
     # ef393a2 已把三处手搓信封收敛到单点，该文件降到 484 行；不 bump 则
     # 门禁仍按旧台账把已达标文件算作存量债。
-    default: '939442e9c36634ea04571c9f560207f1a438397b'
+    # 7cce477d：bootstrap 归属探针改按 deploy_bin_dirs（构建树 + 归位后的
+    # 安装根 bin）判定，直启域 maths_d 一并归位。旧 pin 的快照在 -b 指外部
+    # 构建树时把监管域子进程判成别家实例、Layer 0 整体回滚，且下次无 -b
+    # 启动缺 maths_d；发行包装的正是该启动器，门禁与发行件必须同源前推。
+    default: '7cce477dd8abae6b4ca7417383f277a899fb4823'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
