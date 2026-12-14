@@ -497,7 +497,10 @@ inputs:
     # b34ce4b0 + add73efa：随 agentrt f77afce0 引导机制头拆件登记 G24 台账
     # 95 -> 94 与 facade pin 87102 -> 87106（RATCHET-JUSTIFY：符号声明域
     # 拆件），两笔分开提交。
-    default: 'add73efa122ed8a27618a7b39e4e3ba3d0f07408'
+    # 185c28a0 + 4e1eff0a：随 daemons 211f1442 maths_d 统计域拆件登记 G24
+    # 台账 94 -> 93 与 facade pin 87106 -> 87110（RATCHET-JUSTIFY：纯计算
+    # 域拆件），两笔分开提交。
+    default: '4e1eff0a0314d14d9ac55c8e73ddc9ff52889aa3'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
