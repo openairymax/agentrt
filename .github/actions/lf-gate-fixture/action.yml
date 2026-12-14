@@ -512,7 +512,10 @@ inputs:
     # 拆件守卫与包含衔接行），两笔分开提交。
     # cf66f5fe：按 Gate 41 例外登记补记 2eb708d4 的 pin 抬升豁免（已推送
     # 不可改写，归因与数值已复核），取料快照随之前移。
-    default: 'cf66f5feebafd3872ffaf1dd51264f5ed7b854dc'
+    # 8405c35b：随 atoms 051d6012 执行域拆件登记 G24 台账 91 -> 90、复杂度
+    # 基线路径同步与 core pin 77390 -> 77412（RATCHET-JUSTIFY：拆件守卫与
+    # 包含衔接行），取料快照随之前移。
+    default: '8405c35bfba4c2ce4289e180cc4deef6986043e3'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
