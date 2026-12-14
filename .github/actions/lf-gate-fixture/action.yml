@@ -477,7 +477,11 @@ inputs:
     # 并收敛 Gate 18 cupolas pin 19602 -> 19583（products 2a3b81d 拆件 +
     # OOM 紧急通路死代码清理实测）。不 bump 则 G24 仍要求 500 行上限外的
     # audit_logger.c、Gate 18/42 按旧 pin 判「差异非零」，发行腿必红。
-    default: '55f1bb25f11220a0f633e53f3df646587c6c9467'
+    # 3b923345：G24 台账退役 cupolas/src/workbench/workbench_limits.c
+    # （99 -> 98，products e0c997fe 拆出配置域，565 -> 323 行；cupolas pin
+    # 不变仍为 19583）。不 bump 则 G24 仍要求 500 行上限外的
+    # workbench_limits.c、Gate 18/42 按旧 pin 判「差异非零」，发行腿必红。
+    default: '3b923345f9445e01fbe1dcbf5b4cf4ada1cea3f7'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -827,7 +831,10 @@ inputs:
     # 紧急通路从"从未初始化的预分配池 + 丢弃 JSON"改为栈上条目直写；
     # audit_logger.c 530 -> 265，Gate 18 cupolas pin 19602 -> 19583。
     # 旧 pin 下 G24 台账仍登记该文件、Gate 42 按旧 pin 判红。
-    default: '2a3b81d6378e55448ee4b127713977b60b4ace67'
+    # e0c997fe：资源限制拆出配置域独立 TU（workbench_limits_config.c +
+    # workbench_limits_internal.h），workbench_limits.c 565 -> 323；
+    # Gate 18 cupolas pin 仍为 19583，仅 G24 台账需同步退役一项。
+    default: 'e0c997fe89905290ad0f78f899d84bd598a1ab4b'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
