@@ -515,7 +515,9 @@ inputs:
     # 8405c35b：随 atoms 051d6012 执行域拆件登记 G24 台账 91 -> 90、复杂度
     # 基线路径同步与 core pin 77390 -> 77412（RATCHET-JUSTIFY：拆件守卫与
     # 包含衔接行），取料快照随之前移。
-    default: '8405c35bfba4c2ce4289e180cc4deef6986043e3'
+    # c9d95fe7：随 atoms 146dc031 语义缓存匹配域拆件收敛 G24 台账 90 -> 89
+    # 并登记 core pin 77412 -> 77431，取料快照随之前移。
+    default: 'c9d95fe7252ca2478c49eae018dba55a0cfa8d5d'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
