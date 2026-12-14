@@ -851,7 +851,8 @@ inputs:
     # 3c4601b7：资源限制平台层重写（拆 POSIX/Windows 双平台层，补统计、
     # 模式判定、回调与 ENFORCED 终止，新增 test_workbench_limits 单测）。
     # 4c56cc67：严格合规构建修复（去 memset/sscanf/fscanf/malloc/free 调用）。
-    default: '4c56cc6736f47be4ba8390e044ff703bd320a8ad'
+    # c6ae963e：Windows 进程快照改正为 PROCESSENTRY32/Process32First。
+    default: 'c6ae963efe9aee6c0fd3edeb1219b0de78e490ab'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
