@@ -87,25 +87,27 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh
 
-      - name: Clone cupolas shell from products (external daemon host)
+      - name: Materialize cupolas shell from the products pin
         run: |
-          # netrc 已由 init-submodules.sh 写入；products 为公开仓，匿名
-          # clone 即可。cupolas 在 products 内是普通目录（0.1.19 刀H
-          # 后续治理已吸收子模块），以 sparse-checkout 单取即可。
-          for attempt in 1 2 3; do
-            rm -rf "$RUNNER_TEMP/cupolas-host"
-            if git clone -q --depth 1 --filter=blob:none --sparse \
-              https://github.com/openairymax/products.git \
-              "$RUNNER_TEMP/cupolas-host" &&
-               git -C "$RUNNER_TEMP/cupolas-host" sparse-checkout set cupolas; then
-              break
-            fi
-            if [ "$attempt" = 3 ]; then
-              echo "::error::cupolas shell unavailable (mirror sync race?)"
-              exit 1
-            fi
-            sleep 20
-          done
+          set -euo pipefail
+          # 判据与源码同批：此前取 products 的 main tip，cupolas 的 .manifest
+          # 随 products 推进即改判，而 agentrt 树未动——同一条 agentrt 提交
+          # 在两次运行里得到两个结论。改为按伞仓 gitlink 解析 products 的钉定
+          # 提交，再走 apply-input-pins 的唯一取料实现。
+          hub="$RUNNER_TEMP/airy-umb"
+          git clone -q --filter=blob:none --no-checkout \
+            https://github.com/openairymax/airymaxhub.git "$hub" \
+            || { echo "::error::umbrella unavailable, cupolas pin unresolvable"; exit 1; }
+          bash .github/scripts/resolve-input-pins.sh "$hub" "$RUNNER_TEMP/airy-pins.tsv"
+          awk -F'\t' '$1 == "agent-workload/products"' "$RUNNER_TEMP/airy-pins.tsv" \
+            > "$RUNNER_TEMP/airy-products-pin.tsv"
+          bash .github/scripts/apply-input-pins.sh \
+            "$RUNNER_TEMP/airy-products-pin.tsv" "$RUNNER_TEMP/airy-gatesnap"
+          mkdir -p "$RUNNER_TEMP/cupolas-host"
+          ln -sfn "$RUNNER_TEMP/airy-gatesnap/agent-workload/products/cupolas" \
+            "$RUNNER_TEMP/cupolas-host/cupolas"
+          test -f "$RUNNER_TEMP/cupolas-host/cupolas/daemon/.manifest" \
+            || { echo "::error::cupolas shell absent from the products pin"; exit 1; }
 
       - name: Verify daemon .manifest SSoT drift (daemons codegen)
         env:

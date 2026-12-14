@@ -736,11 +736,21 @@ jobs:
       - name: Assert G24 file-length ceiling (memoryrovol)
         run: |
           set -euo pipefail
-          UMB="$RUNNER_TEMP/airymaxhub"
-          mkdir -p "$UMB"
-          git clone -q --depth 1 https://github.com/openairymax/tools.git "$UMB/tools" \
-            || { echo "::error::tools mirror unavailable, G24 memoryrovol unjudgeable"; exit 1; }
-          bash "$UMB/tools/scripts/ci/quality/gates/file-length-check.sh" \
+          hub="$RUNNER_TEMP/airy-umb"
+          pins="$RUNNER_TEMP/airy-pins.tsv"
+          # 判据与被判源码同批：此前这里 depth-1 取 tools 的 main tip，
+          # 同一份 memoryrovol 源码在两次运行里可能套到两版判据与基线
+          # （基线收敛一批即改判，而源码未动）。改为按伞仓 gitlink 解析
+          # 出 tools 的钉定提交，再走 apply-input-pins 的唯一取料实现。
+          git clone -q --filter=blob:none --no-checkout \
+            https://github.com/openairymax/airymaxhub.git "$hub" \
+            || { echo "::error::umbrella unavailable, tools pin unresolvable"; exit 1; }
+          bash .github/scripts/resolve-input-pins.sh "$hub" "$pins"
+          awk -F'\t' '$1 == "tools"' "$pins" \
+            > "$RUNNER_TEMP/airy-tools-pin.tsv"
+          bash .github/scripts/apply-input-pins.sh \
+            "$RUNNER_TEMP/airy-tools-pin.tsv" "$RUNNER_TEMP/airy-gatesnap"
+          bash "$RUNNER_TEMP/airy-gatesnap/tools/scripts/ci/quality/gates/file-length-check.sh" \
             --root "products/memoryrovol=$GITHUB_WORKSPACE/agent-workload/memoryrovol"
 
       - name: Install build dependencies

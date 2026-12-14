@@ -48,10 +48,24 @@ jobs:
           esac
           echo "AIRY_COMMIT_BASE=$base" >> "$GITHUB_ENV"
 
-      - name: Fetch tools (gate scripts + rule SSoT)
+      # 判据与被判对象同批：此前取 tools 的 main tip，tool 规则一推进，
+      # 同一条 agentrt 提交在两次运行里就套到两版判据（且新规则先于其被
+      # 伞仓声明即生效）。改为按伞仓 gitlink 解析 tools 的钉定提交。
+      - name: Resolve tools (gate scripts + rule SSoT) from the snapshot
         run: |
-          git clone -q --depth 1 https://github.com/openairymax/tools.git \
-            "$RUNNER_TEMP/airy-tools"
+          set -euo pipefail
+          hub="$RUNNER_TEMP/airy-umb"
+          git clone -q --filter=blob:none --no-checkout \
+            https://github.com/openairymax/airymaxhub.git "$hub" \
+            || { echo "::error::umbrella unavailable, tools pin unresolvable"; exit 1; }
+          bash .github/scripts/resolve-input-pins.sh "$hub" "$RUNNER_TEMP/airy-pins.tsv"
+          awk -F'\t' '$1 == "tools"' "$RUNNER_TEMP/airy-pins.tsv" \
+            > "$RUNNER_TEMP/airy-tools-pin.tsv"
+          bash .github/scripts/apply-input-pins.sh \
+            "$RUNNER_TEMP/airy-tools-pin.tsv" "$RUNNER_TEMP/airy-tools-snap"
+          ln -sfn "$RUNNER_TEMP/airy-tools-snap/tools" "$RUNNER_TEMP/airy-tools"
+          test -f "$RUNNER_TEMP/airy-tools/scripts/ci/quality/gates/g47-commit-audit.sh" \
+            || { echo "::error::gate scripts absent from the tools pin"; exit 1; }
 
       - name: Audit new commits (R1~R9)
         env:
