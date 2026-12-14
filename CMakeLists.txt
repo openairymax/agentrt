@@ -1142,6 +1142,20 @@ if(AIRY_BUILD_ALL)
         airy_print_warn("canary module not mounted (products/canary or -DCANARY_SRC_DIR)")
     endif()
 
+    # daemons 无条件依赖策略单元：13 个 daemon 的 main.c 与引导面直引
+    # "daemon_security_dome.h"、并链接 airy_security_dome（后者由下方
+    # products/cupolas/daemon 装配区生成）。cupolas 缺席时该头不存在，
+    # 编译会在半程以 file-not-found 停线（285H 实测 51% 处 notify_d /
+    # channel_d / maths_d 同因），与「模块缺席仅告警」的告警语义矛盾。
+    # 故配置期 fail-closed：缺席即中止，不留半程失败。
+    if(BUILD_DAEMON AND NOT (BUILD_CUPOLAS AND CUPOLAS_SRC_DIR))
+        message(FATAL_ERROR
+            "BUILD_DAEMON=ON requires the cupolas product: daemons include "
+            "\"daemon_security_dome.h\" and link airy_security_dome "
+            "unconditionally. Provide products/cupolas (or -DCUPOLAS_SRC_DIR=...), "
+            "or configure with -DBUILD_DAEMON=OFF.")
+    endif()
+
     if(BUILD_DAEMON AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/daemons/CMakeLists.txt")
         add_subdirectory(daemons)
     else()
