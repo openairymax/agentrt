@@ -461,7 +461,10 @@ inputs:
     # 4e6fe9cb：INV-10 写点清单随 keyring 拆件迁移（fdab434a 的 /dev/null
     # 重定向从 cupolas_vault_keyring.c 改挂 _secret.c），否则两处判红：
     # 新件 undeclared write point + 旧件 stale inventory entry。
-    default: '4e6fe9cb39bc8c708e714255060597e17a739a42'
+    # 9172b2ee：Gate 18 core 77383 → 77388（heapstore 指标契约独立成头的
+    # 守卫与 include 开销），该行带 RATCHET-JUSTIFY；不 bump 则 Gate 18/42
+    # 仍按旧 pin 判红（run 的 LocBudget/LedgerConsistency 实证）。
+    default: '9172b2ee07b1898d8bfa99943d572419dcb35a90'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
