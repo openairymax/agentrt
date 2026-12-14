@@ -586,13 +586,24 @@ jobs:
       # nghttp2 1.59.0 / libwebsockets 4.3.3，与 Linux 腿同源）；base keg
       # 只断言不升级——Homebrew Tier 3 上 brew 依赖求解会把整条链拖入源码
       # 编译（2026-12-10 门禁 78 分钟仍是 in_progress 的实证）。
+      # 自编译依赖缓存：四件装在 ~/airy-macos-deps（脚本内单点决定），
+      # key 含脚本哈希——版本/参数一改即失效；恢复后脚本按产物存在性
+      # 跳过自编译（实测冷跑 137s，其中 mhd 64s + lws 54s）。
+      - name: Restore macOS deps cache
+        uses: actions/cache@v4
+        with:
+          path: ~/airy-macos-deps
+          key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/install-macos-deps.sh') }}
+
       # PyYAML 显式声明：门禁 AI1 组解析 CI YAML 硬依赖（macOS #355
       # 实证 ModuleNotFoundError）；brew python 为 externally-managed，
-      # 需 --break-system-packages 装入 PATH 上的 python3
+      # 需 --break-system-packages 装入 PATH 上的 python3；已装则跳过
+      # 联网（幂等，不因镜像已预装而每次重装）
       - name: Install build dependencies (macOS)
         run: |
           bash .github/scripts/install-macos-deps.sh
-          python3 -m pip install --break-system-packages pyyaml
+          python3 -c 'import yaml' 2>/dev/null \
+            || python3 -m pip install --break-system-packages pyyaml
 
       # keg-only 依赖的 pkg-config / -I / -L 由上一步写入 GITHUB_ENV，
       # 此处不再写真值，避免门禁与发行两腿各自解析、彼此漂移。

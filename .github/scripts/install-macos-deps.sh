@@ -23,6 +23,12 @@
 # 1.0.1、nghttp2 1.59.0、libwebsockets 4.3.3。libevent 不装：源码内无
 # 任何 AIRY_HAS_LIBEVENT 分支（仅 CMake 变量），装上也不参与产品行为。
 #
+# 安装前缀收口到独立目录 ${AIRY_MACOS_DEPS_PREFIX:-$HOME/airy-macos-deps}，
+# 不再写 brew prefix：该目录只含本脚本自编译的四件，workflow 以
+# actions/cache 整体缓存（key 含本脚本哈希，版本或参数一改即自动失效）。
+# 冷跑自编译一次，热跑按产物存在性直接跳过；同时不再受 runner 镜像
+# 预装了哪几个库的影响（此前镜像自带 libnghttp2，会与自编译面混用）。
+#
 # 用法: install-macos-deps.sh
 # 输出: 追加 PKG_CONFIG_PATH / CFLAGS / LDFLAGS / CMAKE_PREFIX_PATH /
 #       OPENSSL_ROOT_DIR / AIRY_DEPS_PREFIX 到 $GITHUB_ENV，
@@ -39,7 +45,7 @@ LWS_VER=4.3.3
 command -v brew >/dev/null 2>&1 || { echo "::error::[macos-deps] runner 上没有 brew"; exit 1; }
 
 BREW_PREFIX="$(brew --prefix)"
-PREFIX="$BREW_PREFIX"
+PREFIX="${AIRY_MACOS_DEPS_PREFIX:-$HOME/airy-macos-deps}"
 JOBS="$(sysctl -n hw.ncpu)"
 WORK="$(mktemp -d /tmp/airy-macos-deps.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
@@ -47,10 +53,14 @@ trap 'rm -rf "$WORK"' EXIT
 log() { printf '[macos-deps] %s\n' "$*"; }
 die() { printf '::error::[macos-deps] %s\n' "$*"; exit 1; }
 
+mkdir -p "$PREFIX/lib" "$PREFIX/include"
+
 # 基础 keg 只断言不升级。镜像变更导致缺件时，此处的错误即修复指令；
 # 绝不以「顺手 brew install」把结论交给一次 40 分钟的源码编译。
+# 判据用 opt 链接是否存在（brew 拓扑下 keg 已安装即有 opt 项），
+# 不再为每个 formula 起一次 brew（11 次调用约占 9s 且随 brew 版本漂移）。
 require_keg() {
-  brew list --versions "$1" >/dev/null 2>&1 \
+  [ -e "$BREW_PREFIX/opt/$1" ] \
     || die "base keg '$1' 不在镜像内（Homebrew Tier 3 无 bottle；请评估镜像基线）"
 }
 
@@ -58,13 +68,13 @@ for f in cmake ninja pkgconf sqlite curl zstd openssl@3; do
   require_keg "$f"
 done
 
-OSSL="$(brew --prefix openssl@3)"
-SQLITE="$(brew --prefix sqlite)"
-CURL_P="$(brew --prefix curl)"
-ZSTD="$(brew --prefix zstd)"
+OSSL="$BREW_PREFIX/opt/openssl@3"
+SQLITE="$BREW_PREFIX/opt/sqlite"
+CURL_P="$BREW_PREFIX/opt/curl"
+ZSTD="$BREW_PREFIX/opt/zstd"
 ZLIB=""
-if brew list --versions zlib >/dev/null 2>&1; then
-  ZLIB="$(brew --prefix zlib)"
+if [ -e "$BREW_PREFIX/opt/zlib" ]; then
+  ZLIB="$BREW_PREFIX/opt/zlib"
 fi
 
 [ -f "$OSSL/include/openssl/ssl.h" ] \
@@ -178,7 +188,7 @@ build_lws() {
   src="$(ls -d "$WORK"/libwebsockets-* | head -1)"
   cmake -S "$src" -B "$WORK/lws-b" \
     -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-    -DCMAKE_PREFIX_PATH="$PREFIX" \
+    -DCMAKE_PREFIX_PATH="$PREFIX;$BREW_PREFIX;$OSSL" \
     -DCMAKE_INSTALL_NAME_DIR="$PREFIX/lib" \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DOPENSSL_ROOT_DIR="$OSSL" \

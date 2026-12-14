@@ -452,6 +452,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
+      # 与 build-test.yml 共用同一缓存 key 与安装前缀（跨 workflow 共享，
+      # 谁先冷跑谁填充；脚本哈希一改两边同时失效）。
+      - name: Restore macOS deps cache
+        uses: actions/cache@v4
+        with:
+          path: ~/airy-macos-deps
+          key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/install-macos-deps.sh') }}
+
       - name: Install build dependencies
         run: |
           # 与 build-test.yml 同源：base keg 断言 + 产品依赖自编译锁版本，
