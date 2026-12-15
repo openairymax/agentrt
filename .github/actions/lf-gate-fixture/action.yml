@@ -552,7 +552,9 @@ inputs:
     # 74 -> 73、Gate18 facade pin 87265 -> 87266（RATCHET-JUSTIFY）。
     # 91cfb80a：随 daemons 15064468 收窄网络平台底屏扇入（G13）同步 V16.1
     # tool_d 结构分账与 Gate18 facade pin 87266 -> 87270（RATCHET-JUSTIFY）。
-    default: '91cfb80a7717869ad57d80bd9d822020c5e40eea'
+    # 4adda5a5：随 products 97e7eb2c 拆出金丝雀 O-100 影子对比采样域收敛
+    # G24 台账 73 -> 72、Gate18 cupolas pin 20004 -> 20021（RATCHET-JUSTIFY）。
+    default: '4adda5a5235ca68387e5c8f615dfaad36f4711c5'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -922,7 +924,9 @@ inputs:
     # 判据消费与构建装配保持同源。
     # af64d0a0：ML 规划规则分解域拆出 ml_planner_rule.c（559 -> 142 行），
     # 判据消费与构建装配保持同源。
-    default: 'af64d0a07a141f87c93d69674e85a2e3b629f5e1'
+    # 97e7eb2c：金丝雀守护面拆出 O-100 影子对比采样域（571 -> 489 行）与
+    # 内部共享头，判据消费与构建装配保持同源。
+    default: '97e7eb2cb239f39624a4f6b77f4b9a6f94bce1b3'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
