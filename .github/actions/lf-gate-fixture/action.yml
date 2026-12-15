@@ -554,7 +554,9 @@ inputs:
     # tool_d 结构分账与 Gate18 facade pin 87266 -> 87270（RATCHET-JUSTIFY）。
     # 4adda5a5：随 products 97e7eb2c 拆出金丝雀 O-100 影子对比采样域收敛
     # G24 台账 73 -> 72、Gate18 cupolas pin 20004 -> 20021（RATCHET-JUSTIFY）。
-    default: '4adda5a5235ca68387e5c8f615dfaad36f4711c5'
+    # a2e48ff0：随 heapstore ee807c6 拆出追踪查询域收敛 G24 台账 72 -> 71、
+    # Gate18 core pin 77530 -> 77547（RATCHET-JUSTIFY）。
+    default: 'a2e48ff0ea405d574d2271c0d2c164119f677fb3'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
