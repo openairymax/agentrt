@@ -540,7 +540,9 @@ inputs:
     # 80 -> 79、Gate18 facade pin 87191 -> 87198（RATCHET-JUSTIFY）。
     # 9949d135：随 protocols 6868d03 拆出 MCP 传输 I/O 域收敛 G24 台账
     # 79 -> 78、Gate18 facade pin 87198 -> 87249（RATCHET-JUSTIFY）。
-    default: '9949d135a0805f62005c806e9c5b05e06656a88a'
+    # 8050dad4：随 atoms 0329427a 拆出分配释放入口域收敛 G24 台账
+    # 78 -> 77、Gate18 core pin 77471 -> 77490（RATCHET-JUSTIFY）。
+    default: '8050dad4896376f2e7afc6c570463d3be8109892'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
