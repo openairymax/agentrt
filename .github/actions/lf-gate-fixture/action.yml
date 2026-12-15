@@ -536,7 +536,9 @@ inputs:
     # 82 -> 81、Gate18 core pin 77457 -> 77471（RATCHET-JUSTIFY）。
     # f6031bd2：随 protocols 7e73bbe 拆出查询与报告域收敛 G24 台账
     # 81 -> 80、Gate18 facade pin 87178 -> 87191（RATCHET-JUSTIFY）。
-    default: 'f6031bd2987b1dc6b832b0edb3d5ed57ca5d48f4'
+    # 080a2362：随 protocols ed02d48 拆出 A2A 认证加密原语域收敛 G24 台账
+    # 80 -> 79、Gate18 facade pin 87191 -> 87198（RATCHET-JUSTIFY）。
+    default: '080a236268ab8ea139cf1bedde334df33352da77'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
