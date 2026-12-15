@@ -566,7 +566,9 @@ inputs:
     # 68 -> 67、Gate18 cupolas pin 20025 -> 20039（RATCHET-JUSTIFY）。
     # 82536e07：随 gateway-dispatch 76a17de7 拆出 hall 事件流存储域收敛
     # G24 台账 67 -> 66，Gate18 三账不变。
-    default: '82536e07f68f8c226409b3b3359c991f9b425db8'
+    # f83e88d7：随 cupolas a2d3fa9a 拆出默认守卫策略域收敛 G24 台账
+    # 66 -> 65、Gate18 cupolas pin 20039 -> 20031。
+    default: 'f83e88d795cf821f71c9469a6ed931927714ef5e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -946,7 +948,9 @@ inputs:
     # 保持同源。
     # 76a17de7：hall 事件流拆出存储聚合域（664 -> 481 行），判据消费与
     # 构建装配保持同源；36561be7 补齐拆分后的类型与链接契约。
-    default: '36561be71641e360d431a9ee4d40b87b138ab700'
+    # a2d3fa9a：默认守卫拆出策略域（697 -> 388 行），判据消费与构建装配
+    # 保持同源。
+    default: 'a2d3fa9a4a201709d39d7bfd4db0b46a234cc13a'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
