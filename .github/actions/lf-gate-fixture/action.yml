@@ -558,7 +558,9 @@ inputs:
     # Gate18 core pin 77530 -> 77547（RATCHET-JUSTIFY）。
     # 8084ec03：随 products 29638451 拆出网络 TLS 探测域收敛 G24 台账
     # 71 -> 70、Gate18 cupolas pin 20021 -> 20023（RATCHET-JUSTIFY）。
-    default: '8084ec0347fd7334d03bc7df52d6149127cccfe7'
+    # 6133eab4：随 products 7c4c1d98 拆出规则评估域收敛 G24 台账
+    # 70 -> 69、Gate18 cupolas pin 20023 -> 20025（RATCHET-JUSTIFY）。
+    default: '6133eab43b9e96279d43666f86dfa75a3a2d24cb'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -932,7 +934,9 @@ inputs:
     # 内部共享头，判据消费与构建装配保持同源。
     # 29638451：网络安全面拆出 TLS 握手探测域（573 -> 428 行），判据消费与
     # 构建装配保持同源。
-    default: '29638451521f0b314e46f746e7415128e43bebc5'
+    # 7c4c1d98：动态策略引擎拆出规则评估域（580 -> 365 行），判据消费与
+    # 构建装配保持同源。
+    default: '7c4c1d981f996a7e337103abf48f9ac73cba6a99'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
