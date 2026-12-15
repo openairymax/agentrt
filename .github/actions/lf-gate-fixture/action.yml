@@ -597,7 +597,9 @@ inputs:
     # 55 -> 54、Gate18 core pin 77577 -> 77583（RATCHET-JUSTIFY）。
     # f74a64b4：随 atoms 5f4238d3 拆出多计划评审批量派发域收敛 G24 台账
     # 54 -> 53、Gate18 core pin 77583 -> 77591（RATCHET-JUSTIFY）。
-    default: 'f74a64b427e3f9b8c0ad76429b6a7770b98d30f9'
+    # 45a6ed2a：随 atoms a930327e 补齐评审跨文件入口声明（Gate18 core pin
+    # 77591 -> 77596，RATCHET-JUSTIFY），G24 台账保持 53。
+    default: '45a6ed2acbc26e404edaf5a4a90edac3afd72679'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
