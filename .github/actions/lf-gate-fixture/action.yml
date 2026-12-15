@@ -1002,7 +1002,9 @@ inputs:
     # 保持同源。
     # 4308b863：仲裁 prompt 装配域拆出 grad_arb_prompt.c（714 -> 416 行），
     # 判据消费与构建装配保持同源。
-    default: '4308b863b2f7413bd2f84bfb840931e92e71e95b'
+    # bbac1165：裁决历史记账 hist_push 保留在仲裁主域，修复拆件后隐式声明；
+    # 判据消费与构建装配保持同源。
+    default: 'bbac1165749c586a406f950dcbe5584d88392479'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
