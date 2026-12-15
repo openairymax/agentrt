@@ -613,7 +613,8 @@ inputs:
     # 77641 -> 77626（-15），G26 重复行回落基线 11。
     # c2cabfd6：随 gateway 22893e81 拆出 http_gateway_handlers.c，
     # G24 台账 48 -> 47、Gate18 core pin 77626 -> 77629（+3）。
-    default: 'c2cabfd65d5d415dc615ff34f35d23273ac99c8a'
+    # fb40068f：随 products 4308b863 拆出 grad_arb_prompt.c，G24 台账 47 -> 46。
+    default: 'fb40068f37d62d27d70a255517f5a3e38edf3678'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -999,7 +1000,9 @@ inputs:
     # 判据消费与构建装配保持同源。
     # 44884eb3：容器模式拆出命令构造域（625 -> 491 行），判据消费与构建装配
     # 保持同源。
-    default: '44884eb33e54727d577153ead40006dd5f4abbce'
+    # 4308b863：仲裁 prompt 装配域拆出 grad_arb_prompt.c（714 -> 416 行），
+    # 判据消费与构建装配保持同源。
+    default: '4308b863b2f7413bd2f84bfb840931e92e71e95b'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
