@@ -617,7 +617,9 @@ inputs:
     # 26f23c11：随 agentrt cli_dag 拆件（§45.174）与 products f67eb9ee 守卫
     # 管理器核心域拆件（§45.175）收敛 G24 台账 40 -> 38、Gate18 facade pin
     # 87391 -> 87413、cupolas pin 20058 -> 20088（RATCHET-JUSTIFY）。
-    default: '26f23c11569c8bb5aa262860c0722970de969547'
+    # 03b2ea16：随 products dc693fa5 服务核心域拆件收敛 G24 台账 38 -> 37、
+    # Gate18 cupolas pin 20088 -> 20131（RATCHET-JUSTIFY）。
+    default: '03b2ea16cd9b59a453cfc992a50b448358a5df1e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -1019,7 +1021,9 @@ inputs:
     # 判据消费与构建装配保持同源。
     # f67eb9ee：守卫管理器核心拆出求值域与单守卫实例域（743 -> 270 行），
     # 判据消费与构建装配保持同源，内部契约头与私有布局逐字段不变。
-    default: 'f67eb9eea1f2ce94c53518fd6dbdaf5e20a4823c'
+    # dc693fa5：服务核心拆出凭据保险库/网络访问控制/授权面三域与内部共享头
+    # （725 -> 286 行），判据消费与构建装配保持同源。
+    default: 'dc693fa5d88c038582601a210e3dfcba144ff300'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
