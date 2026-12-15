@@ -593,7 +593,9 @@ inputs:
     # G24 台账 57 -> 56、Gate18 core pin 77563 -> 77577（RATCHET-JUSTIFY）。
     # c8ae05a5：随 products 44884eb3 拆出容器命令构造域收敛 G24 台账
     # 56 -> 55、Gate18 cupolas pin 20031 -> 20058（RATCHET-JUSTIFY）。
-    default: 'c8ae05a5fb2098c79bd9c36943e1157267e5d6ed'
+    # 96a07429：随 atoms eeea4836 拆出蓝图调度重规划域收敛 G24 台账
+    # 55 -> 54、Gate18 core pin 77577 -> 77583（RATCHET-JUSTIFY）。
+    default: '96a074295c5631335f8d7d44f804ffbd1cbb1bee'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
