@@ -587,7 +587,9 @@ inputs:
     # 收敛 G24 台账 60 -> 59、Gate18 facade pin 87339 -> 87385（RATCHET-JUSTIFY）。
     # 96fd7907：随 heapstore 89677a4f 拆出迁移 SQLite 列操作域收敛 G24 台账
     # 59 -> 58、Gate18 core pin 77553 -> 77563（RATCHET-JUSTIFY）。
-    default: '96fd79077ae610460e2ca8c2fccc9419cc858490'
+    # a63aa31e：随 products bc7ca2f 拆出 GRAD 失败路径仲裁契约域收敛 G24
+    # 台账 58 -> 57，判据消费与构建装配保持同源。
+    default: 'a63aa31ee56f062abe965d8285bef759c9bb00f4'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -969,7 +971,9 @@ inputs:
     # 构建装配保持同源；36561be7 补齐拆分后的类型与链接契约。
     # a2d3fa9a：默认守卫拆出策略域（697 -> 388 行），判据消费与构建装配
     # 保持同源。
-    default: 'a2d3fa9a4a201709d39d7bfd4db0b46a234cc13a'
+    # bc7ca2fe：GRAD 失败路径仲裁契约拆出 grad_arb_fail.c（607 -> 439 行），
+    # 判据消费与构建装配保持同源。
+    default: 'bc7ca2fe7b4e8694fa23bcddee33955221200e4e'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
