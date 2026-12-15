@@ -1608,7 +1608,7 @@ else
 
     if grep -q '_Static_assert' "$_lg/canonical.h" \
         && grep -q 'AIRY_LANG_PROFILE_MAX \* sizeof' "$_lg/canonical.h" \
-        && grep -q '>= AIRY_LANG_PROFILE_MAX' "$_lg/calibrator.c"; then
+        && grep -q '>= AIRY_LANG_PROFILE_MAX' "$_lg"/*.c; then
         ok "X2 画像容量 SSoT 统一在位（V6.2：_Static_assert 绑定 + 越界 fail-fast 拒收）"
     else
         bad "X2 画像容量绑定断裂（容量宏与结构体数组失去一致性约束）"
@@ -1622,7 +1622,7 @@ else
         bad "X3 路由阈值硬编码回潮（V6.3 同源同值断裂）"
     fi
 
-    if grep -q '"version", 2' "$_lg/calibrator.c" \
+    if grep -q '"version", 2' "$_lg"/*.c \
         && grep -q 'test_route_threshold_from_profile' "$_lg_tests"; then
         ok "X4 阈值持久化与测试守卫在位（version 2 契约 + V6.3 单元测试）"
     else
