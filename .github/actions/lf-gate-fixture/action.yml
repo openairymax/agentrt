@@ -562,7 +562,9 @@ inputs:
     # 70 -> 69、Gate18 cupolas pin 20023 -> 20025（RATCHET-JUSTIFY）。
     # 8e208ea7：随 heapstore e3b0dcf5 拆出在线备份域收敛 G24 台账
     # 69 -> 68、Gate18 core pin 77547 -> 77552（RATCHET-JUSTIFY）。
-    default: '8e208ea7c080fc778313593a7aa6b7ae774c9973'
+    # acc352bb：随 sanitizer 821a622 拆出字符转义域收敛 G24 台账
+    # 68 -> 67、Gate18 cupolas pin 20025 -> 20039（RATCHET-JUSTIFY）。
+    default: 'acc352bbaa58d760411d771dde0b3f25db0da78d'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -938,7 +940,9 @@ inputs:
     # 构建装配保持同源。
     # 7c4c1d98：动态策略引擎拆出规则评估域（580 -> 365 行），判据消费与
     # 构建装配保持同源。
-    default: '7c4c1d981f996a7e337103abf48f9ac73cba6a99'
+    # 821a6228：净化器拆出字符转义域（672 -> 377 行），判据消费与构建装配
+    # 保持同源。
+    default: '821a622891ee09693264654ccafbd78ca90d4a7e'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
