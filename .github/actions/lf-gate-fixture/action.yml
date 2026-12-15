@@ -544,7 +544,9 @@ inputs:
     # 78 -> 77、Gate18 core pin 77471 -> 77490（RATCHET-JUSTIFY）。
     # 4747d576：随 daemons d0ca5474 拆出上下文台账追加域收敛 G24 台账
     # 77 -> 76、Gate18 facade pin 87249 -> 87265（RATCHET-JUSTIFY）。
-    default: '4747d576d9d0a2c63f2921c776d50f10c425b5dc'
+    # 944ab1ad：随 atoms ebae2272 拆出配置看门狗域收敛 G24 台账
+    # 76 -> 75、Gate18 core pin 77490 -> 77525（RATCHET-JUSTIFY）。
+    default: '944ab1ad4f542bc589a98a70a5680c525622a0d2'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
