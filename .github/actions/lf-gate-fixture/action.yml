@@ -630,9 +630,9 @@ inputs:
     # 53d00d40：修正追踪导出域拆件后的复杂度身份台账
     # 03a2cccf：随 daemons ce08673b 追踪导出与查询域拆件收敛 G24 台账
     # 34 -> 33、Gate18 facade pin 87470 -> 87483（RATCHET-JUSTIFY）。
-    # 5c7199a7：随 daemons 4de8d756 think_d 域拆件收敛 G24 台账 32 -> 31、
-    # Gate18 facade pin 87483 -> 87511（RATCHET-JUSTIFY）。
-    default: '5c7199a7b4c0b1d1f08525f2e7f21a21df2a111a'
+    # 99e0d4cc：随 daemons ac5a825b think_d 域拆件与扇入收敛更新 G24 台账
+    # 32 -> 31、Gate18 facade pin 87508（RATCHET-JUSTIFY）。
+    default: '99e0d4cc5fbf236dad3405c951fd0c0b926b9b6c'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
