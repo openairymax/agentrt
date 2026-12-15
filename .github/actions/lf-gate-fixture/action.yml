@@ -556,7 +556,9 @@ inputs:
     # G24 台账 73 -> 72、Gate18 cupolas pin 20004 -> 20021（RATCHET-JUSTIFY）。
     # a2e48ff0：随 heapstore ee807c6 拆出追踪查询域收敛 G24 台账 72 -> 71、
     # Gate18 core pin 77530 -> 77547（RATCHET-JUSTIFY）。
-    default: 'a2e48ff0ea405d574d2271c0d2c164119f677fb3'
+    # 8084ec03：随 products 29638451 拆出网络 TLS 探测域收敛 G24 台账
+    # 71 -> 70、Gate18 cupolas pin 20021 -> 20023（RATCHET-JUSTIFY）。
+    default: '8084ec0347fd7334d03bc7df52d6149127cccfe7'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -928,7 +930,9 @@ inputs:
     # 判据消费与构建装配保持同源。
     # 97e7eb2c：金丝雀守护面拆出 O-100 影子对比采样域（571 -> 489 行）与
     # 内部共享头，判据消费与构建装配保持同源。
-    default: '97e7eb2cb239f39624a4f6b77f4b9a6f94bce1b3'
+    # 29638451：网络安全面拆出 TLS 握手探测域（573 -> 428 行），判据消费与
+    # 构建装配保持同源。
+    default: '29638451521f0b314e46f746e7415128e43bebc5'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
