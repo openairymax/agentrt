@@ -614,7 +614,10 @@ inputs:
     # c2cabfd6：随 gateway 22893e81 拆出 http_gateway_handlers.c，
     # G24 台账 48 -> 47、Gate18 core pin 77626 -> 77629（+3）。
     # fb40068f：随 products 4308b863 拆出 grad_arb_prompt.c，G24 台账 47 -> 46。
-    default: 'fb40068f37d62d27d70a255517f5a3e38edf3678'
+    # 26f23c11：随 agentrt cli_dag 拆件（§45.174）与 products f67eb9ee 守卫
+    # 管理器核心域拆件（§45.175）收敛 G24 台账 40 -> 38、Gate18 facade pin
+    # 87391 -> 87413、cupolas pin 20058 -> 20088（RATCHET-JUSTIFY）。
+    default: '26f23c11569c8bb5aa262860c0722970de969547'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
