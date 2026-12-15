@@ -581,7 +581,9 @@ inputs:
     # 87280 -> 87299（RATCHET-JUSTIFY）。
     # 798785eb：随 daemons 64592e69 拆出请求装配与出网分发域收敛 G24 台账
     # 63 -> 62、Gate18 facade pin 87270 -> 87280（RATCHET-JUSTIFY）。
-    default: 'd92c0bb6d6f060e3489d9ed7877244dc626048f0'
+    # a39b9cc2：随 daemons 94b94432 拆出 tool_d 执行观测与内置分派域收敛
+    # G24 台账 61 -> 60、Gate18 facade pin 87300 -> 87339（RATCHET-JUSTIFY）。
+    default: 'a39b9cc250e5c21011ecce07d816ea5177ab3813'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
