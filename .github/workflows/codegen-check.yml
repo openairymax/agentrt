@@ -19,6 +19,11 @@ on:
   # 评审面不因触发优化而缩水：PR 全量校验，避免「文档改动 PR」合并后
   # 才在 main 上首次暴露 codegen 漂移。
   pull_request:
+  # 按需重验通道：workflow_dispatch 需要 Actions:write 权限的凭据，
+  # 伞仓侧（tools/app 令牌）只持有仓库写权限，触发被拒。repository_dispatch
+  # 走仓库写通道，供兄弟仓钉定补齐后对当前 HEAD 重新取证。
+  repository_dispatch:
+    types: [codegen-check]
   workflow_dispatch:
   # registry 的宿主在伞仓，agentrt 的 push 事件看不到它的变更；定时跑
   # 是唯一不依赖人工的发现路径。
