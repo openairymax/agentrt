@@ -611,7 +611,9 @@ inputs:
     # 49 -> 48、Gate18 core pin 77619 -> 77641（RATCHET-JUSTIFY）。
     # 0ee788ec：随 gateway 6ade9624 复用 deps 包含区收敛 core pin
     # 77641 -> 77626（-15），G26 重复行回落基线 11。
-    default: '0ee788ec020b105d1e059650a4564096ddce6470'
+    # c2cabfd6：随 gateway 22893e81 拆出 http_gateway_handlers.c，
+    # G24 台账 48 -> 47、Gate18 core pin 77626 -> 77629（+3）。
+    default: 'c2cabfd65d5d415dc615ff34f35d23273ac99c8a'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
