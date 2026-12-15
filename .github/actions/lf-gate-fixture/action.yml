@@ -589,7 +589,9 @@ inputs:
     # 59 -> 58、Gate18 core pin 77553 -> 77563（RATCHET-JUSTIFY）。
     # a63aa31e：随 products bc7ca2f 拆出 GRAD 失败路径仲裁契约域收敛 G24
     # 台账 58 -> 57，判据消费与构建装配保持同源。
-    default: 'a63aa31ee56f062abe965d8285bef759c9bb00f4'
+    # 0462e0e3：随 commons 984cbe70 拆出沙箱 Landlock 文件系统规则层收敛
+    # G24 台账 57 -> 56、Gate18 core pin 77563 -> 77577（RATCHET-JUSTIFY）。
+    default: '0462e0e35af6e357d55ea58f33785189b3a10ee0'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
