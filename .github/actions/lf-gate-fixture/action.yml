@@ -560,7 +560,9 @@ inputs:
     # 71 -> 70、Gate18 cupolas pin 20021 -> 20023（RATCHET-JUSTIFY）。
     # 6133eab4：随 products 7c4c1d98 拆出规则评估域收敛 G24 台账
     # 70 -> 69、Gate18 cupolas pin 20023 -> 20025（RATCHET-JUSTIFY）。
-    default: '6133eab43b9e96279d43666f86dfa75a3a2d24cb'
+    # 8e208ea7：随 heapstore e3b0dcf5 拆出在线备份域收敛 G24 台账
+    # 69 -> 68、Gate18 core pin 77547 -> 77552（RATCHET-JUSTIFY）。
+    default: '8e208ea7c080fc778313593a7aa6b7ae774c9973'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
