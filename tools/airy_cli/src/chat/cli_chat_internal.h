@@ -25,4 +25,15 @@ const char *cli_chat_think_name(void);
 void cli_chat_reply_finalize(llm_response_t *final_resp, const char *input,
                              int stream_mode, int tool_rounds);
 
+/* 工具回路域（0.1.21 G24：cli_chat_tools.c / cli_chat_tool_view.c /
+ * cli_chat_tool_round.c 跨件契约）：执行编排、过程直印、回合渲染。 */
+#ifdef AIRY_HAS_CJSON
+#include <cjson/cJSON.h>
+
+const char *cli_json_str(cJSON *o, const char *key);
+char *cli_chat_exec_tool(const char *tool_id, const char *args_json, int *out_ok);
+void cli_print_tool(const char *name, const char *detail, int ok, int done);
+void cli_tool_report(const char *name, const char *json, int ok);
+#endif
+
 #endif /* AIRY_CLI_CHAT_INTERNAL_H */

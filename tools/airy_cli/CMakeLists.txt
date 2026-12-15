@@ -99,6 +99,9 @@ add_executable(airy_cli
     src/chat/cli_chat_memory.c
     src/chat/cli_chat_history.c
     src/chat/cli_chat_tools.c
+    # 0.1.21 G24：过程直印与回合编排自 cli_chat_tools.c 拆出（回路契约不变）
+    src/chat/cli_chat_tool_view.c
+    src/chat/cli_chat_tool_round.c
     # cli_chat.c 二轮拆分（2026-08-27：802 行 → 4 个职责模块；C-01 ⑤：cli_chat_stream.c 退役 → 3）
     src/chat/cli_chat_classify.c
     src/chat/cli_chat_finalize.c
