@@ -1006,7 +1006,9 @@ inputs:
     # 判据消费与构建装配保持同源。
     # 1fb70a1d：计划解析域拆出 grad_llm_s2_parse.c（730 -> 318 行），判据消费
     # 与构建装配保持同源。
-    default: '1fb70a1d35171ea6cac2688d197a199d025afda0'
+    # 0514e324：语言策略校准拆出 calibrator_rpc.c / profile_store.c，判据消费
+    # 与构建装配保持同源。
+    default: '0514e324be353a91e9a521cb86b42d52334fb35e'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
