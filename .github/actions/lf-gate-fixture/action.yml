@@ -564,7 +564,9 @@ inputs:
     # 69 -> 68、Gate18 core pin 77547 -> 77552（RATCHET-JUSTIFY）。
     # acc352bb：随 sanitizer 821a622 拆出字符转义域收敛 G24 台账
     # 68 -> 67、Gate18 cupolas pin 20025 -> 20039（RATCHET-JUSTIFY）。
-    default: 'acc352bbaa58d760411d771dde0b3f25db0da78d'
+    # 82536e07：随 gateway-dispatch 76a17de7 拆出 hall 事件流存储域收敛
+    # G24 台账 67 -> 66，Gate18 三账不变。
+    default: '82536e07f68f8c226409b3b3359c991f9b425db8'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -942,7 +944,9 @@ inputs:
     # 构建装配保持同源。
     # 821a6228：净化器拆出字符转义域（672 -> 377 行），判据消费与构建装配
     # 保持同源。
-    default: '821a622891ee09693264654ccafbd78ca90d4a7e'
+    # 76a17de7：hall 事件流拆出存储聚合域（664 -> 481 行），判据消费与
+    # 构建装配保持同源。
+    default: '76a17de7ea01f3e262d2ec18ff54e485f2d71f7e'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
