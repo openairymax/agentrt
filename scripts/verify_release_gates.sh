@@ -1089,8 +1089,9 @@ dispatch_cap_row() {
         | awk -F'\t' -v c="$1" '$1==c{print; exit}'
 }
 # 用户面调用取证面：CLI 直调 cli_gw_call，或经 0.1.19 §459 的 cJSON 参数面
-# cli_gw_json，或经 CLI 内部 DAG 信封原语 dag_rpc（cli_dag.c 静态转发 method，
-# 语义等价于直调）。仅放宽“调用表达式形态”，不放宽“必须存在用户面调用”这一事实。
+# cli_gw_json，或经 CLI 内部 DAG 信封原语 dag_rpc（cli_dag_int.h 模块内契约，
+# cli_dag.c 转发 method，语义等价于直调）。仅放宽“调用表达式形态”，不放宽
+# “必须存在用户面调用”这一事实。
 _cli_calls_cap() {
     grep -rqE "(cli_gw_call|cli_gw_json|dag_rpc)\(\"$1\"" "$CLI/src" 2>/dev/null && return 0
     # 命名空间级动态转发：第二参数为变量（非字面量）时，cli_rpc_print 在
