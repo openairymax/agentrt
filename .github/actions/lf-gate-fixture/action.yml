@@ -619,7 +619,9 @@ inputs:
     # 87391 -> 87413、cupolas pin 20058 -> 20088（RATCHET-JUSTIFY）。
     # 03b2ea16：随 products dc693fa5 服务核心域拆件收敛 G24 台账 38 -> 37、
     # Gate18 cupolas pin 20088 -> 20131（RATCHET-JUSTIFY）。
-    default: '03b2ea16cd9b59a453cfc992a50b448358a5df1e'
+    # b5a048bc：随 agentrt 15510898 聊天工具回路三面拆件收敛 G24 台账
+    # 37 -> 36、Gate18 facade pin 87413 -> 87432（RATCHET-JUSTIFY）。
+    default: 'b5a048bca5df231697810e92c2254c53fe39b189'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
