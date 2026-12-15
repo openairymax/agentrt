@@ -1004,7 +1004,9 @@ inputs:
     # 判据消费与构建装配保持同源。
     # bbac1165：裁决历史记账 hist_push 保留在仲裁主域，修复拆件后隐式声明；
     # 判据消费与构建装配保持同源。
-    default: 'bbac1165749c586a406f950dcbe5584d88392479'
+    # 1fb70a1d：计划解析域拆出 grad_llm_s2_parse.c（730 -> 318 行），判据消费
+    # 与构建装配保持同源。
+    default: '1fb70a1d35171ea6cac2688d197a199d025afda0'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
