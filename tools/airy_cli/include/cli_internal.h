@@ -288,7 +288,7 @@ int cli_chat_tool_round(cli_chat_msgbuf_t *b, const llm_response_t *resp);
  * 本地 hall 降级与 sched.sock 开关已退役，失败即错误可见化）。 */
 airy_err_t cli_dag_submit_remote(const airy_task_plan_t *plan, const char *task_input,
                                  const char *workspace_dir, char **out_dag_id);
-/* sched.dag_status 快照（opaque; cli_dag.c）：一次 RPC 取回，状态面与节点面
+/* sched.dag_status 快照（opaque; cli_dag_int.h）：一次 RPC 取回，状态面与节点面
  * 共用同一份解析结果。0.1.17 R4-① 前两条消费路径各自发一次 RPC，200ms
  * 轮询节拍下把 sched_d 打成短连接洪泛。 */
 typedef struct cli_dag_snapshot cli_dag_snapshot_t;
@@ -311,13 +311,13 @@ typedef struct {
 airy_err_t cli_dag_list_remote(cli_dag_item_t *items, size_t cap, size_t *out_count);
 airy_err_t cli_dag_cancel_remote(const char *dag_id);
 
-/* Node-level progress board for remote DAGs (opaque; cli_dag.c). */
+/* Node-level progress board for remote DAGs (opaque; cli_dag_board.c). */
 typedef struct cli_dag_board_s cli_dag_board_t;
 cli_dag_board_t *cli_dag_node_board_create(void);
 void cli_dag_node_board_destroy(cli_dag_board_t *board);
 int cli_dag_node_board_tick(cli_dag_board_t *board, const cli_dag_snapshot_t *snap);
 
-/* plan→DAG 归一 helper（cli_dag.c，语义唯一真相源）：节点 handler 归一
+/* plan→DAG 归一 helper（cli_dag_plan.c，语义唯一真相源）：节点 handler 归一
  * （显式名优先，缺省由 agent_role 派生 "agent:<role>"）与依赖边计数，
  * 远程序列化与展示域（计划列表）共用。 */
 void cli_node_handler(const airy_task_node_t *nd, char *buf, size_t cap);

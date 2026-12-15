@@ -115,6 +115,9 @@ add_executable(airy_cli
     src/core/cli_clock.c
     src/core/cli_timeout.c
     src/core/cli_dag.c
+    # 0.1.21 G24：计划装配与节点看板自 cli_dag.c 拆出（协议面契约不变）
+    src/core/cli_dag_plan.c
+    src/core/cli_dag_board.c
     src/cmd/cli_cmds.c
     # 0.1.21 G24：/chain 与 /hall 的视图/审计自 cli_cmds.c 拆出
     src/cmd/cli_cmd_chain.c
@@ -367,7 +370,7 @@ if(BUILD_TESTS)
                        tests/cli_test_globals.c
                        src/cmd/airy_cli_cmd_approval.c ${CLI_GW_SRCS}
                        ${CLI_EV_SRCS}
-                       src/render/cli_render.c src/core/cli_clock.c src/core/cli_dag.c
+                       src/render/cli_render.c src/core/cli_clock.c src/core/cli_dag.c src/core/cli_dag_plan.c src/core/cli_dag_board.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
                        src/core/cli_term.c
                        src/core/cli_theme.c
@@ -401,7 +404,7 @@ if(BUILD_TESTS)
                        src/chat/cli_chat_memory.c
                        ${CLI_GW_SRCS} src/render/cli_render.c src/core/cli_clock.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
-                       src/core/cli_dag.c src/core/cli_term.c src/core/cli_theme.c)
+                       src/core/cli_dag.c src/core/cli_dag_plan.c src/core/cli_dag_board.c src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_session PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_session PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
         if(AIRY_CJSON_INCLUDE_DIRS)
@@ -425,7 +428,7 @@ if(BUILD_TESTS)
                        tests/cli_test_globals.c
                        ${CLI_GW_SRCS} src/render/cli_render.c src/core/cli_clock.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
-                       src/core/cli_dag.c src/core/cli_term.c src/core/cli_theme.c)
+                       src/core/cli_dag.c src/core/cli_dag_plan.c src/core/cli_dag_board.c src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_errdesc PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_errdesc PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
         if(AIRY_CJSON_INCLUDE_DIRS)
@@ -448,7 +451,7 @@ if(BUILD_TESTS)
                        tests/cli_test_globals.c
                        ${CLI_GW_SRCS} src/render/cli_render.c src/core/cli_clock.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
-                       src/core/cli_dag.c src/core/cli_term.c src/core/cli_theme.c)
+                       src/core/cli_dag.c src/core/cli_dag_plan.c src/core/cli_dag_board.c src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_plan_empty PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_plan_empty PRIVATE AIRY_HAS_CJSON=1 AIRY_COMPLIANCE_IMPL)
         if(AIRY_CJSON_INCLUDE_DIRS)
@@ -472,7 +475,7 @@ if(BUILD_TESTS)
         add_executable(test_cli_live tests/test_cli_live.c
                        tests/cli_test_globals.c
                        src/cmd/cli_live.c ${CLI_GW_SRCS}
-                       src/render/cli_render.c src/core/cli_clock.c src/core/cli_dag.c
+                       src/render/cli_render.c src/core/cli_clock.c src/core/cli_dag.c src/core/cli_dag_plan.c src/core/cli_dag_board.c
                        src/render/cli_render_plan.c src/render/cli_render_board.c
                        src/core/cli_term.c src/core/cli_theme.c)
         target_include_directories(test_cli_live PRIVATE ${CLI_INC_DIRS})
