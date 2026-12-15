@@ -1008,7 +1008,9 @@ inputs:
     # 与构建装配保持同源。
     # 0514e324：语言策略校准拆出 calibrator_rpc.c / profile_store.c，判据消费
     # 与构建装配保持同源。
-    default: '0514e324be353a91e9a521cb86b42d52334fb35e'
+    # 2d541c91：GRAD 协调器拆出历史环/失败仲裁/执行环/报告四域（1273 -> 201 行），
+    # 判据消费与构建装配保持同源。
+    default: '2d541c91d9e61f7959570b4ae0b2576072ce2fb9'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
