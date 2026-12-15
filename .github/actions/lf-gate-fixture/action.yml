@@ -550,7 +550,9 @@ inputs:
     # 75 -> 74、Gate18 core pin 77525 -> 77530（RATCHET-JUSTIFY）。
     # 6dd1aa2d：随 daemons b69eb882 拆出网络收发 IO 域收敛 G24 台账
     # 74 -> 73、Gate18 facade pin 87265 -> 87266（RATCHET-JUSTIFY）。
-    default: '6dd1aa2d207322776bed25a71983d88ac926efd5'
+    # 91cfb80a：随 daemons 15064468 收窄网络平台底屏扇入（G13）同步 V16.1
+    # tool_d 结构分账与 Gate18 facade pin 87266 -> 87270（RATCHET-JUSTIFY）。
+    default: '91cfb80a7717869ad57d80bd9d822020c5e40eea'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
