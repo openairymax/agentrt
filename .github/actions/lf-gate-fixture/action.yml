@@ -573,7 +573,9 @@ inputs:
     # INV-10 写点清单同步迁移。
     # 835e1dbe：随 ecosystem/skills e24ccdf 拆出代码审查静态检测域收敛
     # G24 台账 64 -> 63，Gate18 三账不变。
-    default: '835e1dbef8554888ce10a1a905da1bd3307bf3e0'
+    # 798785eb：随 daemons 64592e69 拆出请求装配与出网分发域收敛 G24 台账
+    # 63 -> 62、Gate18 facade pin 87270 -> 87280（RATCHET-JUSTIFY）。
+    default: '798785eba77f27cd3dcd17b1f8fea09f2ef3f621'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
