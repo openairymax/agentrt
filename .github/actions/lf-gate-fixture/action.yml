@@ -624,7 +624,9 @@ inputs:
     # 2b302a67：随 daemons 065771e3 作业句柄落盘域拆件收敛 G24 台账
     # 36 -> 35、Gate18 facade pin 87432 -> 87460、V16.1 上限轨 tool_d
     # 19711 -> 19767（RATCHET-JUSTIFY）。
-    default: '2b302a67d7c40bbde43ca114e0723af13cec9ef3'
+    # 8519aeab：随 daemons 0c14a904 通知广播与分派域拆件收敛 G24 台账
+    # 35 -> 34、Gate18 facade pin 87460 -> 87470（RATCHET-JUSTIFY）。
+    default: '8519aeab3f6357525e6591a4ecdd76c6d892c689'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
