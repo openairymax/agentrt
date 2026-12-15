@@ -607,7 +607,9 @@ inputs:
     # 51 -> 50、Gate18 core pin 77617 -> 77618（RATCHET-JUSTIFY）。
     # 0fc062f6：随 atoms 52ec9ee3 拆出运行期主循环域收敛 G24 台账
     # 50 -> 49、Gate18 core pin 77618 -> 77619（RATCHET-JUSTIFY）。
-    default: '0fc062f6356071166499219abed91c66b3a2ad76'
+    # 5b15093c：随 gateway 79c34e3d 拆出请求处理域收敛 G24 台账
+    # 49 -> 48、Gate18 core pin 77619 -> 77641（RATCHET-JUSTIFY）。
+    default: '5b15093c1d96ffe685df200afe5d29b4ca7424ac'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
