@@ -583,7 +583,9 @@ inputs:
     # 63 -> 62、Gate18 facade pin 87270 -> 87280（RATCHET-JUSTIFY）。
     # a39b9cc2：随 daemons 94b94432 拆出 tool_d 执行观测与内置分派域收敛
     # G24 台账 61 -> 60、Gate18 facade pin 87300 -> 87339（RATCHET-JUSTIFY）。
-    default: 'a39b9cc250e5c21011ecce07d816ea5177ab3813'
+    # 0e6bb0ea：随 daemons 553f0739 拆出 gateway_d 配置域并抽 G13 配置窄头
+    # 收敛 G24 台账 60 -> 59、Gate18 facade pin 87339 -> 87385（RATCHET-JUSTIFY）。
+    default: '0e6bb0ea0f8688f467fbd2ee9b5bab3c0b07b129'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
