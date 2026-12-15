@@ -591,7 +591,9 @@ inputs:
     # 台账 58 -> 57，判据消费与构建装配保持同源。
     # 0462e0e3：随 commons 984cbe70 拆出沙箱 Landlock 文件系统规则层收敛
     # G24 台账 57 -> 56、Gate18 core pin 77563 -> 77577（RATCHET-JUSTIFY）。
-    default: '0462e0e35af6e357d55ea58f33785189b3a10ee0'
+    # c8ae05a5：随 products 44884eb3 拆出容器命令构造域收敛 G24 台账
+    # 56 -> 55、Gate18 cupolas pin 20031 -> 20058（RATCHET-JUSTIFY）。
+    default: 'c8ae05a5fb2098c79bd9c36943e1157267e5d6ed'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -975,7 +977,9 @@ inputs:
     # 保持同源。
     # bc7ca2fe：GRAD 失败路径仲裁契约拆出 grad_arb_fail.c（607 -> 439 行），
     # 判据消费与构建装配保持同源。
-    default: 'bc7ca2fe7b4e8694fa23bcddee33955221200e4e'
+    # 44884eb3：容器模式拆出命令构造域（625 -> 491 行），判据消费与构建装配
+    # 保持同源。
+    default: '44884eb33e54727d577153ead40006dd5f4abbce'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
