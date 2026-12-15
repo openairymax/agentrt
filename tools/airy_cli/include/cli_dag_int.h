@@ -16,6 +16,8 @@
 
 #include "cli_internal.h"
 
+#include <cjson/cJSON.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
