@@ -571,7 +571,9 @@ inputs:
     # 75b2f4c3：随 commons 5b1d8497 拆出检查点保存序列化域收敛 G24 台账
     # 65 -> 64、Gate18 core pin 77552 -> 77553（RATCHET-JUSTIFY），
     # INV-10 写点清单同步迁移。
-    default: '75b2f4c3e133169bdc093c9f90adc481525f5a18'
+    # 835e1dbe：随 ecosystem/skills e24ccdf 拆出代码审查静态检测域收敛
+    # G24 台账 64 -> 63，Gate18 三账不变。
+    default: '835e1dbef8554888ce10a1a905da1bd3307bf3e0'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
