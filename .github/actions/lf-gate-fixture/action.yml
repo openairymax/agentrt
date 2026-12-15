@@ -568,7 +568,10 @@ inputs:
     # G24 台账 67 -> 66，Gate18 三账不变。
     # f83e88d7：随 cupolas a2d3fa9a 拆出默认守卫策略域收敛 G24 台账
     # 66 -> 65、Gate18 cupolas pin 20039 -> 20031。
-    default: 'f83e88d795cf821f71c9469a6ed931927714ef5e'
+    # 75b2f4c3：随 commons 5b1d8497 拆出检查点保存序列化域收敛 G24 台账
+    # 65 -> 64、Gate18 core pin 77552 -> 77553（RATCHET-JUSTIFY），
+    # INV-10 写点清单同步迁移。
+    default: '75b2f4c3e133169bdc093c9f90adc481525f5a18'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
