@@ -585,7 +585,9 @@ inputs:
     # G24 台账 61 -> 60、Gate18 facade pin 87300 -> 87339（RATCHET-JUSTIFY）。
     # 0e6bb0ea：随 daemons 553f0739 拆出 gateway_d 配置域并抽 G13 配置窄头
     # 收敛 G24 台账 60 -> 59、Gate18 facade pin 87339 -> 87385（RATCHET-JUSTIFY）。
-    default: '0e6bb0ea0f8688f467fbd2ee9b5bab3c0b07b129'
+    # 96fd7907：随 heapstore 89677a4f 拆出迁移 SQLite 列操作域收敛 G24 台账
+    # 59 -> 58、Gate18 core pin 77553 -> 77563（RATCHET-JUSTIFY）。
+    default: '96fd79077ae610460e2ca8c2fccc9419cc858490'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
