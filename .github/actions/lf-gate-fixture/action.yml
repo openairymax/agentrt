@@ -695,7 +695,9 @@ inputs:
     # 与 pin 外零差异。
     # e312991b：随 atoms abf05c29 引擎分发拓扑子域拆件收敛 G24 台账
     # 9 -> 8 并抬升 core SLOC pin 至实测 77815，判据面除台账与 pin 外零差异。
-    default: 'e312991b78c3994fbbef5665a46058ece69df3db'
+    # cce41dc0：随 atoms c50f86fa 记忆 RPC 提供商能力域拆件收敛 G24 台账
+    # 8 -> 7 并抬升 core SLOC pin 至实测 77851，判据面除台账与 pin 外零差异。
+    default: 'cce41dc0321142eef0e7ddf0a685d4ea75fd7868'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
