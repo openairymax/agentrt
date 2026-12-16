@@ -652,9 +652,11 @@ inputs:
     # G24 台账 24 -> 23、Gate18 facade pin 87570（RATCHET-JUSTIFY +25）。
     # 73865f0b：随 daemons 7bf2e1aa supervisor_d proc.c 进程派生域拆件收敛
     # G24 台账 23 -> 22、Gate18 facade pin 87587（RATCHET-JUSTIFY +17）。
+    # f1634805：随 daemons 09f8a3d7 补齐派生域 stdlib 包含，facade pin 87588
+    # （RATCHET-JUSTIFY +1）。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: '73865f0b7c82eb3697073bc2b3151bda753973a4'
+    default: 'f1634805e1f81470a22a85be1d6ff131b36006a7'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
