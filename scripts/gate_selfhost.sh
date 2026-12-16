@@ -31,6 +31,7 @@ done
 ENV_C="$ROOT/daemons/providers/src/core/envelope.c"
 DISP_C="$ROOT/daemons/llm_d/src/rpc/dispatch.c"
 SVC_C="$ROOT/daemons/llm_d/src/rpc/service.c"
+ENDP_C="$ROOT/daemons/llm_d/src/rpc/service_endpoint.c"
 YML_C="$ROOT/daemons/llm_d/src/config/service_config_yaml_models.c"
 METH_C="$ROOT/daemons/llm_d/src/rpc/methods.c"
 SSE_C="$ROOT/daemons/providers/src/core/sse.c"
@@ -53,7 +54,7 @@ selfhost_selftest() {
     local sb rc out
     sb="$(mktemp -d "${TMPDIR:-/tmp}/airy-selfhost-st.XXXXXX")"
     trap 'rm -rf "$sb"' EXIT INT TERM
-    for _f in "$ENV_C" "$DISP_C" "$SVC_C" "$YML_C" "$METH_C" "$SSE_C" \
+    for _f in "$ENV_C" "$DISP_C" "$SVC_C" "$ENDP_C" "$YML_C" "$METH_C" "$SSE_C" \
               "$ADP_C" "$RESP_C" "$CHAIN_C" "$REL_C" "$EP_C" "$RETRY_C"; do
         mkdir -p "$sb/$(dirname "${_f#"$ROOT"/}")"
         cp "$_f" "$sb/${_f#"$ROOT"/}"
@@ -126,7 +127,7 @@ fi
 
 # ── L04 上下文容量三方一致：声明值进入机制，端点不再硬编码 8192 ──
 if has 'svc_tokens_parse(m->context_window)' "$YML_C" &&
-    has 'hw.max_context' "$SVC_C" && hasnt 'ep.context_window = 8192;' "$SVC_C"; then
+    has 'hw.max_context' "$ENDP_C" && hasnt 'ep.context_window = 8192;' "$ENDP_C"; then
     run_test L04 test_llm_test_config_decl "capacity=context_window→hw_caps→router"
 else
     fail "L04 容量声明未进入选路（仍有 8192 硬编码或未派生）"
