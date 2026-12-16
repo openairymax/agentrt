@@ -668,7 +668,9 @@ inputs:
     # 8224a8c6：随 commons 00e59dd3 alert_manager.c 分域拆件收敛 G24 台账
     # 19 -> 18、G18 core pin 77709（RATCHET-JUSTIFY +28），INV-10 写点随
     # 告警文件通道实现迁至 alert_manager_alert.c。
-    default: '8224a8c64e98ca7f3ac7f2aa3c45aadf22f6cb54'
+    # ef98a36a：随 commons 1e0267e0 platform.c 分域拆件收敛 G24 台账
+    # 18 -> 17、G18 core pin 77713（RATCHET-JUSTIFY +4）。
+    default: 'ef98a36a91b1fc11d7b6537ef0fc4e7ad2d5ed07'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
