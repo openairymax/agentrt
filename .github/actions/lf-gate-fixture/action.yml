@@ -699,7 +699,9 @@ inputs:
     # 8 -> 7 并抬升 core SLOC pin 至实测 77851，判据面除台账与 pin 外零差异。
     # dc40d5bc：随 atoms a9ad4f22 认知公共头四域拆件收敛 G24 台账
     # 7 -> 6 并抬升 core SLOC pin 至实测 77888，判据面除台账与 pin 外零差异。
-    default: 'dc40d5bc65c9091a76396ee44c5676e814e526d0'
+    # d61a4bce：随 products 6bb0a73 GRAD 内部共享头四域拆件收敛 G24 台账
+    # 6 -> 5；SLOC 三账不变，判据面除台账外零差异。
+    default: 'd61a4bceccfaee716b6f9ff6509e03b88da9d48c'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -1105,7 +1107,10 @@ inputs:
     # （725 -> 286 行），判据消费与构建装配保持同源。
     # 812b82f4：cupolas_utils.h 610 -> 367 行宏域拆出 cupolas_utils_macros.h
     # （263 行），G24 台账收敛 1 项、Gate18 cupolas pin 20136（+5）。
-    default: '812b82f4d3b59a58aeb082bd496f5df5c29f0e3d'
+    # 6bb0a73：GRAD 内部共享头按接口域拆分（grad_internal.h 842 -> 69 行
+    # 聚合头，四份内部头 101~335 行），G24 台账收敛 1 项，判据消费与
+    # 构建装配保持同源。
+    default: '6bb0a7326aadcf49922d373efd2ff540a4fdde0f'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
