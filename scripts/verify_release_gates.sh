@@ -1204,9 +1204,10 @@ _t4_n=0
 _t4_bad=""
 for _code in $(grep -rhoE 'AIRY_ERR_[A-Z0-9_]+' "$CLI/src" 2>/dev/null | sort -u); do
     _t4_n=$((_t4_n+1))
-    # 契约头有两处权威：error_codes.h 的数值码（#define）与 err_class.h 的
-    # 分类伪码（枚举成员，0.1.19 N1 ErrorModel v1 SSoT）；任一登记即合规。
-    if ! grep -qE "^#define $_code\b" "$ERRS" 2>/dev/null && \
+    # 契约头有两处权威：error_codes.h 及其按域拆出的 error_codes_*.h 数值码
+    # （#define）与 err_class.h 的分类伪码（枚举成员，0.1.19 N1 ErrorModel v1
+    # SSoT）；任一登记即合规。
+    if ! grep -qE "^#define $_code\b" "$ERRS" "$ERRDIR"/error_codes_*.h 2>/dev/null && \
        ! grep -qE "^[[:space:]]*$_code[[:space:]]*=[[:space:]]*[0-9]+" "$ERRC" 2>/dev/null; then
         _t4_bad="$_t4_bad $_code(未登记契约)"; continue
     fi
