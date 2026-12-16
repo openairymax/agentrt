@@ -690,7 +690,10 @@ inputs:
     # 11 -> 10 并抬升 core SLOC pin 至实测 77784，判据面除台账与 pin 外零差异。
     # 7b6eaa75：随 atoms b4111fb0 补齐索引域任务流头包含，core SLOC pin
     # 抬升至实测 77785，判据面除 pin 外零差异。
-    default: '7b6eaa750dbc3c035e0802f42f492ad07cf07881'
+    # 370eee35：随 atoms 5981fc4f 编排器生命周期/管线/控制域拆件收敛
+    # G24 台账 10 -> 9 并抬升 core SLOC pin 至实测 77802，判据面除台账
+    # 与 pin 外零差异。
+    default: '370eee359fba5b961431697af7429b9940e1fc48'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
