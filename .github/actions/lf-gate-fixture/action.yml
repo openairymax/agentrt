@@ -674,7 +674,9 @@ inputs:
     # G24 台账 17 -> 16、G18 core pin 77718（RATCHET-JUSTIFY +5）。
     # 8e6a677e：登记上述 pin 抬升的标签豁免（g41 waivers），判据面除
     # 豁免登记外零差异。
-    default: '8e6a677e085051adb21453e0e18d6aea9d872da1'
+    # 5660267e：随 commons 1ebab7a4 platform_process.c Windows 后端拆件收敛
+    # G24 台账 16 -> 15、G18 core pin 77725（RATCHET-JUSTIFY +7）。
+    default: '5660267e380bb708e745beb5f163335f9dea9994'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
