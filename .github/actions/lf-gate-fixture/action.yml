@@ -639,9 +639,11 @@ inputs:
     # 30 -> 29、Gate18 facade pin 87524 与 V16.1 llm_d 上限 10767。
     # 6bee21b1：随 daemons 7f85267b svc_model_defaults 槽位域拆件收敛 G24
     # 台账 29 -> 28、Gate18 facade pin 87545（RATCHET-JUSTIFY +21）。
+    # 4d42501b：随 atoms 4d885586 taskflow_advanced.h 类型头拆件收敛 G24
+    # 台账 28 -> 27、Gate18 core pin 77661（RATCHET-JUSTIFY +13）。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: '6bee21b1a6fa2aeff790cbbbcf7b9e6cef1db4b1'
+    default: '4d42501bb4cf195f7524ed7ce45623143dd143fd'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
