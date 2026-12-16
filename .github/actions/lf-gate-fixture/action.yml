@@ -654,9 +654,11 @@ inputs:
     # G24 台账 23 -> 22、Gate18 facade pin 87587（RATCHET-JUSTIFY +17）。
     # f1634805：随 daemons 09f8a3d7 补齐派生域 stdlib 包含，facade pin 87588
     # （RATCHET-JUSTIFY +1）。
+    # 6e9b80c6：随 daemons 7bf2e1aa/09f8a3d7 把日志追加写点由 proc.c 迁至
+    # proc_spawn.c（INV-10 写点台账同源）。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: 'f1634805e1f81470a22a85be1d6ff131b36006a7'
+    default: '6e9b80c6399fd063e984b3fe6ed9a2fd4bbbabf2'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
