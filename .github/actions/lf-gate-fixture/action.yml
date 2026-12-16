@@ -701,7 +701,9 @@ inputs:
     # 7 -> 6 并抬升 core SLOC pin 至实测 77888，判据面除台账与 pin 外零差异。
     # d61a4bce：随 products 6bb0a73 GRAD 内部共享头四域拆件收敛 G24 台账
     # 6 -> 5；SLOC 三账不变，判据面除台账外零差异。
-    default: 'd61a4bceccfaee716b6f9ff6509e03b88da9d48c'
+    # efcf351b：G33 的 A1 声明检查与自检快照改指 grad_verdict_internal.h，
+    # 随裁决契约搬入分域头同步校准，判据语义不变。
+    default: 'efcf351b7ee19a0ff88ff7ccb152d79c806c278d'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
