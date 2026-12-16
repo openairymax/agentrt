@@ -693,7 +693,9 @@ inputs:
     # 370eee35：随 atoms 5981fc4f 编排器生命周期/管线/控制域拆件收敛
     # G24 台账 10 -> 9 并抬升 core SLOC pin 至实测 77802，判据面除台账
     # 与 pin 外零差异。
-    default: '370eee359fba5b961431697af7429b9940e1fc48'
+    # e312991b：随 atoms abf05c29 引擎分发拓扑子域拆件收敛 G24 台账
+    # 9 -> 8 并抬升 core SLOC pin 至实测 77815，判据面除台账与 pin 外零差异。
+    default: 'e312991b78c3994fbbef5665a46058ece69df3db'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
