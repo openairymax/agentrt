@@ -641,9 +641,12 @@ inputs:
     # 台账 29 -> 28、Gate18 facade pin 87545（RATCHET-JUSTIFY +21）。
     # 4d42501b：随 atoms 4d885586 taskflow_advanced.h 类型头拆件收敛 G24
     # 台账 28 -> 27、Gate18 core pin 77661（RATCHET-JUSTIFY +13）。
+    # de32719b：随 commons 1c352eaa types.h 扩展类型域拆件收敛 G24
+    # 台账 27 -> 26、Gate18 core pin 77669（RATCHET-JUSTIFY +8），
+    # clone 豁免镜像指向 types_ext.h。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: '4d42501bb4cf195f7524ed7ce45623143dd143fd'
+    default: 'de32719b2a83c2ba41f8a7df3b331ce98f1a418a'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
