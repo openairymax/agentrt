@@ -634,7 +634,8 @@ inputs:
     # 32 -> 31、Gate18 facade pin 87508（RATCHET-JUSTIFY）。
     # 06fe665a：随 daemons 4f16c31b llm_d service 域拆件收敛 G24 台账
     # 31 -> 30、Gate18 facade pin 87512（RATCHET-JUSTIFY）。
-    default: '06fe665a9f145508ab4e377da31523a743734716'
+    # ae097630：登记 llm_d 拆件后模块行数上限（10618 -> 10685）。
+    default: 'ae0976304e59bcf5a0c5b5b0be806930f817af65'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
