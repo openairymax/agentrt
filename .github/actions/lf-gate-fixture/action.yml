@@ -665,7 +665,10 @@ inputs:
     # 8b21328f：随 daemons d0d71907 daemon_security_rotate.c 分域拆件收敛
     # G24 台账 20 -> 19、Gate18 facade pin 87703（RATCHET-JUSTIFY +40），
     # 复杂度三键与 INV-10 写点随分域迁移至 codec/base。
-    default: '8b21328fcd7f86cab28717a32085afe14478d2d5'
+    # 8224a8c6：随 commons 00e59dd3 alert_manager.c 分域拆件收敛 G24 台账
+    # 19 -> 18、G18 core pin 77709（RATCHET-JUSTIFY +28），INV-10 写点随
+    # 告警文件通道实现迁至 alert_manager_alert.c。
+    default: '8224a8c64e98ca7f3ac7f2aa3c45aadf22f6cb54'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
