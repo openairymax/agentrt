@@ -644,9 +644,11 @@ inputs:
     # de32719b：随 commons 1c352eaa types.h 扩展类型域拆件收敛 G24
     # 台账 27 -> 26、Gate18 core pin 77669（RATCHET-JUSTIFY +8），
     # clone 豁免镜像指向 types_ext.h。
+    # bdbc8512：随 products 812b82f4 cupolas_utils.h 宏域拆件收敛 G24
+    # 台账 26 -> 25、Gate18 cupolas pin 20136（RATCHET-JUSTIFY +5）。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: 'de32719b2a83c2ba41f8a7df3b331ce98f1a418a'
+    default: 'bdbc85122492d549f713dd500aed19bc4e9a38a2'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -1050,7 +1052,9 @@ inputs:
     # 判据消费与构建装配保持同源，内部契约头与私有布局逐字段不变。
     # dc693fa5：服务核心拆出凭据保险库/网络访问控制/授权面三域与内部共享头
     # （725 -> 286 行），判据消费与构建装配保持同源。
-    default: 'dc693fa5d88c038582601a210e3dfcba144ff300'
+    # 812b82f4：cupolas_utils.h 610 -> 367 行宏域拆出 cupolas_utils_macros.h
+    # （263 行），G24 台账收敛 1 项、Gate18 cupolas pin 20136（+5）。
+    default: '812b82f4d3b59a58aeb082bd496f5df5c29f0e3d'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
