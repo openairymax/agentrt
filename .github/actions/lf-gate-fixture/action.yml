@@ -670,7 +670,9 @@ inputs:
     # 告警文件通道实现迁至 alert_manager_alert.c。
     # ef98a36a：随 commons 1e0267e0 platform.c 分域拆件收敛 G24 台账
     # 18 -> 17、G18 core pin 77713（RATCHET-JUSTIFY +4）。
-    default: 'ef98a36a91b1fc11d7b6537ef0fc4e7ad2d5ed07'
+    # 9ae99c71：随 commons 87df4b5c platform_compat.c 套接字域拆件收敛
+    # G24 台账 17 -> 16、G18 core pin 77718（RATCHET-JUSTIFY +5）。
+    default: '9ae99c71f8dc793282b8b4ced8a1178974637b1d'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
