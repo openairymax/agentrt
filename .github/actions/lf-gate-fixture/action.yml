@@ -646,9 +646,11 @@ inputs:
     # clone 豁免镜像指向 types_ext.h。
     # bdbc8512：随 products 812b82f4 cupolas_utils.h 宏域拆件收敛 G24
     # 台账 26 -> 25、Gate18 cupolas pin 20136（RATCHET-JUSTIFY +5）。
+    # 5f709722：随 commons 13fc5149 error_codes.h 错误码域拆件收敛 G24
+    # 台账 25 -> 24、Gate18 core pin 77681（RATCHET-JUSTIFY +12）。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: 'bdbc85122492d549f713dd500aed19bc4e9a38a2'
+    default: '5f7097228bafae9d05a4071b5544eb8d7ca56654'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
