@@ -680,7 +680,9 @@ inputs:
     # 实测 77722，判据面除数值 pin 外零差异。
     # 97bfb718：随 commons 5f7c5c16 同步原语域 Windows 后端拆件收敛 G24
     # 台账 15 -> 14，判据面除台账条目外零差异。
-    default: '97bfb7187f7dab0c075c2b2aa3e83a2fce04b2f5'
+    # 6c3557d0：随 commons 74e6fc6b 原子兼容头平台分支拆件收敛 G24 台账
+    # 14 -> 13 并抬升 core SLOC pin 至实测 77740，判据面除台账与 pin 外零差异。
+    default: '6c3557d060101e2ee185b118672c797bd1476c41'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
