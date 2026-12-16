@@ -662,7 +662,10 @@ inputs:
     # G24 台账 21 -> 20、Gate18 facade pin 87663（RATCHET-JUSTIFY +49）。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: 'cc856e9cdd9a2c6f96a6972a6a222df47432e0e8'
+    # 8b21328f：随 daemons d0d71907 daemon_security_rotate.c 分域拆件收敛
+    # G24 台账 20 -> 19、Gate18 facade pin 87703（RATCHET-JUSTIFY +40），
+    # 复杂度三键与 INV-10 写点随分域迁移至 codec/base。
+    default: '8b21328fcd7f86cab28717a32085afe14478d2d5'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
