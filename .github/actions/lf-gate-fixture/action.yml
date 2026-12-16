@@ -658,9 +658,11 @@ inputs:
     # proc_spawn.c（INV-10 写点台账同源）。
     # c998eb8c：随 daemons 17940907 mem_d cache.c 语义缓存分域拆件收敛
     # G24 台账 22 -> 21、Gate18 facade pin 87614（RATCHET-JUSTIFY +26）。
+    # cc856e9c：随 daemons 456102a8 daemon_rpc_client.c 分域拆件收敛
+    # G24 台账 21 -> 20、Gate18 facade pin 87663（RATCHET-JUSTIFY +49）。
     # 注：tools pin 变更须同步前推伞仓（airymaxhub）tools 指针，否则
     # quality-gate 从伞仓解析仍取旧判据（run 49688754116 实证）。
-    default: 'c998eb8c7a7e2b55e7dee07194ebb944a2cbc95d'
+    default: 'cc856e9cdd9a2c6f96a6972a6a222df47432e0e8'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
