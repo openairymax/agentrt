@@ -686,7 +686,9 @@ inputs:
     # 13 -> 12 并抬升 core SLOC pin 至实测 77746，判据面除台账与 pin 外零差异。
     # 54cedc85：随 atoms f19db45a 观测追踪与性能采集域拆件收敛 G24 台账
     # 12 -> 11 并抬升 core SLOC pin 至实测 77769，判据面除台账与 pin 外零差异。
-    default: '54cedc851b4204a8b0889dfaa0208c89e2518eec'
+    # 17c8a0fc：随 atoms bab7db70 图引擎哈希索引域拆件收敛 G24 台账
+    # 11 -> 10 并抬升 core SLOC pin 至实测 77784，判据面除台账与 pin 外零差异。
+    default: '17c8a0fc7ba765f94b9cbd3cc77b0bbf37544010'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
