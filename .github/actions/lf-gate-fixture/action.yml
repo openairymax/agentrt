@@ -678,7 +678,9 @@ inputs:
     # G24 台账 16 -> 15、G18 core pin 77722（相对 77718 净 +4）。
     # 9ee31e46：进程域跨翻译单元辅助改为内部头静态内联，SLOC pin 收敛至
     # 实测 77722，判据面除数值 pin 外零差异。
-    default: '9ee31e4671cd0ec419051cda35dfa8bf46fc196b'
+    # 97bfb718：随 commons 5f7c5c16 同步原语域 Windows 后端拆件收敛 G24
+    # 台账 15 -> 14，判据面除台账条目外零差异。
+    default: '97bfb7187f7dab0c075c2b2aa3e83a2fce04b2f5'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
