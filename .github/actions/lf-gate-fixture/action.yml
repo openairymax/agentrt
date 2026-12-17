@@ -712,7 +712,13 @@ inputs:
     # fe2a084a：随 daemons dd72bd5e 工具循环分域拆件，G24 台账移出
     # agent_run_loop.c、复杂度身份迁移至执行域、登记 agent_d loc-ceiling
     # 为 12836 并抬升 facade SLOC pin 至 87865；判据逻辑零改动。
-    default: 'fe2a084ac5930d15051487b6c54d5514d214d281'
+    # eba87fa0：登记 atoms b8d3ce71 记忆嵌入强制包含链补引 logger.h 后的
+    # core SLOC pin（77888 -> 77889，RATCHET-JUSTIFY 已随提交）；判据逻辑零改动。
+    # a891f794：permission_rules.yaml 模板 external 高敏能力块补 cap:llm.admin
+    # （llm.slots_set 的准入面，缺失导致所有槽位修改 fail-closed 0x5002）。
+    # 本 action 消费该模板的 M3 组判「/mcp 暴露集 ⊆ external 授权集」，
+    # 补该授权为放宽方向，不 bump 则门禁仍按旧快照校验。
+    default: 'a891f794859915f6f0b62c13df372d98cd7afa9d'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
