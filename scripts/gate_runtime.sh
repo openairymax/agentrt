@@ -826,7 +826,9 @@ scn_t5() {
     else
         fail "T-5 引擎未给出显式失败（rc=${rc}）"
     fi
-    if grep -Eqi 'Cannot allocate memory|out of memory|failed to allocate|ENOMEM|mmap failed' "$log"; then
+    # OOM 诊断文案随引擎版本而异：glibc/mmap 路径报 ENOMEM 类文案，
+    # 新版 ggml 在调度上下文缓冲区分配为空时以 GGML_ASSERT 中止并打印日志。
+    if grep -Eqi 'Cannot allocate memory|out of memory|failed to allocate|ENOMEM|mmap failed|GGML_ASSERT\([^)]*(context_buffer|buffer|alloc)[^)]*\) failed' "$log"; then
         pass "T-5 失败语义显式为分配失败"
     else
         fail "T-5 缺显式分配失败日志"
