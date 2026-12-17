@@ -50,7 +50,7 @@ git -C "$UMB/docs" submodule update --init --depth 1 -- docs-workload \
 # 实证）。闭源属性与 docs-linux 同（无公网镜像，匿名 https 被拒），走同一
 # oauth2 覆写模式；token 缺失时退回匿名，取不到即本步直接判红。
 docs_sub() {
-    local name="$1" gate="$2" url
+    local name="$1" gate="$2" url attempt
     url="https://atomgit.com/openairymax/${name}.git"
     if [ -n "${ATOMGIT_TOKEN:-}" ]; then
         git -C "$UMB/docs" config "submodule.${name}.url" \
@@ -58,8 +58,19 @@ docs_sub() {
     else
         git -C "$UMB/docs" config "submodule.${name}.url" "$url"
     fi
-    git -C "$UMB/docs" submodule update --init --depth 1 -- "$name" \
-        || { echo "::error::docs ${name} submodule unavailable, ${gate} unjudgeable"; exit 1; }
+    # 闭源 docs 无公网镜像，atomgit 传输偶发 TLS 断流（run 50002485817 见
+    # curl 56 GnuTLS recv error）：仅靠自动重试之外再补显式退避，避免一次
+    # 瞬时失败直接判整批不可判。
+    for attempt in 1 2 3; do
+        git -C "$UMB/docs" submodule update --init --depth 1 -- "$name" \
+            && return 0
+        if [ "$attempt" = 3 ]; then
+            break
+        fi
+        sleep $((attempt * 20))
+    done
+    echo "::error::docs ${name} submodule unavailable, ${gate} unjudgeable"
+    exit 1
 }
 docs_sub docs-closed "Gate 45"
 # docs-workload 的 50-engineering-standards 是指向

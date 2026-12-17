@@ -88,6 +88,8 @@ jobs:
       - name: Assemble declared batch
         env:
           ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
+          GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+          GIT_HTTP_LOW_SPEED_TIME: "60"
         run: |
           set -euo pipefail
           UMB="$RUNNER_TEMP/airymaxhub"
