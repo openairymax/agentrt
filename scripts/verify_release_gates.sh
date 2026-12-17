@@ -1339,7 +1339,9 @@ _MEM="$TUI_SRC/src/memory.rs"
 _LOOP="$ROOT/daemons/agent_d/src/run/agent_run_loop.c"
 _ENG="$ROOT/daemons/agent_d/src/run/agent_run_engine.c"
 _EXEC="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
-for _f in "$_CTX" "$_TASK" "$_MEM" "$_LOOP" "$_ENG" "$_EXEC"; do
+_EXEC_PLAN="$ROOT/daemons/agent_d/src/run/agent_run_exec_plan.c"
+_EXEC_TAIL="$ROOT/daemons/agent_d/src/run/agent_run_exec_tail.c"
+for _f in "$_CTX" "$_TASK" "$_MEM" "$_LOOP" "$_ENG" "$_EXEC" "$_EXEC_PLAN" "$_EXEC_TAIL"; do
     [ -f "$_f" ] || _u_missing="$_u_missing $(basename "$_f")"
 done
 if [ -n "$_u_missing" ]; then
@@ -1365,7 +1367,7 @@ else
     fi
 
     if grep -q '【轮次边界】' "$_LOOP" && grep -q 'cJSON_InsertItemInArray' "$_LOOP" \
-        && grep -q '【轮次边界】' "$_EXEC"; then
+        && grep -q '【轮次边界】' "$_EXEC_PLAN"; then
         ok "U3 agent_d 轮次约束兜底双侧存在（主对话头插 + GCCP plan 追加）"
     else
         bad "U3 agent_d 轮次约束兜底缺失"
@@ -1464,7 +1466,7 @@ else
     fi
 fi
 
-_v2_engine="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
+_v2_engine="$ROOT/daemons/agent_d/src/run/agent_run_exec_tail.c"
 _v2_task="$TUI_SRC/src/app/task.rs"
 _v2_block="$TUI_SRC/src/panels/chat/block.rs"
 _v2_mem="$TUI_SRC/src/memory.rs"
@@ -1662,9 +1664,9 @@ else
     bad "Y3 本地打字机 reveal 回潮（上屏动画门控落定或为落定引入附加延迟）"
 fi
 
-if grep -q 'AIRY_RS_K_THINK_MS' "$_ad/src/run/agent_run_exec.c" \
-    && grep -q 'AIRY_RS_K_LLM_MS' "$_ad/src/run/agent_run_exec.c" \
-    && grep -q 'AIRY_RS_K_TOOL_MS' "$_ad/src/run/agent_run_exec.c"; then
+if grep -q 'AIRY_RS_K_THINK_MS' "$_ad/src/run/agent_run_exec_tail.c" \
+    && grep -q 'AIRY_RS_K_LLM_MS' "$_ad/src/run/agent_run_exec_tail.c" \
+    && grep -q 'AIRY_RS_K_TOOL_MS' "$_ad/src/run/agent_run_exec_tail.c"; then
     ok "Y4 分段耗时落盘在位（think/llm/tool 三段度量，V2.1 不达标可分段归因）"
 else
     bad "Y4 分段耗时缺失（首字延迟不可归因）"
@@ -2394,7 +2396,7 @@ else
     bad "N7-1 运行流契约缺 AIRY_RS_K_STOP_REASON（键名无单一事实源）"
 fi
 
-_exec="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
+_exec="$ROOT/daemons/agent_d/src/run/agent_run_exec_tail.c"
 _n7_emit="$(grep -c 'AIRY_RS_K_STOP_REASON' "$_exec" 2>/dev/null || true)"
 if [ "${_n7_emit:-0}" -ge 2 ]; then
     ok "N7-2 run_end 与 error 两帧均下发 stop_reason（${_n7_emit} 处）"

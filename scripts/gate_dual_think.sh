@@ -23,7 +23,7 @@ REVIEW_C="$ROOT/daemons/think_d/src/review/review_svc.c"
 SCHEMA_C="$ROOT/daemons/think_d/src/service/review_schema.c"
 TEST_C="$ROOT/daemons/think_d/tests/test_review_schema.c"
 REVIEW_CALLER="$ROOT/daemons/agent_d/src/run/agent_review.c"
-REVIEW_WIRE="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
+REVIEW_WIRE="$ROOT/daemons/agent_d/src/run/agent_run_exec_chain.c"
 GOLDEN="$BIN/test_think_test_review_schema"
 
 PASS=0
