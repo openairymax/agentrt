@@ -128,8 +128,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
-          [ -f /tmp/linux-configure.log ] && bash .github/scripts/ci-debug-dump.sh "linux configure" "/tmp/linux-configure.log" || true
-          [ -f /tmp/linux-build.log ] && bash .github/scripts/ci-debug-dump.sh "linux build" "/tmp/linux-build.log" || true
+          [ -f /tmp/linux-configure.log ] && bash .github/scripts/ci-debug-dump.sh "linux configure" "/tmp/linux-configure.log" "linux-build-logs" || true
+          [ -f /tmp/linux-build.log ] && bash .github/scripts/ci-debug-dump.sh "linux build" "/tmp/linux-build.log" "linux-build-logs" || true
 
       - name: Upload build logs artifact
         if: failure()
@@ -614,11 +614,19 @@ jobs:
       # 此处不再写真值，避免门禁与发行两腿各自解析、彼此漂移。
       - name: Configure (clang, BUILD_TESTS=ON)
         run: |
+          set +e
           cmake -S . -B ${{ env.BUILD_DIR }} \
             -DCMAKE_BUILD_TYPE=Debug \
             -DBUILD_TESTS=ON \
             -DAIRY_BUILD_ALL=ON \
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /tmp/macos-configure.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "::error::macOS Configure FAILED rc=$rc"
+            tail -n 40 /tmp/macos-configure.log | sed 's/^/::error::  /'
+            exit $rc
+          fi
+          tail -n 5 /tmp/macos-configure.log
 
       - name: Build
         run: |
@@ -634,12 +642,26 @@ jobs:
           fi
 
       # 失败即把完整日志落 ci-debug issue（公共 issue 匿名 API 可读，供排障拉取；
-      # annotation 每 job 仅保留 ≤10 条，无法承载完整失败明细）
+      # annotation 每 job 仅保留 ≤10 条，无法承载完整失败明细）。诊断与编译
+      # 日志同传 artifact：issue 正文是摘要节选，逐行核对仍需全量文件。
       - name: Dump build log to ci-debug issue
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/ci-debug-dump.sh "macos build" "/tmp/macos-build.log"
+        run: |
+          [ -f /tmp/macos-configure.log ] && bash .github/scripts/ci-debug-dump.sh "macos configure" "/tmp/macos-configure.log" "macos-build-logs" || true
+          [ -f /tmp/macos-build.log ] && bash .github/scripts/ci-debug-dump.sh "macos build" "/tmp/macos-build.log" "macos-build-logs" || true
+
+      - name: Upload build logs artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-build-logs
+          path: |
+            /tmp/macos-configure.log
+            /tmp/macos-build.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Gate A-4 selftest (probe must be caught)
         # 门禁自身也要被门禁：探针故意写真实 $HOME，未被拦下即 selftest 判红。
@@ -820,7 +842,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/ci-debug-dump.sh "windows build" "$RUNNER_TEMP/build.log"
+        run: bash .github/scripts/ci-debug-dump.sh "windows build" "$RUNNER_TEMP/build.log" "windows-ctest-logs"
 
       # 构建期 vcpkg applocal 已在根 CMakeLists 关闭（每目标 POST_BUILD 在
       # 共享输出目录并发改写同名 DLL → MSB3075 "Access is denied."）。测试

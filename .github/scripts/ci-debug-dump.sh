@@ -65,11 +65,13 @@ headers = {
     "User-Agent": "ci-debug-dump",
 }
 
-# 1) 提炼日志：取文件尾部整段（output-on-failure 的失败详情在 FAILED
-#    汇总之前，不能只从标记处起取）。压缩到 ~55KB 进 issue body。
-#    ctest 类失败（TITLE_SUFFIX 含 "ctest"）日志被 INFO 洪流淹没，改走
-#    "信号行摘要 + 原始尾部" 双段：只保留 Test # / PASS|FAIL / 断言 /
-#    崩溃码 / ERROR 等关键行，再附原始尾部供上下文核对。
+# 1) 提炼日志为 "信号行摘要 + 原始尾部" 双段。
+#    ctest 与编译/配置日志都会把真实失败淹没在洪流里：ctest 是 INFO，
+#    并行编译则是数百行成功后紧接长尾。纯取尾部 55KB 会丢掉首个真实
+#    错误（实证 issue #3396：network_common.c 的 clang 中止行落在窗口外，
+#    正文只剩后续连带错误）。故两类日志统一走双段：摘要只留信号行并
+#    去重，ctest 保留尾部（FAILED 汇总在后），编译类保留头部（首错优先）；
+#    再附原始尾部供上下文核对。
 try:
     txt = open(logfile, encoding="utf-8", errors="replace").read()
 except Exception as e:
@@ -79,24 +81,40 @@ txt = txt.replace("\r", "")
 lines = txt.splitlines(keepends=True)
 trunc = lambda s: s if len(s) <= 400 else s[:400] + "\n"
 
+CTEST_SIG = re.compile(
+    r"(Test\s+#|Passed|\*\*\*Failed|\bPASS\b|\bFAIL\b|\[FAIL\]|\[error\]|"
+    r"assertion|Assertion|assert\b|0xc[0-9a-fA-F]{6}|Access violation|"
+    r"stack overflow|STATUS_|terminate|CRITICAL|\[WARN\]|exception|"
+    r"exit code|Error:|error [A-Z]|LNK\d|failed test names)",
+    re.IGNORECASE,
+)
+BUILD_SIG = re.compile(
+    r"(:\s*error:|fatal error:|error C\d|error LNK\d|ld: |undefined (reference|symbol)|"
+    r"CMake Error|cannot find|No such file|clang: error|gcc: error|"
+    r"Assertion|terminate called|stack dump|Segmentation fault|core dumped|"
+    r"FAILED:|ninja: build stopped|make(\[\d+\])?: \*\*\*|Error [0-9])",
+    re.IGNORECASE,
+)
+
 def build_body():
-    if "ctest" not in suffix:
-        # 非 ctest（编译日志等）：整段取尾部（原语义不变）
-        return "".join(trunc(ln) for ln in lines)[-55000:]
-    sig = re.compile(
-        r"(Test\s+#|Passed|\*\*\*Failed|\bPASS\b|\bFAIL\b|\[FAIL\]|\[error\]|"
-        r"assertion|Assertion|assert\b|0xc[0-9a-fA-F]{6}|Access violation|"
-        r"stack overflow|STATUS_|terminate|CRITICAL|\[WARN\]|exception|"
-        r"exit code|Error:|error [A-Z]|LNK\d|failed test names)",
-        re.IGNORECASE,
-    )
-    hits = [ln for ln in lines if sig.search(ln)]
+    is_ctest = "ctest" in suffix
+    sig = CTEST_SIG if is_ctest else BUILD_SIG
+    hits, seen = [], set()
+    for ln in lines:
+        if not sig.search(ln):
+            continue
+        key = ln.strip()
+        if key in seen:
+            continue
+        seen.add(key)
+        hits.append(ln)
     digest = "".join(trunc(ln) for ln in hits)
     if len(digest) > 43000:
-        digest = digest[-43000:]
-    tail = "".join(lines)[-11000:]
-    head = ("ctest 信号行摘要（行数 %d，原始 %d 行，截尾详见 RAW TAIL）\n```\n"
-            % (len(hits), len(lines)))
+        digest = digest[-43000:] if is_ctest else digest[:43000]
+    tail = "".join(trunc(ln) for ln in lines)[-11000:]
+    kind = "ctest" if is_ctest else "build"
+    head = ("%s 信号行摘要（去重后 %d 行，原始 %d 行，截断部分见 RAW TAIL）\n```\n"
+            % (kind, len(hits), len(lines)))
     return head + digest + "\n```\n\n==== RAW TAIL (last 11KB) ====\n```\n" + tail + "\n```"
 
 body_log = build_body()
