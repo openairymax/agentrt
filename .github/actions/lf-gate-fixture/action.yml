@@ -721,7 +721,13 @@ inputs:
     # 6c078f33：v16-loc-budget-baseline.txt 登记 daemons 18e37aac 槽位 env
     # 覆盖修复的 facade SLOC 棘轮增量（87865 -> 87888，RATCHET-JUSTIFY 随
     # 提交）；门禁按快照 pin 判账，不同步会继续按旧 pin 判超账。
-    default: '6c078f3383419fb78ea352dbb7bc08cc32933ddd'
+    # 6c078f33：v16-loc-budget-baseline.txt 登记 daemons 18e37aac 槽位 env
+    # 覆盖修复的 facade SLOC 棘轮增量（87865 -> 87888，RATCHET-JUSTIFY 随
+    # 提交）；门禁按快照 pin 判账，不同步会继续按旧 pin 判超账。
+    # b9240fb4：登记 C-19 槽位降级留证（0ad407d7fc13）的 facade SLOC
+    # （87888 -> 87909）与 agent_d LOC 上限（12836 -> 12861）增量；不同步
+    # 则 Gate 18/42 判超账、LocCeiling 判「grew beyond registered」。
+    default: 'b9240fb41fa0da6e8de5a2a5616f0d7d4fd12783'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
