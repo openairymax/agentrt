@@ -708,7 +708,11 @@ inputs:
     # 除台账与 pin 外零差异。
     # e06b9450：随 daemons 7b1faae1 补齐内部路径解析符号，登记 agent_d
     # loc-ceiling 为 12646、facade pin 抬至 87781；判据内容零改动。
-    default: 'e06b9450773d4407a3ec8f7fbc506828801f47c6'
+    # 68ecc794：随 ecosystem data_analysis 三域拆件移除 G24 存量台账 4 -> 3。
+    # fe2a084a：随 daemons dd72bd5e 工具循环分域拆件，G24 台账移出
+    # agent_run_loop.c、复杂度身份迁移至执行域、登记 agent_d loc-ceiling
+    # 为 12836 并抬升 facade SLOC pin 至 87865；判据逻辑零改动。
+    default: 'fe2a084ac5930d15051487b6c54d5514d214d281'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
