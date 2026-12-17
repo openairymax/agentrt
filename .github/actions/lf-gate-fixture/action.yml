@@ -703,7 +703,10 @@ inputs:
     # 6 -> 5；SLOC 三账不变，判据面除台账外零差异。
     # efcf351b：G33 的 A1 声明检查与自检快照改指 grad_verdict_internal.h，
     # 随裁决契约搬入分域头同步校准，判据语义不变。
-    default: 'efcf351b7ee19a0ff88ff7ccb152d79c806c278d'
+    # 00fdd600：随 daemons 79da35c9 执行编排分域拆件收敛 G24 台账 5 -> 4，
+    # 复杂度基线三条身份随属主迁移并抬升 facade SLOC pin 至 87779；判据面
+    # 除台账与 pin 外零差异。
+    default: '00fdd600556810b19f44185505483b5432ed732a'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
