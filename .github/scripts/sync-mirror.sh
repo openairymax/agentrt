@@ -156,6 +156,23 @@ reset_stale_default() {
   log "  $label: repo $name default branch '$cur' is stale -> switched to '$new'"
 }
 
+# push 带 3 次退避重试：run 49998673391 实证 gitee 推送瞬断（atoms
+# Connection reset by peer、commons SSL connection timeout）会把已克隆
+# 完成的仓整仓判 FAILED；force/refspec 推送幂等，退避重试安全。
+push_retry() {
+  local secs="$1" force="$2" dir="$3" url="$4" attempt err
+  shift 4
+  local opts=()
+  [ "$force" = 1 ] && opts=(-f)
+  for attempt in 1 2 3; do
+    err="$(timeout "$secs" git -C "$dir" push -q "${opts[@]}" \
+        "$url" "$@" 2>&1)" && return 0
+    if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
+  done
+  printf '%s' "$err"
+  return 1
+}
+
 # push 到单个 remote：只同步 heads + tags（force 保证与 SSoT 一致）。
 # 不用 push --mirror —— atomgit 仓含平台内部 ref（refs/merge-requests/*、
 # refs/keep-around/*），--mirror 会把这些垃圾 ref 灌进 GitHub/Gitee。
@@ -174,12 +191,12 @@ push_mirror() {
     for r in $stale; do
       # 删除失败原因必须可见（#90 教训：2>/dev/null 吞掉了
       # "refusing to delete the current branch" 的定性证据）
-      err="$(timeout 300 git -C "$dir" push -q "$url" ":refs/heads/$r" 2>&1)" \
+      err="$(push_retry 120 0 "$dir" "$url" ":refs/heads/$r")" \
         || log "  warn: repo $name: $label delete stale branch '$r' failed: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 160)"
     done
   fi
-  err="$(timeout 900 git -C "$dir" push -q -f "$url" \
-      'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*' 2>&1)" && return 0
+  err="$(push_retry 300 1 "$dir" "$url" \
+      'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*')" && return 0
   echo "::error::repo $name: push $label failed: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
   return 1
 }
@@ -365,8 +382,8 @@ sync_root() {
     # 直接推送镜像（发布前实操即如此），远端 tip 领先快照，非 force 推送
     # 被拒。此时重取 SSoT 再试一次；仍被拒才是 SSoT 落后于镜像的真分叉，
     # 必须大声失败（镜像语义 = 与 SSoT 一致，不得静默覆盖）。
-    if ! err="$(timeout 300 git -C "$GITHUB_WORKSPACE" push -q "$url" \
-        "${main_ref}:refs/heads/main" 2>&1)"; then
+    if ! err="$(push_retry 300 0 "$GITHUB_WORKSPACE" "$url" \
+        "${main_ref}:refs/heads/main")"; then
       log "  $label main: snapshot stale, re-fetch SSoT and retry once"
       if ! err2="$(atomgit_fetch "$GITHUB_WORKSPACE" \
           "+refs/heads/main:${main_ref}" 2>&1)"; then
@@ -374,15 +391,18 @@ sync_root() {
         rc=1
         continue
       fi
-      if ! err="$(timeout 300 git -C "$GITHUB_WORKSPACE" push -q "$url" \
-          "${main_ref}:refs/heads/main" 2>&1)"; then
+      if ! err="$(push_retry 300 0 "$GITHUB_WORKSPACE" "$url" \
+          "${main_ref}:refs/heads/main")"; then
         echo "::error::agentrt: push $label (main) failed after refetch: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
         rc=1
         continue
       fi
     fi
-    timeout 600 git -C "$GITHUB_WORKSPACE" push -q --force --tags "$url" \
-      || { echo "::error::agentrt: push $label (tags) failed"; rc=1; }
+    if ! err="$(push_retry 600 0 "$GITHUB_WORKSPACE" "$url" \
+        '+refs/tags/*:refs/tags/*')"; then
+      echo "::error::agentrt: push $label (tags) failed: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
+      rc=1
+    fi
   done
   if [ "$rc" -eq 0 ]; then
     OK+=("$ROOT_REPO")
