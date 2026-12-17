@@ -718,7 +718,10 @@ inputs:
     # （llm.slots_set 的准入面，缺失导致所有槽位修改 fail-closed 0x5002）。
     # 本 action 消费该模板的 M3 组判「/mcp 暴露集 ⊆ external 授权集」，
     # 补该授权为放宽方向，不 bump 则门禁仍按旧快照校验。
-    default: 'a891f794859915f6f0b62c13df372d98cd7afa9d'
+    # 6c078f33：v16-loc-budget-baseline.txt 登记 daemons 18e37aac 槽位 env
+    # 覆盖修复的 facade SLOC 棘轮增量（87865 -> 87888，RATCHET-JUSTIFY 随
+    # 提交）；门禁按快照 pin 判账，不同步会继续按旧 pin 判超账。
+    default: '6c078f3383419fb78ea352dbb7bc08cc32933ddd'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
