@@ -304,9 +304,9 @@ jobs:
               return 0
             fi
             [ -f "$log" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title" "$log" || true
+              bash .github/scripts/ci-debug-dump.sh "$title" "$log" "linux-ctest-logs" || true
             [ -f "$rlog" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" || true
+              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" "linux-ctest-logs" || true
           }
           dump_leg tests "linux ctest"
           dump_leg tools "linux ctest tools leg"
@@ -705,9 +705,9 @@ jobs:
               return 0
             fi
             [ -f "$log" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title" "$log" || true
+              bash .github/scripts/ci-debug-dump.sh "$title" "$log" "macos-ctest-logs" || true
             [ -f "$rlog" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" || true
+              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" "macos-ctest-logs" || true
           }
           dump_leg tests "macos ctest"
           dump_leg tools "macos ctest tools leg"
@@ -970,7 +970,7 @@ jobs:
           "triage done $(Get-Date -Format o)" | Add-Content $log
           # 无论是否拿到栈都整段落 ci-debug issue（无栈也有排查说明）；
           # exit 0 保证该步骤不额外报红。
-          bash .github/scripts/ci-debug-dump.sh "windows ctest triage" $log
+          bash .github/scripts/ci-debug-dump.sh "windows ctest triage" $log "windows-ctest-logs"
           exit 0
       # 构建失败时没有测试二进制，--rerun-failed 会退化成跑全量再用 240s
       # 单测超时逐个拖死，把 job 顶到 90 分钟护栏才收场（实测一次）。判据
@@ -990,11 +990,11 @@ jobs:
           if (-not (Test-Path $failLog)) {
             "no LastTestsFailed.log under ${{ env.BUILD_DIR }}/Testing/Temporary — 无失败清单，跳过 rerun" |
               Tee-Object -FilePath $rerunLog
-            bash .github/scripts/ci-debug-dump.sh "windows ctest rerun skipped" $rerunLog
+            bash .github/scripts/ci-debug-dump.sh "windows ctest rerun skipped" $rerunLog "windows-ctest-logs"
             exit 0
           }
           ctest --test-dir ${{ env.BUILD_DIR }} -C Release --output-on-failure --rerun-failed --timeout 240 2>&1 | Tee-Object -FilePath $rerunLog
-          bash .github/scripts/ci-debug-dump.sh "windows ctest rerun" $rerunLog
+          bash .github/scripts/ci-debug-dump.sh "windows ctest rerun" $rerunLog "windows-ctest-logs"
 
       # 与 linux/macos 腿同口径，日志直传 artifact 作为免凭据兜底取证
       # （windows 日志在 RUNNER_TEMP 而非 /tmp）。build.log 必须在内：ci-debug
