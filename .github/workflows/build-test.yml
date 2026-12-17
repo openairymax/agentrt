@@ -636,7 +636,10 @@ jobs:
           rc=$?
           if [ $rc -ne 0 ]; then
             echo "::error::macOS Build FAILED rc=$rc"
-            grep -E ': error:|fatal error:|Error [0-9]|undefined symbol|ld: ' /tmp/macos-build.log | sort -u | head -40 | sed 's/^/::error::  /'
+            # 链接器告警（ld: warning:）不构成构建失败的原因，放进 ::error::
+            # 会把每 job ≤10 条的 annotation 名额占满，真错反而看不见。
+            grep -E ': error:|fatal error:|Error [0-9]|Undefined symbols|symbol\(s\) not found|ld: error:' \
+              /tmp/macos-build.log | sort -u | head -40 | sed 's/^/::error::  /'
             tail -n 30 /tmp/macos-build.log | sed 's/^/::error::  /'
             exit $rc
           fi
