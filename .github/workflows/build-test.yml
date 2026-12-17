@@ -754,15 +754,15 @@ jobs:
           gh_token: ${{ secrets.GH_TOKEN }}
           legs: products tools
 
-      # vcpkg 二进制缓存恢复（须在 install 之前；key 随 workflow 内容变化
-      # 自动失效并回退前缀 key；加性缓存由 vcpkg 自身保证正确性）
+      # vcpkg 二进制缓存恢复（须在 install 之前；键由 vcpkg ABI 输入生成，
+      # 镜像滚动改变 ports 树/工具链即自动换键重建，不再恢复陈旧归档；
+      # 加性缓存由 vcpkg 自身保证正确性）
       - name: Restore vcpkg binary cache
-        uses: actions/cache@v4
+        uses: ./.github/actions/vcpkg-cache
         with:
-          path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-cache-${{ runner.os }}-${{ hashFiles('.github/workflows/build-test.yml') }}
-          restore-keys: |
-            vcpkg-cache-${{ runner.os }}-
+          cache-dir: ${{ runner.temp }}/vcpkg-cache
+          key-prefix: vcpkg-cache-Windows
+          triplet: x64-windows
 
       - name: Install dependencies (vcpkg)
         shell: pwsh

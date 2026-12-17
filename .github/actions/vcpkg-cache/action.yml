@@ -1,0 +1,62 @@
+name: 'vcpkg-cache'
+description: |
+  Windows 腿 vcpkg 二进制缓存恢复（缓存键由 vcpkg ABI 真实输入生成）。
+
+  vcpkg 二进制包的 ABI 由 ports 树版本、MSVC 工具集、Windows SDK 与
+  ABI 敏感工具（Windows 上的 pwsh）共同决定，宿主 runner 镜像滚动会
+  改变这些输入。旧键只含 workflow 文件哈希：镜像滚动后仍命中旧归档，
+  vcpkg 恢复 0 包并冷编全部 port，且「命中不覆盖」使该键永久卡在陈旧
+  缓存上（run 49953587900 实证：Install dependencies 736s、恢复 0 包；
+  12-15 同键尚能恢复 17 包）。本 action 以真实 ABI 输入拼键，输入一
+  变键即变，缓存必然重建而非静默失效；同时不设 restore-keys 前缀回退，
+  因为前缀命中的必然是与当前 ABI 不匹配的旧归档。
+
+inputs:
+  cache-dir:
+    description: 'runner 侧 vcpkg 二进制缓存目录（须与 step 内 VCPKG_BINARY_SOURCES 一致）'
+    required: true
+  key-prefix:
+    description: '缓存键前缀（区分 triplet 与消费面）'
+    required: true
+  triplet:
+    description: 'vcpkg 目标 triplet'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Resolve vcpkg ABI identity
+      id: abi
+      shell: pwsh
+      run: |
+        $root = $env:VCPKG_INSTALLATION_ROOT
+        if (-not $root -or -not (Test-Path $root)) {
+          throw "VCPKG_INSTALLATION_ROOT 未设置或不存在: $root"
+        }
+        $rev = (& git -c safe.directory=* -C $root rev-parse HEAD 2>$null | Select-Object -First 1)
+        if (-not $rev) {
+          throw "无法读取 vcpkg ports 树版本: $root"
+        }
+        $rev = $rev.Trim()
+        $msvcPaths = @(
+          'C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*',
+          'C:\Program Files (x86)\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*'
+        )
+        $msvc = (Get-ChildItem $msvcPaths -Directory -ErrorAction SilentlyContinue |
+          Sort-Object Name | Select-Object -Last 1).Name
+        $sdk = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\Include' -Directory -ErrorAction SilentlyContinue |
+          Sort-Object Name | Select-Object -Last 1).Name
+        if (-not $msvc -or -not $sdk) {
+          throw "MSVC 工具集或 Windows SDK 版本取值为空: msvc=$msvc sdk=$sdk"
+        }
+        $pwshVer = ((& pwsh --version) -replace '^PowerShell\s+', '').Trim()
+        $tool = (Get-FileHash (Join-Path $root 'vcpkg.exe') -Algorithm SHA256).Hash.Substring(0, 12)
+        $id = @($rev.Substring(0, 12), $msvc, $sdk, "pwsh$pwshVer", "tool$tool", '${{ inputs.triplet }}') -join '-'
+        "key=${{ inputs.key-prefix }}-$id" >> $env:GITHUB_OUTPUT
+        Write-Output "vcpkg ABI key: ${{ inputs.key-prefix }}-$id"
+
+    - name: Restore vcpkg binary cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ inputs.cache-dir }}
+        key: ${{ steps.abi.outputs.key }}

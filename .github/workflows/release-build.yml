@@ -565,17 +565,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/init-submodules.sh agent-workload tools
 
-      # vcpkg 二进制缓存恢复（key 随本 workflow 内容失效并回退前缀 key；
-      # vcpkg classic 模式加性缓存天然正确）。哈希对象必须是本文件——port
-      # 清单就写在这里，哈希 release.yml 时改依赖清单不会失效缓存，命中旧
-      # 二进制后 vcpkg 仍按新清单增量安装，两层语义互相矛盾。
+      # vcpkg 二进制缓存恢复（键与 build-test 同源：由 vcpkg ABI 输入生成，
+      # 镜像滚动即换键重建；release 前缀隔离消费面，port 清单差异由
+      # vcpkg classic 模式加性缓存吸收）
       - name: Restore vcpkg binary cache
-        uses: actions/cache@v4
+        uses: ./.github/actions/vcpkg-cache
         with:
-          path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-cache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/release-build.yml') }}
-          restore-keys: |
-            vcpkg-cache-${{ runner.os }}-
+          cache-dir: ${{ runner.temp }}/vcpkg-cache
+          key-prefix: vcpkg-cache-Windows-release
+          triplet: x64-windows
 
       - name: Install build dependencies
         shell: pwsh
@@ -738,12 +736,11 @@ jobs:
 
       # vcpkg 二进制缓存与 x64 腿分离（triplet 不同，产物不互通）
       - name: Restore vcpkg binary cache
-        uses: actions/cache@v4
+        uses: ./.github/actions/vcpkg-cache
         with:
-          path: ${{ runner.temp }}/vcpkg-cache-x86
-          key: vcpkg-cache-x86-${{ runner.os }}-release-${{ hashFiles('.github/workflows/release-build.yml') }}
-          restore-keys: |
-            vcpkg-cache-x86-${{ runner.os }}-
+          cache-dir: ${{ runner.temp }}/vcpkg-cache-x86
+          key-prefix: vcpkg-cache-x86-Windows-release
+          triplet: x86-windows
 
       - name: Install build dependencies
         shell: pwsh
