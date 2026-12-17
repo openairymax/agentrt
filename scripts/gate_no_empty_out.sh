@@ -152,6 +152,46 @@ echo_ready() {
 }
 silent_file() { [ -e "$HOME_DIR/logs/gate_silent_d.out" ]; }
 
+# 判活须区分僵尸：已退出但未 wait 的子进程 kill -0 仍成功，若据此认为
+# 「还活着」会把正常路径也拖满宽限。ps stat 以 Z 开头视为已退出；ps
+# 不支持该形态时保守按存活处理（仅多等一个宽限，不影响判据）。
+sup_alive() {
+    kill -0 "$SUP_PID" 2>/dev/null || return 1
+    _sa_st="$(ps -o stat= -p "$SUP_PID" 2>/dev/null | tr -d ' ' || true)"
+    case "$_sa_st" in
+        Z*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+# 收尾必须有界：2026-12-16 run 49716351854 的 windows-build 在 Gate A-5
+# 步骤停留 44 分钟后被中止（job 153148908100 step 11），原 `wait` 无上限，
+# supervisor 不应答 TERM 就会占满整个 job 超时。改为 TERM → 5s 宽限 →
+# KILL → 5s 观察，绝不无界等待。
+stop_sup() {
+    kill -TERM "$SUP_PID" 2>/dev/null || true
+    _ss=0
+    while [ "$_ss" -lt 50 ] && sup_alive; do
+        sleep 0.1
+        _ss=$((_ss + 1))
+    done
+    if sup_alive; then
+        printf 'gate_no_empty_out: supervisor 未在 5s 内响应 TERM，改 KILL\n' >&2
+        kill -KILL "$SUP_PID" 2>/dev/null || true
+        _ss=0
+        while [ "$_ss" -lt 50 ] && sup_alive; do
+            sleep 0.1
+            _ss=$((_ss + 1))
+        done
+        if sup_alive; then
+            printf 'gate_no_empty_out: supervisor 仍未退出（pid %s），继续清理\n' \
+                "$SUP_PID" >&2
+            return 0
+        fi
+    fi
+    wait "$SUP_PID" 2>/dev/null || true
+}
+
 # 等待预算 20s：夹具是真实进程（Windows 上还要起 powershell 宿主），
 # 冷启动在负载高的 runner 上远超 1s；预算只是上限，命中即走，不拖正常路径。
 wait_for "supervisor 派生 gate_silent_d" 20 has_spawn gate_silent_d ||
@@ -159,8 +199,7 @@ wait_for "supervisor 派生 gate_silent_d" 20 has_spawn gate_silent_d ||
 wait_for "gate_echo_d 输出落盘" 20 echo_ready ||
     fail "有输出 daemon 的 .out 未在 20s 内出现非空内容"
 
-kill -TERM "$SUP_PID" 2>/dev/null || true
-wait "$SUP_PID" 2>/dev/null || true
+stop_sup
 
 if [ "$MODE" = "selftest" ]; then
     # 反例：旧预开行为下静默 daemon 必须留下 0 字节 .out
