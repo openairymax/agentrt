@@ -57,7 +57,7 @@ cleanup() {
     [ -n "$LLM_PID" ] && kill -TERM "$LLM_PID" 2>/dev/null
     [ -n "$THINK_PID" ] && kill -TERM "$THINK_PID" 2>/dev/null
     [ -n "$LLAMA_PID" ] && kill -KILL "$LLAMA_PID" 2>/dev/null
-    rt_fix_stop_all
+    if declare -F rt_fix_stop_all >/dev/null; then rt_fix_stop_all; fi
     [ "$KEEP" = "1" ] && printf 'NOTE  夹具保留于 %s\n' "$SB"
     [ "$KEEP" = "1" ] || rm -rf "$SB"
 }
