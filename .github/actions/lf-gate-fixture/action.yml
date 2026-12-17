@@ -706,7 +706,9 @@ inputs:
     # 00fdd600：随 daemons 79da35c9 执行编排分域拆件收敛 G24 台账 5 -> 4，
     # 复杂度基线三条身份随属主迁移并抬升 facade SLOC pin 至 87779；判据面
     # 除台账与 pin 外零差异。
-    default: '00fdd600556810b19f44185505483b5432ed732a'
+    # e06b9450：随 daemons 7b1faae1 补齐内部路径解析符号，登记 agent_d
+    # loc-ceiling 为 12646、facade pin 抬至 87781；判据内容零改动。
+    default: 'e06b9450773d4407a3ec8f7fbc506828801f47c6'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
