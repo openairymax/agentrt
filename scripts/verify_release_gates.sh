@@ -1337,11 +1337,15 @@ _CTX="$TUI_SRC/src/app/context.rs"
 _TASK="$TUI_SRC/src/app/task.rs"
 _MEM="$TUI_SRC/src/memory.rs"
 _LOOP="$ROOT/daemons/agent_d/src/run/agent_run_loop.c"
+_LOOP_POLICY="$ROOT/daemons/agent_d/src/run/agent_run_loop_policy.c"
+_LOOP_SEED="$ROOT/daemons/agent_d/src/run/agent_run_loop_seed.c"
+_LOOP_CAT="$ROOT/daemons/agent_d/src/run/agent_run_loop_catalog.c"
+_LOOP_TC="$ROOT/daemons/agent_d/src/run/agent_run_loop_toolcall.c"
 _ENG="$ROOT/daemons/agent_d/src/run/agent_run_engine.c"
 _EXEC="$ROOT/daemons/agent_d/src/run/agent_run_exec.c"
 _EXEC_PLAN="$ROOT/daemons/agent_d/src/run/agent_run_exec_plan.c"
 _EXEC_TAIL="$ROOT/daemons/agent_d/src/run/agent_run_exec_tail.c"
-for _f in "$_CTX" "$_TASK" "$_MEM" "$_LOOP" "$_ENG" "$_EXEC" "$_EXEC_PLAN" "$_EXEC_TAIL"; do
+for _f in "$_CTX" "$_TASK" "$_MEM" "$_LOOP" "$_LOOP_POLICY" "$_LOOP_SEED" "$_LOOP_CAT" "$_LOOP_TC" "$_ENG" "$_EXEC" "$_EXEC_PLAN" "$_EXEC_TAIL"; do
     [ -f "$_f" ] || _u_missing="$_u_missing $(basename "$_f")"
 done
 if [ -n "$_u_missing" ]; then
@@ -1366,7 +1370,7 @@ else
         bad "U2 边界标记或轮次声明缺失:$_CTX"
     fi
 
-    if grep -q '【轮次边界】' "$_LOOP" && grep -q 'cJSON_InsertItemInArray' "$_LOOP" \
+    if grep -q '【轮次边界】' "$_LOOP_SEED" && grep -q 'cJSON_InsertItemInArray' "$_LOOP_SEED" \
         && grep -q '【轮次边界】' "$_EXEC_PLAN"; then
         ok "U3 agent_d 轮次约束兜底双侧存在（主对话头插 + GCCP plan 追加）"
     else
@@ -1639,9 +1643,12 @@ _ad="$ROOT/daemons/agent_d"
 section "Y" "B2 首字延迟与零反馈（流式契约/零反馈/打字机解耦/分段耗时 V2.1~V2.4 机制防回潮）"
 
 if grep -Eq '(daemon_rpc_call_stream|rpc_stream_idle)\([^,]+, *"complete_stream"' "$_ad/src/run/agent_run_loop.c" \
-    && grep -q 'RUN_DELTA_STACK' "$_ad/src/run/agent_run_loop.c" \
-    && grep -q 'AIRY_MALLOC(dlen + 1)' "$_ad/src/run/agent_run_loop.c" \
-    && ! grep -Eq 'daemon_rpc_call\([^,]+, *"complete"' "$_ad/src/run/agent_run_loop.c"; then
+    && grep -q 'RUN_DELTA_STACK' "$_ad/src/run/agent_run_loop_policy.c" \
+    && grep -q 'AIRY_MALLOC(dlen + 1)' "$_ad/src/run/agent_run_loop_policy.c" \
+    && ! grep -Eq 'daemon_rpc_call\([^,]+, *"complete"' "$_ad/src/run/agent_run_loop.c" \
+        "$_ad/src/run/agent_run_loop_policy.c" "$_ad/src/run/agent_run_loop_exec.c" \
+        "$_ad/src/run/agent_run_loop_seed.c" "$_ad/src/run/agent_run_loop_catalog.c" \
+        "$_ad/src/run/agent_run_loop_toolcall.c"; then
     ok "Y1 流式契约在位（V2.1/V2.2：complete_stream 真实增量，超限堆扩容不截断不丢内容）"
 else
     bad "Y1 流式契约回潮（退化为非流式 complete 或定长截断）"
@@ -2433,14 +2440,15 @@ else
     bad "N8-1 委派工具名未收口或含 Provider 拒绝字符（agent.run 会整体 400）"
 fi
 
-_loop="$ROOT/daemons/agent_d/src/run/agent_run_loop.c"
-if grep -q 'run_cat_add(r->catalog, AGENT_SUB_TOOL' "$_loop" 2>/dev/null; then
+_loop_cat="$ROOT/daemons/agent_d/src/run/agent_run_loop_catalog.c"
+if grep -q 'run_cat_add(r->catalog, AGENT_SUB_TOOL' "$_loop_cat" 2>/dev/null; then
     ok "N8-2 工具目录注册 subagent_spawn（模型可见可调）"
 else
     bad "N8-2 工具目录未注册 subagent_spawn（委派仍为库内孤岛）"
 fi
 
-if grep -q 'sub_is_tool(c->tname)' "$_loop" 2>/dev/null; then
+_loop_tc="$ROOT/daemons/agent_d/src/run/agent_run_loop_toolcall.c"
+if grep -q 'sub_is_tool(c->tname)' "$_loop_tc" 2>/dev/null; then
     ok "N8-3 工具循环按 sub_is_tool 分派（全等判据单点）"
 else
     bad "N8-3 工具循环未分派 subagent（注册了也走不到）"
