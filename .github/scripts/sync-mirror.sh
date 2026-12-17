@@ -38,6 +38,11 @@ set -uo pipefail
 # 凭据缺失时快速失败而非挂在交互式提示上（Actions 无 tty，git 会
 # 反复重试 "could not read Username" 拖满超时）
 export GIT_TERMINAL_PROMPT=0
+# 僵死 TLS 读截断：run 50042449172 实证 atomgit 克隆两次卡在 GnuTLS
+# recv error 上分别耗 9 分 38 秒 / 7 分 08 秒；低于 1 KiB/s 持续 60 秒
+# 即失败，交由重试路径处理。
+export GIT_HTTP_LOW_SPEED_LIMIT=1024
+export GIT_HTTP_LOW_SPEED_TIME=60
 
 GH_ORG="openairymax"
 GT_ORG="openairymax"
@@ -74,14 +79,37 @@ src_url_authed() {
 # clone 失败原因必须可见：Actions 日志需 admin 才能下载，故用 ::error::
 # workflow command 写入 annotations（匿名 API 可读）。
 mirror_clone() {
-  local name="$1" dir="$2" err
-  err="$(timeout 900 git clone --mirror -q "$(src_url "$name")" "$dir" 2>&1)" && return 0
-  rm -rf "$dir"
+  local name="$1" dir="$2" err="" attempt url
+  local urls=("$(src_url "$name")")
   if [ -n "${ATOMGIT_TOKEN:-}" ]; then
-    err="$(timeout 900 git clone --mirror -q "$(src_url_authed "$name")" "$dir" 2>&1)" && return 0
-    rm -rf "$dir"
+    urls+=("$(src_url_authed "$name")")
   fi
+  for attempt in 1 2 3; do
+    for url in "${urls[@]}"; do
+      err="$(timeout 900 git clone --mirror -q "$url" "$dir" 2>&1)" \
+        && return 0
+      rm -rf "$dir"
+    done
+    if [ "$attempt" -lt 3 ]; then
+      sleep $((attempt * 20))
+    fi
+  done
   echo "::error::repo $name: atomgit clone failed: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
+  return 1
+}
+
+# atomgit fetch 带 3 次退避重试：与 clone 同样面对 TLS 断流风险；失败时
+# 输出最后一次错误供调用方写入 ::error::。
+atomgit_fetch() {
+  local dir="$1" refspec="$2" attempt out
+  for attempt in 1 2 3; do
+    out="$(timeout 300 git -C "$dir" fetch -q "$(src_url "$ROOT_REPO")" \
+        "$refspec" 2>&1)" && return 0
+    if [ "$attempt" -lt 3 ]; then
+      sleep $((attempt * 20))
+    fi
+  done
+  printf '%s' "$out"
   return 1
 }
 
@@ -100,9 +128,9 @@ reset_stale_default() {
   esac
   [ -n "$tok" ] || return 0
   if [ "$label" = github ]; then
-    resp="$(curl -fsS -H "Authorization: Bearer ${tok}" "$api" 2>/dev/null)"
+    resp="$(curl -fsS --max-time 30 -H "Authorization: Bearer ${tok}" "$api" 2>/dev/null)"
   else
-    resp="$(curl -fsS "${api}?access_token=${tok}" 2>/dev/null)"
+    resp="$(curl -fsS --max-time 30 "${api}?access_token=${tok}" 2>/dev/null)"
   fi
   cur="$(printf '%s' "$resp" | grep -o '"default_branch":[ ]*"[^"]*"' \
         | head -1 | sed -E 's/.*"([^"]*)"$/\1/')"
@@ -114,11 +142,11 @@ reset_stale_default() {
         refs/heads/ | head -1)"
   [ -n "$new" ] || return 0
   if [ "$label" = github ]; then
-    err="$(curl -fsS -X PATCH "$api" -H "Authorization: Bearer ${tok}" \
+    err="$(curl -fsS --max-time 30 -X PATCH "$api" -H "Authorization: Bearer ${tok}" \
         -H "Accept: application/vnd.github+json" \
         -d "{\"default_branch\":\"${new}\"}" 2>&1)"
   else
-    err="$(curl -fsS -X PATCH "$api" -H "Content-Type: application/json" \
+    err="$(curl -fsS --max-time 30 -X PATCH "$api" -H "Content-Type: application/json" \
         -d "{\"access_token\":\"${tok}\",\"name\":\"${name}\",\"default_branch\":\"${new}\"}" 2>&1)"
   fi
   if [ $? -ne 0 ]; then
@@ -139,7 +167,7 @@ push_mirror() {
   # （run #89 实证 23 仓）。镜像语义 = 与 SSoT 完全一致，删。
   stale="$(comm -13 \
       <(git -C "$dir" for-each-ref --format='%(refname:strip=2)' refs/heads/ | sort) \
-      <(git ls-remote --heads "$url" 2>/dev/null \
+      <(timeout 120 git ls-remote --heads "$url" 2>/dev/null \
         | awk '{print $2}' | sed 's|^refs/heads/||' | sort))"
   if [ -n "$stale" ]; then
     reset_stale_default "$dir" "$url" "$label" "$name" "$stale"
@@ -181,10 +209,10 @@ enqueue() {
 repo_code() {
   local label="$1" name="$2" code
   case "$label" in
-    github) code="$(curl -s -o /dev/null -w '%{http_code}' \
+    github) code="$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' \
                 -H "Authorization: Bearer ${GH_TOKEN}" \
                 "https://api.github.com/repos/${GH_ORG}/${name}")" ;;
-    gitee)  code="$(curl -s -o /dev/null -w '%{http_code}' \
+    gitee)  code="$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' \
                 "https://gitee.com/api/v5/repos/${GT_ORG}/${name}?access_token=${GT_TOKEN}")" ;;
     *) code=000 ;;
   esac
@@ -223,7 +251,7 @@ ensure_repo() {
         case "$code" in 200) return 0 ;; 404) break ;; *) sleep $((probe * 5)) ;; esac
       done
       [ "$code" = 200 ] && return 0
-      if err="$(curl -fsS -X POST \
+      if err="$(curl -fsS --max-time 30 -X POST \
           "https://gitee.com/api/v5/orgs/${GT_ORG}/repos" \
           --data-urlencode "access_token=${GT_TOKEN}" \
           --data-urlencode "name=$name" \
@@ -292,7 +320,7 @@ sync_root() {
   log "=== $ROOT_REPO (root) ==="
   local rc=0 err
   # 探针：此步成功即证明 runner 可访问 atomgit（发布 tag 只存在于 SSoT）
-  if ! err="$(timeout 300 git -C "$GITHUB_WORKSPACE" fetch -q "$(src_url "$ROOT_REPO")" \
+  if ! err="$(atomgit_fetch "$GITHUB_WORKSPACE" \
       '+refs/tags/*:refs/tags/*' 2>&1)"; then
     echo "::error::agentrt: atomgit tags fetch failed: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
   fi
@@ -312,7 +340,7 @@ sync_root() {
     # branch checkout 形态：SSoT main 落到镜像专用 ref，绕开已检出分支；
     # push 源用该 ref，非 force 的分叉拒绝语义保持不变
     main_ref='refs/mirror/main'
-    if ! err="$(timeout 300 git -C "$GITHUB_WORKSPACE" fetch -q "$(src_url "$ROOT_REPO")" \
+    if ! err="$(atomgit_fetch "$GITHUB_WORKSPACE" \
         '+refs/heads/main:refs/mirror/main' 2>&1)"; then
       echo "::error::agentrt: atomgit main fetch failed: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
       FAILED+=("$ROOT_REPO")
@@ -320,7 +348,7 @@ sync_root() {
     fi
   else
     main_ref='refs/heads/main'
-    if ! err="$(timeout 300 git -C "$GITHUB_WORKSPACE" fetch -q "$(src_url "$ROOT_REPO")" \
+    if ! err="$(atomgit_fetch "$GITHUB_WORKSPACE" \
         '+refs/heads/main:refs/heads/main' 2>&1)"; then
       echo "::error::agentrt: atomgit main fetch failed: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
       FAILED+=("$ROOT_REPO")
@@ -337,23 +365,23 @@ sync_root() {
     # 直接推送镜像（发布前实操即如此），远端 tip 领先快照，非 force 推送
     # 被拒。此时重取 SSoT 再试一次；仍被拒才是 SSoT 落后于镜像的真分叉，
     # 必须大声失败（镜像语义 = 与 SSoT 一致，不得静默覆盖）。
-    if ! err="$(git -C "$GITHUB_WORKSPACE" push -q "$url" \
+    if ! err="$(timeout 300 git -C "$GITHUB_WORKSPACE" push -q "$url" \
         "${main_ref}:refs/heads/main" 2>&1)"; then
       log "  $label main: snapshot stale, re-fetch SSoT and retry once"
-      if ! err2="$(timeout 300 git -C "$GITHUB_WORKSPACE" fetch -q \
-          "$(src_url "$ROOT_REPO")" "+refs/heads/main:${main_ref}" 2>&1)"; then
+      if ! err2="$(atomgit_fetch "$GITHUB_WORKSPACE" \
+          "+refs/heads/main:${main_ref}" 2>&1)"; then
         echo "::error::agentrt: atomgit main fetch failed: $(printf '%s' "$err2" | redact | tr '\n' ' ' | tail -c 300)"
         rc=1
         continue
       fi
-      if ! err="$(git -C "$GITHUB_WORKSPACE" push -q "$url" \
+      if ! err="$(timeout 300 git -C "$GITHUB_WORKSPACE" push -q "$url" \
           "${main_ref}:refs/heads/main" 2>&1)"; then
         echo "::error::agentrt: push $label (main) failed after refetch: $(printf '%s' "$err" | redact | tr '\n' ' ' | tail -c 300)"
         rc=1
         continue
       fi
     fi
-    git -C "$GITHUB_WORKSPACE" push -q --force --tags "$url" \
+    timeout 600 git -C "$GITHUB_WORKSPACE" push -q --force --tags "$url" \
       || { echo "::error::agentrt: push $label (tags) failed"; rc=1; }
   done
   if [ "$rc" -eq 0 ]; then
