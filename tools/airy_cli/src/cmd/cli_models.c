@@ -102,26 +102,33 @@ static void emit_row(const struct yaml_node *row, size_t idx, const char *secret
                      int json)
 {
     const char *mode = node_str(row, "mode");
+    /* api_format 决定鉴权与探测方式（messages 用 x-api-key 且需版本头），
+     * 缺失或未知按运行期同规则回落 chat。 */
+    const char *api_format = node_str(row, "api_format");
     char env[CLI_MODEL_ENV_MAX];
-    char esc[4][CLI_MODEL_ENV_MAX * 2];
+    char esc[5][CLI_MODEL_ENV_MAX * 2];
     int has_key;
 
+    if (strcmp(api_format, "chat") != 0 && strcmp(api_format, "messages") != 0 &&
+        strcmp(api_format, "local") != 0)
+        api_format = "chat";
     key_env_of(row, idx, mode, env, sizeof(env));
     has_key = env[0] != '\0' &&
               (env_present(env) || file_has_key(secrets, env));
     if (!json) {
-        cli_outf("name=%s mode=%s base_url=%s key_env=%s has_key=%d\n",
-                 node_str(row, "name"), mode, node_str(row, "base_url"), env,
-                 has_key);
+        cli_outf("name=%s mode=%s api_format=%s base_url=%s key_env=%s has_key=%d\n",
+                 node_str(row, "name"), mode, api_format,
+                 node_str(row, "base_url"), env, has_key);
         return;
     }
     cli_json_esc(esc[0], sizeof(esc[0]), node_str(row, "name"));
     cli_json_esc(esc[1], sizeof(esc[1]), mode);
     cli_json_esc(esc[2], sizeof(esc[2]), node_str(row, "base_url"));
     cli_json_esc(esc[3], sizeof(esc[3]), env);
-    cli_outf("{\"schema\":1,\"name\":\"%s\",\"mode\":\"%s\",\"base_url\":\"%s\","
-             "\"key_env\":\"%s\",\"has_key\":%d}\n",
-             esc[0], esc[1], esc[2], esc[3], has_key);
+    cli_json_esc(esc[4], sizeof(esc[4]), api_format);
+    cli_outf("{\"schema\":1,\"name\":\"%s\",\"mode\":\"%s\",\"api_format\":\"%s\","
+             "\"base_url\":\"%s\",\"key_env\":\"%s\",\"has_key\":%d}\n",
+             esc[0], esc[1], esc[4], esc[2], esc[3], has_key);
 }
 
 /* C-19：模型槽位（t2/t1f/t1p）只读视图与热切换。读写都经 gateway 转发
