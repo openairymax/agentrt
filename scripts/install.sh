@@ -1217,17 +1217,28 @@ init_secrets() {
     else
         log_ok "secrets.env 已存在，跳过"
     fi
-    [ -f "${AIRY_SRC_APP}/ecosystem/manager/configs/agentrt.yaml" ] && \
-        cp -f "${AIRY_SRC_APP}/ecosystem/manager/configs/agentrt.yaml" "${AIRY_HOME}/config/" 2>/dev/null || true
-    [ -f "${AIRY_SRC_APP}/ecosystem/manager/model/model.yaml" ] && \
-        cp -f "${AIRY_SRC_APP}/ecosystem/manager/model/model.yaml" "${AIRY_HOME}/config/" 2>/dev/null || true
+    # 已有用户配置一律保留：此前无条件 cp -f 会覆盖向导写入的
+    # model.yaml/agentrt.yaml 与用户调整的权限规则，升级后模型配置丢失。
+    deploy_cfg_once() {
+        local src="$1" dst="$2" mode="$3"
+        [ -f "${src}" ] || return 0
+        mkdir -p "$(dirname "${dst}")"
+        if [ -f "${dst}" ]; then
+            log_ok "$(basename "${dst}") 已存在，保留用户配置"
+            return 0
+        fi
+        cp "${src}" "${dst}" && chmod "${mode}" "${dst}" \
+            && log_ok "已部署 ${dst}" || log_warn "部署 ${dst} 失败"
+    }
+    deploy_cfg_once "${AIRY_SRC_APP}/ecosystem/manager/configs/agentrt.yaml" \
+        "${AIRY_HOME}/config/agentrt.yaml" 644
+    deploy_cfg_once "${AIRY_SRC_APP}/ecosystem/manager/model/model.yaml" \
+        "${AIRY_HOME}/config/model.yaml" 644
     local rules_tpl="${AIRY_SRC_DIR}/tools/scripts/ops/templates/permission_rules.yaml"
     [ -f "${rules_tpl}" ] || rules_tpl="${AIRY_HOME}/config/permission_rules.yaml"
     if [ -f "${rules_tpl}" ]; then
-        mkdir -p "${AIRY_HOME}/config/cupolas"
-        cp -f "${rules_tpl}" "${AIRY_HOME}/config/cupolas/permission_rules.yaml"
-        chmod 600 "${AIRY_HOME}/config/cupolas/permission_rules.yaml"
-        log_ok "已部署工具权限规则 ${AIRY_HOME}/config/cupolas/permission_rules.yaml"
+        deploy_cfg_once "${rules_tpl}" \
+            "${AIRY_HOME}/config/cupolas/permission_rules.yaml" 600
     else
         log_warn "未找到 permission_rules.yaml 模板，工具调用将 fail-closed 拒绝"
     fi
