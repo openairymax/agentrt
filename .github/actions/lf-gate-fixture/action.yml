@@ -742,11 +742,11 @@ inputs:
     # e6475c66：收敛 GCCP 门禁整改后的基线（function-name 收敛、g26/g30
     # 基线、v16 LOC 预算/上限棘轮）；与伞仓 gitlink 对齐，避免门禁按旧快照
     # 判超账。
-    # a39440af：登记 daemons f06e4bd857ed 单轮历史判定修复的 LOC 棘轮
-    # 增量（facade 88102 -> 88107、agent_d 12972 -> 12977，RATCHET-JUSTIFY
-    # 随该提交）；不 bump 则 LocBudget/LocCeiling 按旧账判超、ci-consistency
-    # 判 pin 落后。
-    default: 'a39440af9ebc63cc62c9fe01a864f9ac72447fa1'
+    # 0c9875d1：登记 daemons 5e2430b9/72a163e8 任务入口与 run_start 截断
+    # 修复的 LOC 棘轮增量（facade 88107 -> 88109、agent_d 12977 -> 12981，
+    # RATCHET-JUSTIFY 随该提交）；不 bump 则 LocBudget/LocCeiling 按旧账
+    # 判超、ci-consistency 判 pin 落后。
+    default: '0c9875d10e3d9129fb01a9514d97d4f57ac5f815'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
