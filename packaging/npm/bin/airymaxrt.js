@@ -42,19 +42,20 @@ const PS_VALUE = {
   '--profile': '-Profile',
   '--channel': '-Channel',
   '--from-file': '-FromFile',
+  '--version': '-Version',
 };
 const PS_SWITCH = {
   '--uninstall': '-Uninstall',
   '--keep-data': '-KeepData',
+  '--purge': '-Purge',
+  '--reinstall': '-Reinstall',
+  '--dry-run': '-DryRun',
+  '--with-maths': '-WithMaths',
+  '--without-maths': '-WithoutMaths',
   '--without-tui': '-WithoutTui',
   '--yes': '-Yes',
   '--help': '-Help',
 };
-const PS_DROP = ['--reinstall']; // 重跑安装器即幂等重装，Windows 侧无此开关
-// Windows 安装器尚未实现的 install.sh 开关：显式拒绝，避免裸透传后
-// PowerShell 报出难以理解的绑定错误。
-const PS_UNSUPPORTED = ['--version', '--purge', '--dry-run', '--with-maths',
-  '--without-maths'];
 
 function die(msg) {
   process.stderr.write(`[FAIL] ${msg}\n`);
@@ -96,8 +97,6 @@ function toWindows(argv) {
   const out = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (PS_DROP.includes(a)) continue;
-    if (PS_UNSUPPORTED.includes(a)) die(`${a} 暂不支持 Windows 安装器`);
     const sw = PS_SWITCH[a];
     if (sw) {
       out.push(sw);

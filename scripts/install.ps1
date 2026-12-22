@@ -6,8 +6,14 @@ param(
     [string]$Channel = "stable",
     [string]$Profile = "auto",
     [string]$FromFile,
+    [string]$Version,
     [switch]$Uninstall,
     [switch]$KeepData,
+    [switch]$Purge,
+    [switch]$Reinstall,
+    [switch]$DryRun,
+    [switch]$WithMaths,
+    [switch]$WithoutMaths,
     [switch]$WithoutTui,
     [switch]$Yes,
     [switch]$Help
@@ -32,7 +38,7 @@ if ($Help) {
     Write-Host "  一键安装: powershell -ExecutionPolicy Bypass -Command `"irm https://atomgit.com/openairymax/agentrt/releases/download/latest/install.ps1 | iex`""
     Write-Host "  本地执行: powershell -ExecutionPolicy Bypass -File install.ps1 [参数]"
     Write-Host "  更新/重装: 重跑一键安装命令（镜像覆盖最新版，幂等）"
-    Write-Host "  卸载:     powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall [-KeepData] [-Yes]"
+    Write-Host "  卸载:     powershell -ExecutionPolicy Bypass -File install.ps1 -Uninstall [-KeepData|-Purge] [-Yes]"
     Write-Host "  运行管理: airymaxrt start|stop|status [--json]|doctor（安装后）"
     Write-Host ""
     Write-Host "参数:"
@@ -42,8 +48,14 @@ if ($Help) {
     Write-Host "  -BinDir <path>      可执行文件链接目录（默认 ~\.local\bin）"
     Write-Host "  -Channel <channel>  发布通道: stable|rc|beta（默认 stable）"
     Write-Host "  -FromFile <file>    从本地制品文件安装"
+    Write-Host "  -Version <ver>      指定安装版本（如 0.1.20 或 v0.1.20），默认取 VERSION/最新"
+    Write-Host "  -Reinstall          强制重装（清理旧 venv/构建目录，保留用户配置与数据）"
+    Write-Host "  -DryRun             只打印将执行的动作，不下载/不写盘/不改 PATH"
+    Write-Host "  -WithMaths          预装 maths-toolkit 数学后端（与 POSIX --with-maths 同义，默认行为）"
+    Write-Host "  -WithoutMaths       跳过 maths-toolkit 预装"
     Write-Host "  -Uninstall          卸载"
     Write-Host "  -KeepData           卸载时保留用户数据"
+    Write-Host "  -Purge              卸载时保留 data/ 并清空其余残留（隐含 -KeepData）"
     Write-Host "  -Yes                跳过交互确认"
     Write-Host "  -Help               显示本帮助"
     exit 0
@@ -61,8 +73,16 @@ if (@('auto', 'full', 'minimal') -notcontains $AiryProfile) {
     exit 1
 }
 $AiryVersionSpecified = $false
-if ($env:AIRY_VERSION) { $AiryVersionSpecified = $true }
-$AIRY_VERSION = if ($env:AIRY_VERSION) { $env:AIRY_VERSION }
+if ($Version) {
+    if ($Version -notmatch '^v?[0-9]+\.[0-9]+') {
+        Write-Err "非法 -Version: ${Version}（应形如 0.1.21 或 v0.1.21）"
+        exit 1
+    }
+    $Version = if ($Version.StartsWith("v")) { $Version } else { "v$Version" }
+    $AiryVersionSpecified = $true
+} elseif ($env:AIRY_VERSION) { $AiryVersionSpecified = $true }
+$AIRY_VERSION = if ($Version) { $Version }
+                elseif ($env:AIRY_VERSION) { $env:AIRY_VERSION }
                 elseif (Test-Path (Join-Path $PSScriptRoot "..\VERSION")) { "v" + ((Get-Content (Join-Path $PSScriptRoot "..\VERSION")).Trim()) }
                 else { "v0.1.21" }
 $AIRY_REPO_URL = if ($env:AIRY_REPO_URL) { $env:AIRY_REPO_URL } else { "https://atomgit.com/openairymax/airymaxhub.git" }
@@ -71,6 +91,14 @@ $AIRY_RELEASE_BASE  = if ($env:AIRY_RELEASE_BASE)  { $env:AIRY_RELEASE_BASE }  e
 $AIRY_CHANNEL = if ($Channel) { $Channel } elseif ($env:AIRY_CHANNEL) { $env:AIRY_CHANNEL } else { "stable" }
 if (@('stable', 'rc', 'beta') -notcontains $AIRY_CHANNEL) {
     Write-Err "非法 -Channel: ${AIRY_CHANNEL}（支持 stable|rc|beta）"
+    exit 1
+}
+if ($Purge -and -not $Uninstall) {
+    Write-Err "-Purge 仅用于 -Uninstall（安装态请直接用重跑安装）"
+    exit 1
+}
+if ($WithMaths -and $WithoutMaths) {
+    Write-Err "-WithMaths 与 -WithoutMaths 互斥"
     exit 1
 }
 $AIRY_SRC_DIR = Join-Path $AIRY_HOME "src\airymaxhub"
@@ -135,7 +163,7 @@ function Test-InstallRoot {
 }
 
 function Uninstall-All {
-    param([string]$Root, [switch]$KeepData, [switch]$Yes)
+    param([string]$Root, [switch]$KeepData, [switch]$Purge, [switch]$DryRun, [switch]$Yes)
     $envFile = Join-Path $Root "config\install.env"
     if (Test-Path $envFile) {
         $line = (Get-Content $envFile | Where-Object { $_ -like "AIRY_HOME=*" } | Select-Object -First 1)
@@ -163,12 +191,21 @@ function Uninstall-All {
         Write-Err "拒绝卸载：$Root 指向用户主目录或盘根，已中止"
         return
     }
+    if ($KeepData -and $Purge) {
+        Write-Info "已同时给出 -KeepData 与 -Purge：按 -Purge 处理（保留 data/，清空其余残留）"
+    }
+    if ($DryRun) {
+        $keepHint = if ($KeepData -or $Purge) { "（保留 data/ 记忆数据）" } else { "（含 data/）" }
+        Write-Info "dry-run: 将删除 ${Root}${keepHint}，并移除启动器 ${link}"
+        if ($userPathTouched) { Write-Info "dry-run: 将从用户 PATH 移除 $(Split-Path -Parent $link)" }
+        return
+    }
     if (-not $Yes) {
         $ans = Read-Host "确认卸载？[y/N]"
         if ($ans -notin @("y","Y","yes","YES")) { Write-Info "已取消卸载"; return }
     }
     Stop-Daemons
-    $keep = ($KeepData -and (Test-Path (Join-Path $Root "data")))
+    $keep = (($KeepData -or $Purge) -and (Test-Path (Join-Path $Root "data")))
     $stash = $null
     if ($keep) {
         $stash = Join-Path ([System.IO.Path]::GetTempPath()) ("airymaxrt-data-" + [guid]::NewGuid().ToString("N"))
@@ -201,7 +238,7 @@ function Uninstall-All {
 }
 
 if ($Uninstall) {
-    Uninstall-All -Root $AIRY_HOME -KeepData:$KeepData -Yes:$Yes
+    Uninstall-All -Root $AIRY_HOME -KeepData:$KeepData -Purge:$Purge -DryRun:$DryRun -Yes:$Yes
     exit 0
 }
 
@@ -486,6 +523,10 @@ function Build-FromSource {
     Write-OK "源码就绪: $AIRY_SRC_DIR"
 
     $buildDir = Join-Path $AIRY_HOME "build"
+    if ($Reinstall -and (Test-Path $buildDir)) {
+        Remove-Item -LiteralPath $buildDir -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Info "重装：已清理旧构建目录 $buildDir"
+    }
     $cmakeArgs = "-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DENABLE_SANITIZERS=OFF -DCMAKE_INSTALL_PREFIX=$AIRY_HOME"
     if (Test-Path (Join-Path $MODULES_DIR "atoms")) {
         $cmakeArgs += " -DAIRY_ATOMS_PREBUILT_DIR=$(Join-Path $MODULES_DIR 'atoms')"
@@ -563,6 +604,62 @@ function Get-Accel {
     if (Get-Command rocminfo -ErrorAction SilentlyContinue) { return "rocm" }
     if (Get-Command sycl-ls -ErrorAction SilentlyContinue) { return "sycl" }
     return "none"
+}
+
+# 数学后端预装：与 install.sh 的 install_maths_toolkit 同语义（默认安装，失败降级
+# 纯 C 快速路径）。Windows 无 sh，直接部署 backend 与注册信息；python 可用时用包内
+# 离线 wheels 优先建共享 venv 装 sympy，缺失则明确告警而不是静默跳过。
+function Install-MathsToolkit {
+    if ($WithoutMaths) { Write-Info "已跳过 maths-toolkit（-WithoutMaths）"; return }
+    $src = Join-Path (Get-SrcApp) "ecosystem\markets\tools\maths-toolkit"
+    if (-not (Test-Path (Join-Path $src "backend\maths_backend.py"))) {
+        $src = Join-Path $MODULES_DIR "maths-toolkit"
+    }
+    if (-not (Test-Path (Join-Path $src "backend\maths_backend.py"))) {
+        Write-Warn "maths-toolkit 安装器不存在（源码与二进制模式均未携带），跳过数学后端预装"
+        return
+    }
+    Write-Info "出厂预装数学计算后端（包内离线 wheel 优先，失败降级纯 C 快速路径）…"
+    $backendDir = Join-Path $AIRY_HOME "backend"
+    $configDir = Join-Path $AIRY_HOME "config"
+    New-Item -ItemType Directory -Force -Path $backendDir, $configDir | Out-Null
+    Copy-Item (Join-Path $src "backend\maths_backend.py") (Join-Path $backendDir "maths_backend.py") -Force
+    $pkgYaml = Join-Path $src "package.yaml"
+    $regFile = Join-Path $configDir "maths-toolkit.yaml"
+    if (-not (Test-Path $regFile) -and (Test-Path $pkgYaml)) { Copy-Item $pkgYaml $regFile -Force }
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $py) {
+        Write-Warn "未找到 python，跳过 maths-toolkit 依赖安装（maths_d 纯 C 快速路径可用）"
+        return
+    }
+    $venv = Join-Path $AIRY_HOME "venv"
+    if ($Reinstall -and (Test-Path $venv)) {
+        Remove-Item -LiteralPath $venv -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Info "重装：已清理旧 venv $venv"
+    }
+    if (-not (Test-Path $venv)) {
+        try { & $py.Source -m venv $venv *> $null } catch { Write-Warn "创建 venv 失败: $($_.Exception.Message)" }
+    }
+    $pip = Join-Path $venv "Scripts\pip.exe"
+    if (-not (Test-Path $pip)) {
+        Write-Warn "venv 不可用，已降级：maths_d 纯 C 快速路径可用"
+        return
+    }
+    $pipArgs = @("install", "--disable-pip-version-check", "--quiet")
+    $wheels = Join-Path $src "wheels"
+    if (Test-Path $wheels) { $pipArgs += @("--no-index", "--find-links", $wheels) }
+    $pipArgs += @("sympy", "mpmath")
+    & $pip @pipArgs *> $null
+    $pyExe = Join-Path $venv "Scripts\python.exe"
+    if ($LASTEXITCODE -eq 0 -and (Test-Path $pyExe)) {
+        & $pyExe -c "import sympy" *> $null
+        if ($LASTEXITCODE -eq 0) {
+            Write-OK "maths-toolkit 安装完成（maths_d 符号计算后端已就绪）"
+            return
+        }
+    }
+    Write-Warn "maths-toolkit 依赖安装失败（离线 wheel 与在线源均不可用），已降级：maths_d 纯 C 快速路径可用"
+    Write-Warn "包内已内置离线 wheel，可重试: install.ps1 -Reinstall"
 }
 
 function Save-Profile {
@@ -1046,6 +1143,13 @@ Write-Host ""
 Write-Info "Airymax AgentRT 安装程序"
 Write-Info "AIRY_HOME = $AIRY_HOME | 模式 = $Mode"
 
+if ($DryRun) {
+    Write-Info "dry-run: version=$AIRY_VERSION channel=$AIRY_CHANNEL profile=$AiryProfile reinstall=$([bool]$Reinstall)"
+    Write-Info "dry-run: tui=$(-not $WithoutTui) maths=$(-not $WithoutMaths) from-file=$FromFile"
+    Write-Info "dry-run: 不会执行下载/构建/写盘/修改 PATH；去掉 -DryRun 实际安装"
+    exit 0
+}
+
 Require-Cmd "curl"
 Init-Home
 
@@ -1053,7 +1157,8 @@ $installed = $false
 $script:BinaryFatal = $false
 $releaseUrl = $env:AIRY_RELEASE_URL
 if (-not $releaseUrl -and $Mode -ne "source") {
-    $releaseUrl = "$AIRY_RELEASE_BASE/latest/manifest.$AIRY_CHANNEL.json"
+    $releaseTag = if ($AiryVersionSpecified) { $AIRY_VERSION } else { "latest" }
+    $releaseUrl = "$AIRY_RELEASE_BASE/$releaseTag/manifest.$AIRY_CHANNEL.json"
 }
 if ($FromFile) {
     if (-not (Install-Binary $FromFile)) {
@@ -1082,6 +1187,7 @@ if (-not $installed) {
 }
 
 Init-Secrets
+Install-MathsToolkit
 Finalize-Install
 Save-Profile
 if ($installed) { Verify-Daemons -Strict } else { Verify-Daemons }
