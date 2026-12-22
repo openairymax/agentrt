@@ -70,7 +70,9 @@ jobs:
         run: bash .github/scripts/check-version-drift.sh . "${VERSION}"
 
       - name: Assert release notes contract
-        run: bash .github/scripts/check-release-notes.sh "RELEASE_NOTES.d/${VERSION}.md"
+        run: |
+          bash .github/scripts/extract-release-notes.sh "${VERSION}" CHANGELOG.md dist/notes.txt
+          bash .github/scripts/check-release-notes.sh dist/notes.txt
 
   build:
     needs: [preflight]
