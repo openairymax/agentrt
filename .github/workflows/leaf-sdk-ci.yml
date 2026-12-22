@@ -80,7 +80,15 @@ jobs:
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
         run: |
           [ -f LICENSE ] || { echo "::error::sdk-rust LICENSE missing"; exit 1; }
-          cargo test --workspace --locked
+          log="$RUNNER_TEMP/cargo-sdk-rust.log"
+          if ! cargo test --workspace --locked > "$log" 2>&1; then
+            tail -120 "$log" || true
+            while IFS= read -r line; do
+              echo "::error title=cargo sdk-rust::${line}"
+            done < <(grep -E '^(error(\[|:)|failures:|---- )' "$log" | head -30)
+            exit 1
+          fi
+          tail -20 "$log"
 
       - name: License and test (console)
         working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/console
@@ -89,7 +97,15 @@ jobs:
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
         run: |
           [ -f LICENSE ] || { echo "::error::console LICENSE missing"; exit 1; }
-          cargo test --workspace --locked
+          log="$RUNNER_TEMP/cargo-console.log"
+          if ! cargo test --workspace --locked > "$log" 2>&1; then
+            tail -120 "$log" || true
+            while IFS= read -r line; do
+              echo "::error title=cargo console::${line}"
+            done < <(grep -E '^(error(\[|:)|failures:|---- )' "$log" | head -30)
+            exit 1
+          fi
+          tail -20 "$log"
 
   sdk-go:
     runs-on: ubuntu-24.04

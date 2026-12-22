@@ -144,7 +144,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install test dependencies
-        run: python3 -m pip install --quiet pytest pyyaml pytest-asyncio aiohttp requests
+        run: python3 -m pip install --quiet pytest pyyaml pytest-asyncio aiohttp requests jsonschema
 
       - name: Install agentrt python bindings (pinned sdk-python)
         # skills 的运行时契约引用 agentrt.plugin_types；SSoT 在 pin 定的
