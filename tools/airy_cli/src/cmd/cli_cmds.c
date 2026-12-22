@@ -97,12 +97,57 @@ int cmd_clear(const char *arg, void *ctx)
     return 0;
 }
 
+/* 0.1.21 任务状态单一事实源：task.submit 的终态/进度由 agent_d 写入工作
+ * 大厅事件账本（hall.board 读面），sched.dag_list 只反映显式 DAG 调度。
+ * /status 先看大厅账本；账本为空（无 agent 任务）时回退 sched 查询，避免
+ * 任务刚跑完却显示「调度器空闲」的状态分裂。 */
+static int status_print_hall(void)
+{
+    cJSON *res = NULL;
+    if (cli_gw_json("hall.board", NULL, 4000, &res) != 0 || !res)
+        return 0;
+    cJSON *root = cli_json_unwrap(res);
+    const cJSON *entries = cJSON_GetObjectItem(root, "entries");
+    int n = cJSON_IsArray(entries) ? cJSON_GetArraySize(entries) : 0;
+    if (n <= 0) {
+        cJSON_Delete(root);
+        return 0;
+    }
+    if (g_cli_print_mode) {
+        cli_outf("hall tasks=%d\n", n);
+    } else {
+        char line[160];
+        snprintf(line, sizeof(line), "工作大厅账本 · %d 个任务", n);
+        cli_print_status("Super Agent:status", line);
+    }
+    for (int i = 0; i < n; i++) {
+        const cJSON *e = cJSON_GetArrayItem(entries, i);
+        const cJSON *id = cJSON_GetObjectItem(e, "execution_id");
+        const cJSON *st = cJSON_GetObjectItem(e, "state");
+        const cJSON *pg = cJSON_GetObjectItem(e, "progress");
+        const char *sid = cJSON_IsString(id) ? id->valuestring : "?";
+        const char *sst = cJSON_IsString(st) ? st->valuestring : "?";
+        double prog = cJSON_IsNumber(pg) ? pg->valuedouble : 0.0;
+        if (g_cli_print_mode) {
+            cli_outf("  %s %s %.0f%%\n", sid, sst, prog * 100.0);
+        } else {
+            char hdr[96], txt[64];
+            snprintf(hdr, sizeof(hdr), "hall:%s", sid);
+            snprintf(txt, sizeof(txt), "%s %.0f%%", cli_state_cn(sst),
+                     prog * 100.0);
+            cli_print_status(hdr, txt);
+        }
+    }
+    cJSON_Delete(root);
+    return 1;
+}
+
 int cmd_status(const char *arg, void *ctx)
 {
     (void)arg;
     (void)ctx;
-    /* 0.1.9 M1-1c 查询面迁移：/status 改经 gateway → sched.dag_list 展示
-     * sched_d 权威执行实例（本地 work_hall 已无写入方，C2d 退役实例本体）。 */
+    if (status_print_hall())
+        return 0;
     cli_dag_item_t items[32];
     size_t count = 0;
     airy_err_t err = cli_dag_list_remote(items, 32, &count);
