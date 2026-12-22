@@ -60,8 +60,6 @@ jobs:
   sdk-rust:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
     steps:
       - uses: actions/checkout@v5
         with:
@@ -79,6 +77,7 @@ jobs:
         working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/sdk-rust
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airy-rust-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
         run: |
           [ -f LICENSE ] || { echo "::error::sdk-rust LICENSE missing"; exit 1; }
           cargo test --workspace --locked
@@ -87,6 +86,7 @@ jobs:
         working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/console
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airy-rust-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
         run: |
           [ -f LICENSE ] || { echo "::error::console LICENSE missing"; exit 1; }
           cargo test --workspace --locked

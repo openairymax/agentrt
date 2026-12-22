@@ -158,7 +158,16 @@ jobs:
           rc=0
           for m in agents manager markets skills; do
             echo "::group::pytest $m"
-            (cd "$m" && python3 -m pytest -q 2>&1 | tail -120) || rc=1
+            log="$RUNNER_TEMP/pytest-$m.log"
+            if (cd "$m" && python3 -m pytest -q > "$log" 2>&1); then
+              echo "[OK] pytest $m"
+            else
+              rc=1
+              tail -120 "$log" || true
+              while IFS= read -r line; do
+                echo "::error title=pytest $m::${line}"
+              done < <(grep -E '^(FAILED|ERROR)' "$log" | head -30)
+            fi
             echo "::endgroup::"
           done
           exit $rc
