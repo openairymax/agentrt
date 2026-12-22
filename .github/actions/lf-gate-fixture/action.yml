@@ -1136,7 +1136,10 @@ inputs:
     # 6bb0a73：GRAD 内部共享头按接口域拆分（grad_internal.h 842 -> 69 行
     # 聚合头，四份内部头 101~335 行），G24 台账收敛 1 项，判据消费与
     # 构建装配保持同源。
-    default: '6bb0a7326aadcf49922d373efd2ff540a4fdde0f'
+    # dd07fc82：cognition 线程安全测试在无 LLM 环境显式关闭 GRAD（C-19
+    # fail-closed 后四个工作线程全部 -110）；仅测试面，判据消费与装配输入
+    # 零差异。旧 pin 6bb0a73 未含该修复，构建腿取旧快照长期判红。
+    default: 'dd07fc8245e6d3efca656f2e41656cf020387781'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
