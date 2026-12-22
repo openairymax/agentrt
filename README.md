@@ -226,8 +226,7 @@ agentrt/
 ├── latest/               # rolling release manifests and signing keys
 ├── LICENSES/             # additional license texts
 ├── CMakeLists.txt        # top-level build entry point
-├── VERSION               # version this tree was released at
-└── Doxyfile              # API documentation configuration
+└── VERSION               # version this tree was released at
 ```
 
 `dist/` is a local build-and-package staging directory. It is not part of the

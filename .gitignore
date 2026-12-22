@@ -31,7 +31,7 @@ TEST-DEBT.md
 # 无本地路径与凭据。
 !link-whitelist.txt
 !g1-symbol-baseline.txt
-!Doxyfile
+# Doxyfile 已删除（0.1.16 起 INPUT 路径已不存在，配置失效）。
 !LICENSE
 !NOTICE
 !README.md

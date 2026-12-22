@@ -202,8 +202,7 @@ agentrt/
 ├── latest/               # 滚动发布清单与签名密钥
 ├── LICENSES/             # 附加许可证全文
 ├── CMakeLists.txt        # 顶层构建入口
-├── VERSION               # 本目录树对应的发布版本
-└── Doxyfile              # API 文档配置
+└── VERSION               # 本目录树对应的发布版本
 ```
 
 `dist/` 是本地的构建与打包暂存目录，不随仓库分发。
