@@ -195,7 +195,11 @@ inputs:
     # 5c220a3：前推两笔——24c2aeb 网关环境修正、5c220a3 tui 非交互提示改引
     # 真实开关（旧 pin 的提示指向发行包里不存在的 `airy chat`，且把
     # `airymaxrt --probe` 当成 CLI 开关）。
-    default: '5c220a358a265d46775b5cd1ee4e46532d52241e'
+    # bd375701：前推至 sdk main HEAD，tui gitlink 由 f05b09e0 到 9cf22159
+    # （0.1.21 TUI 修复面，含 doctor 按 api_format 选择 x-api-key /
+    # anthropic-version 探测头）。同步前推 agentrt/latest/airymaxrt，AF1
+    # 双面一致判据保持成立。
+    default: 'bd375701d0cd5b81d079295e872c895a658f0c04'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
