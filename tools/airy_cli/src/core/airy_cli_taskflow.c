@@ -211,6 +211,39 @@ static void task_show_result(cJSON *res)
         cli_print_line("Super Agent", "任务已完成（无文本输出）。");
     }
 }
+
+/* 门禁响应处理：1 = 已获确认可重提，-1 = 保持失败并收口，0 = 非门禁响应。 */
+static int task_gate_step(const char *status, cJSON *res, int *confirmed, cJSON **criteria)
+{
+    if (strcmp(status, "needs_intent") == 0) {
+        task_print_intent(res);
+        if (!*confirmed && task_interactive() &&
+            task_confirm("检测到任务模式，是否确认按上述目标执行？")) {
+            *confirmed = 1;
+            return 1;
+        }
+        return -1;
+    }
+    if (strcmp(status, "needs_criteria") == 0) {
+        task_print_criteria(res);
+        const cJSON *ex = task_example_criteria(res);
+        if (ex && !*criteria && task_interactive() &&
+            task_confirm("是否采用以上示例作为成功判据继续？")) {
+            *criteria = cJSON_Duplicate(ex, 1);
+            *confirmed = 1;
+            if (*criteria)
+                return 1;
+        }
+        return -1;
+    }
+    if (strcmp(status, "paused") == 0) {
+        cli_print_status("Sub agent_d Agent",
+                         "任务已暂停（预算/检查点），可通过 resume_token 继续");
+        task_show_result(res);
+        return -1;
+    }
+    return 0;
+}
 #endif /* AIRY_HAS_CJSON */
 
 int cli_run_task_pipeline(cli_runtime_ctx_t *rt, const char *input, uint64_t turn_start)
@@ -255,39 +288,12 @@ int cli_run_task_pipeline(cli_runtime_ctx_t *rt, const char *input, uint64_t tur
         const char *reason = task_str(res, "mode_reason");
         cli_trace("task", "id=%s mode=%s reason=%s status=%s", task_id, mode, reason, status);
 
-        if (strcmp(status, "needs_intent") == 0) {
-            task_print_intent(res);
-            if (!confirmed && task_interactive() &&
-                task_confirm("检测到任务模式，是否确认按上述目标执行？")) {
-                confirmed = 1;
-                cJSON_Delete(res);
-                continue;
-            }
-            failed = 1;
+        int gate = task_gate_step(status, res, &confirmed, &criteria);
+        if (gate > 0) {
             cJSON_Delete(res);
-            break;
+            continue;
         }
-        if (strcmp(status, "needs_criteria") == 0) {
-            task_print_criteria(res);
-            const cJSON *ex = task_example_criteria(res);
-            if (ex && !criteria && task_interactive() &&
-                task_confirm("是否采用以上示例作为成功判据继续？")) {
-                criteria = cJSON_Duplicate(ex, 1);
-                confirmed = 1;
-                cJSON_Delete(res);
-                if (criteria)
-                    continue;
-                failed = 1;
-                break;
-            }
-            failed = 1;
-            cJSON_Delete(res);
-            break;
-        }
-        if (strcmp(status, "paused") == 0) {
-            cli_print_status("Sub agent_d Agent",
-                             "任务已暂停（预算/检查点），可通过 resume_token 继续");
-            task_show_result(res);
+        if (gate < 0) {
             failed = 1;
             cJSON_Delete(res);
             break;
