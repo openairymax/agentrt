@@ -74,6 +74,26 @@ static void task_print_intent(const cJSON *res)
 }
 #endif /* AIRY_HAS_CJSON */
 
+/* needs_criteria 渲染：判据缺失说明与可照抄的 criteria 示例。 */
+static void task_print_criteria(const cJSON *res)
+{
+    const char *msg = task_str(res, "message");
+    const cJSON *ex = cJSON_GetObjectItem(res, "example");
+    const cJSON *cr = cJSON_IsObject(ex) ? cJSON_GetObjectItem(ex, "criteria") : NULL;
+    char line[512];
+
+    cli_print_line("GCCP", msg[0] ? msg
+                                  : "任务模式至少需要一条成功判据。");
+    if (cJSON_IsArray(cr)) {
+        char *s = cJSON_PrintUnformatted(cr);
+        if (s) {
+            snprintf(line, sizeof(line), "成功判据示例：%s", s);
+            cli_print_line("GCCP", line);
+            AIRY_FREE(s);
+        }
+    }
+}
+
 /* 打印 task.submit 响应：-p/--json 原样输出，否则取 response 文本。 */
 static void task_show_result(cJSON *res)
 {
@@ -130,6 +150,9 @@ int cli_run_task_pipeline(cli_runtime_ctx_t *rt, const char *input, uint64_t tur
     int failed = 0;
     if (strcmp(status, "needs_intent") == 0) {
         task_print_intent(res);
+        failed = 1;
+    } else if (strcmp(status, "needs_criteria") == 0) {
+        task_print_criteria(res);
         failed = 1;
     } else {
         snprintf(line, sizeof(line), "task=%s mode=%s%s%s", task_id, mode,
