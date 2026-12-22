@@ -17,7 +17,7 @@
 | `fixtures/mock_llm.py` | 可控 mock LLM：text/install/tool/schema/unknown/deny/fail500/empty/hang 九种模式，可返回 `tool_calls` 驱动真实 `shell_run` |
 | `fixtures/model.yaml.in` | 模型配置模板（`__PORT__` 注入 mock 端口） |
 | `fixtures/permission_rules.yaml` | 工具许可规则（含 `allow_dangerous` 放行路径的对照规则） |
-| `fixtures/build_offline_repo.sh` | 现场构建离线源：`dpkg-deb` 真实小包 + `Packages.gz`；有 `rpmbuild` 时同时构建 noarch rpm |
+| `fixtures/build_offline_repo.sh` | 现场构建离线源：`dpkg-deb` 真实小包 + `Packages.gz`；有 `rpmbuild` 时同时构建可重定位（`Prefix: /opt/airyl8`）noarch rpm |
 
 ## 运行
 
@@ -83,9 +83,17 @@ bash tests/e2e/tasks/run_tasks.sh --profile runtime
 安装动作只由任务链经 `shell_run` 真实执行，测试脚本只做目录准备与断言：
 
 - **有 dnf + rpm（实机 runtime）**：`fixtures/build_offline_repo.sh` 用
-  `rpmbuild` 现场构建 noarch rpm（及 repodata），`shell_run` 内以
-  `dnf --installroot=<私有根> --repofrompath=l8,file://…` 安装，verifier 用
-  `rpm --root=<私有根> -q <pkg>`。
+  `rpmbuild` 现场构建可重定位 noarch rpm（`Prefix: /opt/airyl8`），
+  `shell_run` 内以私有 rpmdb + 重定位安装：
+  `rpm --dbpath=<私有根>/var/lib/rpm --relocate /opt/airyl8=<私有根>/opt/airyl8
+  --replacepkgs --noscripts --nodeps -i <rpm>`，verifier 用
+  `rpm --dbpath=<私有根>/var/lib/rpm -q <pkg>`。不选 `dnf --installroot` 是
+  因为 dnf 要求 `euid==0`；不选 `rpm --root` 是因为 rpm 4.18 在非 root 下
+  需要 `unshare(CLONE_NEWUSER)`，会被工具沙箱与 cupolas 运行时防护的
+  seccomp（默认 deny `unshare`）拒绝。`--dbpath` + `--relocate` 全程无需
+  root/chroot/userns，在默认防护（seccomp + Landlock workspace）下完成
+  真实 rpm 事务且不触碰宿主 rpmdb 与 `/usr`；`--replacepkgs` 保证双端
+  第二次提交幂等。
 - **无 dnf 的宿主**：`dpkg-deb` 现场构建真实 `.deb` 小包并生成
   本地离线仓库，`shell_run` 内以 `DPKG_ADMINDIR`/`--instdir` 指向
   `$AIRY_HOME/ws` 下私有根安装，verifier 用 `dpkg -s <pkg>`；宿主
@@ -120,8 +128,13 @@ SIGKILL 时刻）决定，属状态性注入；`restart` 的续跑令牌只能�
 
 ## 已知环境限制
 
-- 无 `dnf`/`rpm` 的宿主上，dnf 分支仅经代码路径与夹具脚本覆盖，
-  未实跑；实机 runtime 需以 `--profile runtime` 验证该分支。
+- 无 `dnf`/`rpm` 的宿主上，rpm 分支仅在 285H openEuler 实机验证（见
+  实测记录）；dpkg 分支在 Ubuntu CI 验证。
+- 已证实的环境事实：cupolas 运行时防护默认给全部守护安装 seccomp
+  （deny 含 `unshare`）并置 `NoNewPrivs=1`，因此 `shell_run` 子进程的
+  `rpm --root`/`unshare` 路径与 `priv_exec` 的 `sudo -n` 提权路径在默认
+  配置下都不可用；安装基线改用 `--dbpath` + `--relocate` 后无需关闭
+  `AIRY_CUPOLAS_RUNTIME_PROTECT`，也不依赖特权通道。
 - `mode=task` 的 verifier 依赖 tool_d 可达；verifier 不可用时终态为
   `unverified`，本测试面按「不得冒充 completed」断言。
 - 守护重启用例以 `SIGKILL` 注入，检查点排水期约 1~2s，用例已按轮询等待。
@@ -138,6 +151,20 @@ bash tests/e2e/tasks/run_tasks.sh --profile runtime        # 全量七例       
 （runtime：schema 31 / unknown 31 / netbreak 36 / deny 32 / restart 19 /
 firefox 38 / tencent-meeting 38；退出码均为 0，证据根
 `/tmp/airy-l8.*/evidence`。）
+
+285H 实机（openEuler x86_64，官方 v0.1.21 隔离安装 `/home/amuser/airy-021-verify/root/bin`，
+`AIRY_CUPOLAS_RUNTIME_PROTECT` 与 `AIRY_TOOL_SANDBOX_MODE` 均为默认值）：
+
+```bash
+AIRY_L8_BIN=/home/amuser/airy-021-verify/root/bin \
+AIRY_L8_CLI=/home/amuser/airy-021-verify/root/bin/airy_cli \
+bash tests/e2e/tasks/run_tasks.sh --profile runtime
+# L-8 run_tasks: profile=runtime shard=1 cases=7 PASS=225 FAIL=0 SKIP=0
+```
+
+（与 CI 同口径 7 例全绿；firefox/tencent-meeting 各 38 断言，日志可见
+`dome_bootstrap: runtime protection (seccomp BPF + CFI) enabled for
+daemon='tool_d'`，jobs 审计为 `shell_run` 的 rpm 私有 dbpath 真实事务。）
 
 ## 本轮产品修复（≤50 行插入，系统性根因）
 

@@ -11,7 +11,7 @@
 #   <outdir>/apt/Packages            （本地 .deb 仓库索引，供 apt 形态适配）
 #   <outdir>/rpm/*.rpm + repodata    （仅当本机有 rpmbuild/createrepo_c）
 #
-# 退出码: 0 成功；3 缺少 dpkg-deb（必须显式 SKIP，不得当作通过）。
+# 退出码: 0 成功；3 缺少 dpkg-deb 与 rpmbuild（必须显式 SKIP，不得当作通过）。
 # ---------------------------------------------------------------------------
 set -u
 unset LD_LIBRARY_PATH LD_PRELOAD 2>/dev/null || true
@@ -22,8 +22,12 @@ APT="$OUT/apt"
 RPM="$OUT/rpm"
 mkdir -p "$DEB" "$APT" "$RPM" || exit 3
 
-if ! command -v dpkg-deb >/dev/null 2>&1; then
-    echo "SKIP: dpkg-deb 不可用，无法构建离线 .deb 夹具包" >&2
+HAVE_DEB=0
+HAVE_RPM=0
+command -v dpkg-deb >/dev/null 2>&1 && HAVE_DEB=1
+command -v rpmbuild >/dev/null 2>&1 && HAVE_RPM=1
+if [ "$HAVE_DEB" -eq 0 ] && [ "$HAVE_RPM" -eq 0 ]; then
+    echo "SKIP: dpkg-deb 与 rpmbuild 均不可用，无法构建离线夹具包" >&2
     exit 3
 fi
 
@@ -51,15 +55,17 @@ EOF
 }
 
 rc=0
-build_pkg airyl8-firefox 1.0 "AirymaxRT firefox fixture 1.0" || rc=1
-build_pkg airyl8-tencent-meeting 1.0 "AirymaxRT tencent-meeting fixture 1.0" || rc=1
+if [ "$HAVE_DEB" -eq 1 ]; then
+    build_pkg airyl8-firefox 1.0 "AirymaxRT firefox fixture 1.0" || rc=1
+    build_pkg airyl8-tencent-meeting 1.0 "AirymaxRT tencent-meeting fixture 1.0" || rc=1
 
-# 本地 apt 形态索引：让「离线源」在 deb 侧也有仓库语义（apt 默认不启用）。
-( cd "$DEB" && env -u LD_LIBRARY_PATH dpkg-scanpackages . /dev/null 2>/dev/null \
-    | gzip -c > "$APT/Packages.gz" ) || true
+    # 本地 apt 形态索引：让「离线源」在 deb 侧也有仓库语义（apt 默认不启用）。
+    ( cd "$DEB" && env -u LD_LIBRARY_PATH dpkg-scanpackages . /dev/null 2>/dev/null \
+        | gzip -c > "$APT/Packages.gz" ) || true
+fi
 
-# rpm/dnf 形态：实机运行时如具备 rpmbuild/createrepo_c，现场构建同构小包。
-if command -v rpmbuild >/dev/null 2>&1; then
+# rpm/dnf 形态：实机运行时如具备 rpmbuild，现场构建同构小包。
+if [ "$HAVE_RPM" -eq 1 ]; then
     top=$(mktemp -d "$OUT/.rpm.XXXXXX") || exit $rc
     for p in airyl8-firefox airyl8-tencent-meeting; do
         mkdir -p "$top/SPECS" "$top/SOURCES"
@@ -71,6 +77,7 @@ Release: 1
 Summary: AirymaxRT L-8 offline fixture
 License: AGPL-3.0-or-later
 BuildArch: noarch
+Prefix: /opt/airyl8
 %description
 AirymaxRT L-8 offline install fixture.
 %install
@@ -80,8 +87,8 @@ cp %{_sourcedir}/$p.txt %{buildroot}/opt/airyl8/$p/version
 /opt/airyl8/$p/version
 EOF
         env -u LD_LIBRARY_PATH rpmbuild --define "_topdir $top" -bb \
-            "$top/SPECS/$p.spec" >/dev/null 2>&1 && \
-            cp "$top"/RPMS/noarch/*.rpm "$RPM/" 2>/dev/null
+            "$top/SPECS/$p.spec" >/dev/null 2>&1 || rc=1
+        cp "$top/RPMS/noarch/$p-1.0-1.noarch.rpm" "$RPM/" 2>/dev/null || rc=1
     done
     rm -rf "$top"
     command -v createrepo_c >/dev/null 2>&1 && \
