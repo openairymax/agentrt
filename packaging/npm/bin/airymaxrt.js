@@ -27,23 +27,34 @@ const ASSET = WIN ? 'install.ps1' : 'install.sh';
 const LAUNCHER = WIN ? 'airymaxrt.cmd' : 'airymaxrt';
 
 // 安装意图类参数：始终由安装器处置，不做运行期委派。
-const INSTALL_FLAGS = ['--prefix', '--reinstall', '--uninstall'];
+// 覆盖 install.sh 的全部安装开关，防已安装态下新参数被误当运行期参数。
+const INSTALL_FLAGS = [
+  '--prefix', '--mode', '--bin-dir', '--profile', '--channel', '--from-file',
+  '--version', '--reinstall', '--uninstall', '--keep-data', '--purge',
+  '--dry-run', '--with-maths', '--without-maths', '--without-tui', '--yes',
+];
 
 // PowerShell 参数语法与安装器长选项同名异写：只做拼写映射，不改语义。
 const PS_VALUE = {
   '--prefix': '-Prefix',
   '--mode': '-Mode',
   '--bin-dir': '-BinDir',
+  '--profile': '-Profile',
   '--channel': '-Channel',
   '--from-file': '-FromFile',
 };
 const PS_SWITCH = {
   '--uninstall': '-Uninstall',
   '--keep-data': '-KeepData',
+  '--without-tui': '-WithoutTui',
   '--yes': '-Yes',
   '--help': '-Help',
 };
 const PS_DROP = ['--reinstall']; // 重跑安装器即幂等重装，Windows 侧无此开关
+// Windows 安装器尚未实现的 install.sh 开关：显式拒绝，避免裸透传后
+// PowerShell 报出难以理解的绑定错误。
+const PS_UNSUPPORTED = ['--version', '--purge', '--dry-run', '--with-maths',
+  '--without-maths'];
 
 function die(msg) {
   process.stderr.write(`[FAIL] ${msg}\n`);
@@ -86,6 +97,7 @@ function toWindows(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (PS_DROP.includes(a)) continue;
+    if (PS_UNSUPPORTED.includes(a)) die(`${a} 暂不支持 Windows 安装器`);
     const sw = PS_SWITCH[a];
     if (sw) {
       out.push(sw);
