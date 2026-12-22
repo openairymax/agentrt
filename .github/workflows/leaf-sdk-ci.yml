@@ -80,11 +80,13 @@ jobs:
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
         run: |
           [ -f LICENSE ] || { echo "::error::sdk-rust LICENSE missing"; exit 1; }
+          # sdk-rust 按库 crate 惯例忽略 Cargo.lock（见其 .gitignore），
+          # 快照里没有锁文件，传 --locked 会让 cargo 在启动阶段立即失败。
           log="$RUNNER_TEMP/cargo-sdk-rust.log"
-          if ! cargo test --workspace --locked > "$log" 2>&1; then
+          if ! cargo test --workspace > "$log" 2>&1; then
             tail -120 "$log" || true
             while IFS= read -r line; do
-              echo "::error title=cargo sdk-rust::${line}"
+              echo "::error title=cargo-sdk-rust::${line}"
             done < <(grep -E '^(error(\[|:)|failures:|---- )' "$log" | head -30)
             exit 1
           fi
@@ -101,7 +103,7 @@ jobs:
           if ! cargo test --workspace --locked > "$log" 2>&1; then
             tail -120 "$log" || true
             while IFS= read -r line; do
-              echo "::error title=cargo console::${line}"
+              echo "::error title=cargo-console::${line}"
             done < <(grep -E '^(error(\[|:)|failures:|---- )' "$log" | head -30)
             exit 1
           fi
