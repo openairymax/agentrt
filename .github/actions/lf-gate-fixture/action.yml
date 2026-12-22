@@ -203,7 +203,11 @@ inputs:
     # 2af7c79c（D-13 任务态收口到服务端 agent.turns 恢复，删除本地
     # task_state.json；hall 注释对齐事件账本）。启动器 scripts/airymaxrt
     # 两 pin 零差异，AF1 双面判据不因本前推而变。
-    default: '260fc610fc960c0052f98d380ca39599599a15f7'
+    # 800613cdaa40：前推至 sdk main HEAD（含 sdk bddd0d56 的 C-15 时间线
+    # 恢复与 paused 续跑入口，以及 800613cdaa40 的 clippy 修复），tui
+    # gitlink 由 2af7c79c 到 2ad7190efe75。启动器 scripts/airymaxrt 两 pin
+    # 零差异，AF1 双面判据不因本前推而变。
+    default: '800613cdaa40d55b32ec9e81f643bb16ca1d030c'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
