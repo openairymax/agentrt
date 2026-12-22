@@ -112,7 +112,10 @@ init_all_submodules() {
 }
 
 for mode in "$@"; do
-    repo="$snap/$(row_of "$mode")"
+    rel="$(row_of "$mode")"
+    # sdk-python 是 sdk 管理仓的叶子，物化路径仍在 sdk 仓下。
+    rel="${rel/agent-workload\/sdk-python/agent-workload/sdk}"
+    repo="$snap/$rel"
     case "$mode" in
         ecosystem|products|sdk)
             init_all_submodules "$repo" "$mode"

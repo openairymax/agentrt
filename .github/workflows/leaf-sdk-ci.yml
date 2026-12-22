@@ -60,16 +60,18 @@ jobs:
   sdk-rust:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
     steps:
       - uses: actions/checkout@v5
         with:
           submodules: false
           fetch-depth: 1
 
-      - name: Prepare pinned leaf dataset (sdk)
+      - name: Prepare pinned leaf dataset (sdk + agentrt)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
 
       - uses: dtolnay/rust-toolchain@stable
 
