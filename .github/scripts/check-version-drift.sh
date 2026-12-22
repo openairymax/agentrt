@@ -23,6 +23,7 @@ set -uo pipefail
 #   V1 install.sh 兜底落后一版            → rc=1 且点名 scripts/install.sh
 #   V2 install.ps1 兜底写成动态取值（无字面量）→ rc=1 且点名「未找到兜底版本文面量」
 #   V3 发行 tag 与 VERSION 不一致          → rc=1 且点名「tag↔VERSION」
+#   V4 npm 发布壳清单与 VERSION 一致/漂移   → 分别 rc=0 / rc=1
 # 真树只给得出「一致」一态，无法证明判据对漂移敏感；反向腿由本自证承担，
 # 正向腿由流水线的普通调用承担，两腿合起来才是完整证据。
 drift_selftest() {
@@ -69,13 +70,35 @@ EOS
 $v = if ($env:AIRY_VERSION) { $env:AIRY_VERSION } else { "v0.9.9" }
 EOS
 
+    mkdir -p "$sb/packaging/npm"
+    cat >"$sb/packaging/npm/package.json" <<'EOS'
+{
+  "name": "airymaxrt",
+  "version": "0.9.9"
+}
+EOS
+    rc=0
+    out="$(bash "$0" "$sb" 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf 'FAIL check-version-drift selftest V4 npm 清单齐备却被判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    sed -i 's/"version": "0.9.9"/"version": "0.9.8"/' "$sb/packaging/npm/package.json"
+    rc=0
+    out="$(bash "$0" "$sb" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'packaging/npm/package.json'; then
+        printf 'FAIL check-version-drift selftest V4 npm 清单漂移未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
+        exit 1
+    fi
+    sed -i 's/"version": "0.9.8"/"version": "0.9.9"/' "$sb/packaging/npm/package.json"
+
     rc=0
     out="$(bash "$0" "$sb" v0.9.8 2>&1)" || rc=$?
     if [ "$rc" -ne 1 ] || ! printf '%s' "$out" | grep -q 'tag↔VERSION'; then
         printf 'FAIL check-version-drift selftest V3 tag 不一致未判红（rc=%s）\n%s\n' "$rc" "$out" >&2
         exit 1
     fi
-    printf 'PASS check-version-drift selftest 齐备=rc0 / 漂移与缺字面量与 tag 不符均判红\n'
+    printf 'PASS check-version-drift selftest 齐备=rc0 / 漂移、缺字面量、npm 清单漂移与 tag 不符均判红\n'
     exit 0
 }
 
@@ -125,6 +148,26 @@ check() {
 
 check "scripts/install.sh" "$sh_fallback"
 check "scripts/install.ps1" "$ps_fallback"
+
+# npm 发布壳清单随 VERSION 发布：版本写死为 0.0.0 时 npm 包身份与制品
+# 版本分叉，用户无法从 npm 侧判断装到哪一版。selftest 沙箱无 packaging/
+# 目录时跳过；真树存在该目录则清单必须存在且与 VERSION 逐字一致。
+NPM_DIR="$ROOT/packaging/npm"
+if [ -d "$NPM_DIR" ]; then
+    NPM_PKG="$NPM_DIR/package.json"
+    if [ ! -f "$NPM_PKG" ]; then
+        echo "::error::缺少 npm 包装清单: packaging/npm/package.json" >&2
+        rc=1
+    else
+        npm_ver=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$NPM_PKG" | head -n 1)
+        if [ "$npm_ver" != "$version" ]; then
+            echo "::error::packaging/npm/package.json 版本 ${npm_ver:-空} 与 VERSION ${version} 漂移" >&2
+            rc=1
+        else
+            echo "ok: packaging/npm/package.json 版本 ${npm_ver} 与 VERSION 一致"
+        fi
+    fi
+fi
 
 # 发行 tag 与 VERSION 绑定（仅当显式传入 tag 时校验）。
 tag="${2:-}"
