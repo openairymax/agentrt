@@ -17,11 +17,9 @@
 !.github/**
 !ACKNOWLEDGMENTS.md
 !CHANGELOG.md
-# RELEASE_NOTES.d/<VERSION>.md：发行正文 SSoT，必须随 tag 入库。
-# 曾按「本地素材」排除，导致 release.yml 取不到文件而永远走兜底生成器，
-# 正文泄漏内部 pin 提交（v0.1.19 事故）。正文即发行物，须版本化。
-!RELEASE_NOTES.d/
-!RELEASE_NOTES.d/**
+# RELEASE_NOTES.d 已退役：发布正文迁至 CHANGELOG.md 对应版本段的
+# release-notes 块（公开发布历史单一事实源），本目录不追踪。
+RELEASE_NOTES.d/
 !CMakeLists.txt
 !CONTRIBUTING.md
 # 本地台账（不随仓分发）：署名归并表、提交勘误、测试债。

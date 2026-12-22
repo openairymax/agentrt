@@ -4,6 +4,7 @@
 
 ## 📋 目录
 
+- [v0.1.21](#v0121---2026-12-10) — 稳定性与安全面收紧 / 流式故障帧 / 门禁闭合
 - [v0.1.20](#v0120---2026-10-29) — 架构改进：金丝雀自演进 / llama.cpp 自托管推理链 / cli-golden-twelve harness / 复杂度治理
 - [v0.1.19](#v0119---2026-10-16) — 架构改进：SSoT 收敛大战役 / daemon 门面收敛 / 认知策略搬迁 / G1 符号基线
 - [v0.1.18](#v0118---2026-09-22) — 架构改进：llm_d B16 重构 / SSE 三合一 / supervisor_d 托管 / 版本化安装布局
@@ -39,7 +40,39 @@
 
 ---
 
+## [v0.1.21] - 2026-12-10
+
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.21
+- 时间：2026-12-10
+## 说明
+稳定性：流式失败帧随带 ErrorModel 类别与原始码，断网、上游 5xx 与空响应按传输故障可重试；A2A 响应数组所有权与空响应边界修正。
+安全面默认收紧：网关外部身份按 ACL 拒绝写与执行，MCP 与通知帧统一 JSON 转义，记忆长度钳位，沙箱限制与授权验签强制生效；无 Landlock 内核按契约降级 seccomp-only，不静默放行。
+运行与门禁：通道分片与调度退避回滚闭合；严格 shell 由 bash 承载 pipefail，缺 bash 时退化 set -e；随包补发 plugin-permissions.conf 模板，门禁缺判据即失败。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32/riscv-64；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
+
+> 本版本详细变更条目尚未回填，当前仅迁移公开发布正文。
+
+---
+
 ## [v0.1.20] - 2026-10-29
+
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.20
+- 时间：2026-11-05
+## 说明
+社区反馈七项 TUI 缺口全部闭合，0.1.19 顺延八项全部销账，机制核 79,185 行。
+金丝雀自演进归入 products/canary，llama.cpp 自托管推理链打通，配置映射越界崩溃根治。
+W8 演化面板与 D 面完工，出树 ctest 265 项、TUI 620 项、发布门禁 141 项全量通过。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32/riscv-64；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
 
 > 回填验证：已对照 git 区间 d1c320c1f..HEAD（286 commits）。
 
@@ -70,6 +103,19 @@
 
 ## [v0.1.19] - 2026-10-16
 
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.19
+- 时间：2026-10-23
+## 说明
+机制核减重至 79,984 行，首次低于 80,000 行硬线。
+网关业务面可拔插，产品件缺席时守护进程整体不装配。
+启动器逐行解析 profile.env，修复多词环境值失败。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
+
 > 回填验证：已对照 git 区间 55b604f60..d1c320c1f（428 commits）。
 
 ### 🎯 发布主题：架构改进 0.1.19 —— SSoT 收敛大战役 / daemon 门面收敛 / 认知策略搬迁
@@ -93,6 +139,19 @@
 
 ## [v0.1.18] - 2026-09-22
 
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.18
+- 时间：2026-09-23
+## 说明
+调度器策略引擎改为表驱动，移除 1,400 余行陈旧策略分支。
+模型服务守护进程服务面样板化，跨服务调用统一走系统总线。
+清理五处无消费者遗留代码，新增四类结构门禁。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
+
 > 回填验证：已对照 git 区间 cce651651..55b604f60（37 commits）。
 
 ### 🎯 发布主题：架构改进 0.1.18 —— llm_d B16 重构 / 发布布局版本化
@@ -112,6 +171,19 @@
 
 ## [v0.1.17] - 2026-09-17
 
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.17
+- 时间：2026-09-17
+## 说明
+模型服务连续失败时工具循环熔断止损，重试与轮询引入指数退避。
+每轮 token 用量统一核算，/stats mem 与 /stats llm 逐字段呈现。
+子代理编排、认知评审与语义缓存失败可判读，F8 可直接重试。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
+
 > 回填验证：已对照 git 区间 fd299c80f..cce651651（50 commits）。
 
 ### 🎯 发布主题：架构改进 0.1.17 —— cli 面拆分 / 词汇 SSoT / daemons 收敛
@@ -127,6 +199,19 @@
 
 ## [v0.1.16] - 2026-09-14
 
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.16
+- 时间：2026-09-14
+## 说明
+记忆写入与召回按 UTF-8 字符边界回退，长对话不再写坏记忆库。
+模型服务 400/422 拒绝不再归入读写错误，提示附供应商原文。
+早期按字节截断写坏的记忆记录一次性清理，保留备份。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
+
 > 回填验证：已对照 git 区间 774e0e9b9..fd299c80f（59 commits）。
 
 ### 🎯 发布主题：架构改进 0.1.16 —— 网关主路径收口 / 发布通道治理
@@ -141,6 +226,19 @@
 ---
 
 ## [v0.1.15] - 2026-09-12
+
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.15
+- 时间：2026-09-13
+## 说明
+工具子进程不再继承运行时库路径，shell、git 与网络工具全部修复。
+鉴权、限流与参数类失败不再归一化为网络错误，耗时收敛至背压以下。
+MCP 工具端点授权解析补齐双解析器兼容，内置工具恢复可用。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
 
 > 回填验证：已对照 git 区间 62fe2f0fd..774e0e9b9（46 commits）。
 
@@ -158,6 +256,19 @@
 ---
 
 ## [v0.1.14-rc1] - 2026-09-09
+
+<!-- release-notes-begin -->
+## 概述
+- 版本：v0.1.14
+- 时间：2026-09-09
+## 说明
+流式对话与任务结果恢复完整，token 统计与工具调用不再丢失。
+文档读写、命令执行、网络搜索工具恢复，参数上限提至 1 MiB。
+终端拼音输入法启用，工具失败显示真实原因，覆盖安装保留配置。
+## 其他
+Linux x86-64/x86-32/arm-64/arm-32；macOS arm-64/x86-64；Windows x86-64/x86-32。
+安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
+<!-- release-notes-end -->
 
 > 回填验证：已对照 git 区间 83cdbf98b..62fe2f0fd（7 commits）。注：0.1.14 仅发布 rc1 无正式版，后续工作滚入 0.1.15。
 
