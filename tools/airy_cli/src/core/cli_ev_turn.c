@@ -78,22 +78,32 @@ static char *ev_body(const char *goal, const char *opts)
 
 /* 门禁帧：服务端给出目标确认类 task_state 后会关闭 run-stream，等待客户端
  * 确认后重发；这是本轮的正常收口，不是断流（与 CLI 非事件入口同义）。 */
-static int ev_gate(const char *buf)
+static int ev_gate(const char *buf, char *state, size_t cap)
 {
     char st[24];
 
     if (!buf || cli_ev_str(buf, strlen(buf), "state", st, sizeof(st)) <= 0)
         return 0;
-    return strcmp(st, "needs_intent") == 0 || strcmp(st, "needs_criteria") == 0;
+    if (strcmp(st, "needs_intent") != 0 && strcmp(st, "needs_criteria") != 0)
+        return 0;
+    if (state && cap)
+        snprintf(state, cap, "%s", st);
+    return 1;
 }
 
-/* 门禁收口：以终态帧告知出口本轮已停等确认，不报错误。 */
-static int ev_gate_end(void)
+/* 门禁收口：保留服务端实际门禁状态，避免 needs_criteria 被误报为 needs_intent。 */
+static int ev_gate_end(const char *state)
 {
-    static const char pl[] = "{\"type\":\"run_end\",\"status\":\"needs_intent\"}";
+    char pl[80];
+    const char *st = (state && strcmp(state, "needs_criteria") == 0)
+                         ? "needs_criteria" : "needs_intent";
+    int n;
 
-    if (!cli_ev_terminal())
-        (void)cli_ev_emit("run_end", pl, sizeof(pl) - 1);
+    if (cli_ev_terminal())
+        return 1;
+    n = snprintf(pl, sizeof(pl), "{\"type\":\"run_end\",\"status\":\"%s\"}", st);
+    if (n > 0 && (size_t)n < sizeof(pl))
+        (void)cli_ev_emit("run_end", pl, (size_t)n);
     return 1;
 }
 
@@ -155,6 +165,7 @@ static int ev_stream(const char *goal, const char *opts)
     int trc = 1;
     int cx = 0;
     int gate = 0;
+    char g_state[24] = {0};
 
     if (!body || !buf) {
         AIRY_FREE(body);
@@ -189,7 +200,7 @@ static int ev_stream(const char *goal, const char *opts)
         now = cli_now_ms();
         if (nr > 0) {
             last = now;
-            if (ev_gate(buf))
+            if (ev_gate(buf, g_state, sizeof(g_state)))
                 gate = 1;
             if (ev_frame_step(buf, now, &grace, &trc, &term) < 0)
                 break;
@@ -209,7 +220,7 @@ static int ev_stream(const char *goal, const char *opts)
     if (term)
         return trc;
     if (gate)
-        return ev_gate_end();
+        return ev_gate_end(g_state);
     (void)cli_ev_finish("stream_lost");
     return 1;
 }

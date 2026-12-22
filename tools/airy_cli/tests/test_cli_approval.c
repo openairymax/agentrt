@@ -61,6 +61,7 @@ static _Atomic int g_reqs = 0;
 static char g_last_method[128] = "";
 static char g_last_params[512] = "";
 static char g_pending_body[1024] = "";
+static char g_sse_state[24] = "needs_criteria";
 
 static void mock_reset(void)
 {
@@ -160,6 +161,23 @@ static void mock_record(const char *body, char *method, size_t mcap,
     pthread_mutex_unlock(&g_lock);
 }
 
+static void mock_sse_send(int fd)
+{
+    char body[160];
+    char hdr[256];
+    int bn = snprintf(body, sizeof(body),
+                      "data: {\"type\":\"task_state\",\"state\":\"%s\"}\n\n",
+                      g_sse_state);
+    int hn = snprintf(hdr, sizeof(hdr),
+                      "HTTP/1.1 200 OK\r\n"
+                      "Content-Type: text/event-stream\r\n"
+                      "Connection: close\r\n"
+                      "\r\n");
+
+    (void)send(fd, hdr, (size_t)hn, MSG_NOSIGNAL);
+    (void)send(fd, body, (size_t)bn, MSG_NOSIGNAL);
+}
+
 static void mock_handle(int fd)
 {
     char buf[8192];
@@ -175,6 +193,11 @@ static void mock_handle(int fd)
     body = mock_read_body(fd, buf, sizeof(buf), &n);
     if (!body)
         return;
+
+    if (strstr(buf, "/api/v1/agent/run/stream")) {
+        mock_sse_send(fd);
+        return;
+    }
 
     mock_record(body, method, sizeof(method), pending_body, sizeof(pending_body));
 
@@ -413,6 +436,55 @@ static void test_ev_in_bridge(void)
     close(saved_stdin);
 }
 
+/* 门禁收口：run_end 必须保留服务端实际门禁状态（needs_criteria 不得误报）。 */
+static char g_sink[8192];
+static size_t g_sink_len = 0;
+
+static int sink_wr(const void *buf, size_t n, void *ud)
+{
+    (void)ud;
+    if (g_sink_len + n < sizeof(g_sink)) {
+        memcpy(g_sink + g_sink_len, buf, n);
+        g_sink_len += n;
+        g_sink[g_sink_len] = '\0';
+    }
+    return 1;
+}
+
+static void test_ev_gate_state(void)
+{
+    int saved_stdin = dup(0);
+    int devnull = open("/dev/null", O_RDONLY);
+
+    if (devnull >= 0) {
+        dup2(devnull, 0);
+        close(devnull);
+    }
+    cli_ev_io_set(sink_wr, NULL);
+
+    snprintf(g_sse_state, sizeof(g_sse_state), "needs_criteria");
+    g_sink_len = 0;
+    g_sink[0] = '\0';
+    CHECK(cli_ev_run("帮我分析一下") == 1, "gate: needs_criteria keeps exit code 1");
+    CHECK(strstr(g_sink, "\"status\":\"needs_criteria\"") != NULL,
+          "gate: run_end reports needs_criteria");
+    CHECK(strstr(g_sink, "\"status\":\"needs_intent\"") == NULL,
+          "gate: needs_criteria not misreported as needs_intent");
+
+    snprintf(g_sse_state, sizeof(g_sse_state), "needs_intent");
+    g_sink_len = 0;
+    g_sink[0] = '\0';
+    CHECK(cli_ev_run("开始任务") == 1, "gate: needs_intent keeps exit code 1");
+    CHECK(strstr(g_sink, "\"status\":\"needs_intent\"") != NULL,
+          "gate: needs_intent preserved");
+
+    cli_ev_io_set(NULL, NULL);
+    if (saved_stdin >= 0) {
+        dup2(saved_stdin, 0);
+        close(saved_stdin);
+    }
+}
+
 int main(void)
 {
     if (mock_start() != 0) {
@@ -424,6 +496,7 @@ int main(void)
     test_approve_selfcheck();
     test_pending_view();
     test_ev_in_bridge();
+    test_ev_gate_state();
     test_gateway_offline();
 
     mock_stop();
