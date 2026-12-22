@@ -114,6 +114,17 @@ jobs:
             sleep $((attempt * 20))
           done
 
+      # fixture pin 必须与声明批次的兄弟仓 gitlink 同批：pin 落后时构建腿
+      # 编译旧快照，判据却按新基线对账，判的与测的不是同一棵树。判据对象
+      # 取钉定后的 agentrt 树，不取触发者工作区。
+      - name: Check fixture pins against declared batch
+        run: |
+          set -euo pipefail
+          bash .github/scripts/check-fixture-pins.sh --selftest
+          bash .github/scripts/check-fixture-pins.sh \
+            "$RUNNER_TEMP/airymaxhub/agent-workload/agentrt" \
+            --pins-tsv "$RUNNER_TEMP/airy-pins.tsv"
+
       - name: Run quality gates over the declared batch
         env:
           QUALITY_GATE_BUILD_DIR: ${{ runner.temp }}/chain-gate-build

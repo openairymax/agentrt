@@ -563,6 +563,14 @@ jobs:
           python3 .github/scripts/check-gate-invocation.py --selftest
           python3 .github/scripts/check-gate-invocation.py
 
+      # lf-gate-fixture 的三个兄弟仓 pin 与伞仓 gitlink 的一致性：pin 落后
+      # （伞仓已前推、pin 未跟）判红，pin 领先（指针链前推在途）放行并留
+      # 警告。先跑七例自检，防判据自身被删空。
+      - name: Fixture pin consistency
+        run: |
+          bash .github/scripts/check-fixture-pins.sh --selftest
+          bash .github/scripts/check-fixture-pins.sh .
+
       # 降级白名单判据自身也要先自检：合规树与「判据被删空」在输出上无法
       # 区分，故用四组反例（未登记 / 已登记 / 无降级 / 日志缺席）各注入一次。
       - name: Degraded gates allowlist selftest

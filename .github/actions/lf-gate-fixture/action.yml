@@ -199,7 +199,11 @@ inputs:
     # （0.1.21 TUI 修复面，含 doctor 按 api_format 选择 x-api-key /
     # anthropic-version 探测头）。同步前推 agentrt/latest/airymaxrt，AF1
     # 双面一致判据保持成立。
-    default: 'bd375701d0cd5b81d079295e872c895a658f0c04'
+    # 260fc610：前推至 sdk main HEAD（260fc610），tui gitlink 由 9cf22159 到
+    # 2af7c79c（D-13 任务态收口到服务端 agent.turns 恢复，删除本地
+    # task_state.json；hall 注释对齐事件账本）。启动器 scripts/airymaxrt
+    # 两 pin 零差异，AF1 双面判据不因本前推而变。
+    default: '260fc610fc960c0052f98d380ca39599599a15f7'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -731,7 +735,10 @@ inputs:
     # b9240fb4：登记 C-19 槽位降级留证（0ad407d7fc13）的 facade SLOC
     # （87888 -> 87909）与 agent_d LOC 上限（12836 -> 12861）增量；不同步
     # 则 Gate 18/42 判超账、LocCeiling 判「grew beyond registered」。
-    default: 'b9240fb41fa0da6e8de5a2a5616f0d7d4fd12783'
+    # e6475c66：收敛 GCCP 门禁整改后的基线（function-name 收敛、g26/g30
+    # 基线、v16 LOC 预算/上限棘轮）；与伞仓 gitlink 对齐，避免门禁按旧快照
+    # 判超账。
+    default: 'e6475c6622735587e8c206ec4b8a6e3ff861c7fe'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -1143,7 +1150,10 @@ inputs:
     # dd07fc82：cognition 线程安全测试在无 LLM 环境显式关闭 GRAD（C-19
     # fail-closed 后四个工作线程全部 -110）；仅测试面，判据消费与装配输入
     # 零差异。旧 pin 6bb0a73 未含该修复，构建腿取旧快照长期判红。
-    default: 'dd07fc8245e6d3efca656f2e41656cf020387781'
+    # e654e23a：gateway-dispatch 看板只从 hall 事件账本派生（C-18 单一事实
+    # 源），删除已无写入方的 work_hall_state.json 读取分支；构建输入同步
+    # 到新快照，看板不再出现陈旧第二事实源。
+    default: 'e654e23a19c6cde3033a9ef755d50ccf8d26e00b'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
