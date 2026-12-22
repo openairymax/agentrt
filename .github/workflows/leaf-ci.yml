@@ -1,0 +1,396 @@
+name: Leaf CI
+
+# CI 收口（2026-12）：整个 agent-workload 的流水线宿主只保留本仓
+# （agentrt/.github）。原先 16 个管理仓/叶仓各自的 .github 检查由本组
+# 工作流承接（本文件 5 个作业 + leaf-sdk-ci.yml + leaf-tui-ci.yml），
+# 不复刻第二份门禁：
+#   ecosystem-validate  → compileall + YAML/JSON 解析 + 测试面存在性 +
+#                          manager/prompts/skills 许可/README/NOTICE
+#   ecosystem-pytest    → agents/manager/markets/skills 全量 pytest
+#   products-assembly   → 五模块非空 / gitlink 与 .gitmodules 一致 / C 源码面
+#   memoryrovol-eula    → memoryrovol 许可标识（SPHARX EULA）
+#   daemons-leaf-gates  → daemons 新提交卫生（pin 变化区间）+ 伞仓 pin 与
+#                          Build & Test 结论（定时/dispatch 面）
+#
+# 取料不跟叶仓 tip：统一按伞仓（airymaxhub）gitlink 链解析出的钉定快照
+# （.github/scripts/leaf-dataset.sh 复用 resolve-input-pins.sh /
+# apply-input-pins.sh），与 quality-gate 同一份指针权威。
+#
+# 触发面注记：叶仓已无自身流水线，其新提交经镜像同步与伞仓指针推进后才
+# 进入本工作流；定时巡检（schedule）兜底指针推进与判定收敛。
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
+      - 'docs/**'
+  pull_request:
+  repository_dispatch:
+    types: [leaf-ci]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ecosystem-validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (ecosystem)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" ecosystem
+
+      - name: Compile all modules (syntax gate)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem
+        run: python3 -m compileall -q agents markets prompts skills manager
+
+      - name: Parse all YAML/JSON payloads
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem
+        run: |
+          pip install pyyaml --quiet
+          python3 - <<'EOF'
+          import glob, json, sys
+          import yaml
+          bad = []
+          for f in sorted(glob.glob('**/*.yaml', recursive=True)
+                          + glob.glob('**/*.yml', recursive=True)):
+              if '.github/' in f:
+                  continue
+              try:
+                  yaml.safe_load(open(f, encoding='utf-8'))
+              except Exception as exc:
+                  bad.append(f'{f}: {exc}')
+          for f in sorted(glob.glob('**/*.json', recursive=True)):
+              try:
+                  json.load(open(f, encoding='utf-8'))
+              except Exception as exc:
+                  bad.append(f'{f}: {exc}')
+          if bad:
+              print('\n'.join(bad), file=sys.stderr)
+              sys.exit(1)
+          print('[OK] all yaml/json payloads parse')
+          EOF
+
+      - name: Test suites must exist (fail-closed)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem
+        run: |
+          for m in agents manager markets skills; do
+            [ -d "$m/tests" ] || { echo "::error::$m/tests missing"; exit 1; }
+          done
+          echo '[OK] four module test suites present'
+
+      - name: Module license and metadata checks
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem
+        run: |
+          rc=0
+          for m in manager prompts skills; do
+            if [ -f "$m/LICENSE" ]; then
+              echo "[OK] $m/LICENSE"
+            else
+              echo "::error::$m/LICENSE missing"
+              rc=1
+            fi
+            if [ -f "$m/README.md" ] || [ -f "$m/README_zh.md" ]; then
+              echo "[OK] $m README present"
+            else
+              echo "::warning::$m README missing"
+            fi
+            if [ -f "$m/NOTICE" ]; then
+              echo "[OK] $m NOTICE present"
+            else
+              echo "::warning::$m NOTICE missing"
+            fi
+          done
+          exit $rc
+
+      - name: Registry drift check (prompts)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem/prompts
+        run: |
+          pip install pyyaml --quiet
+          python3 scripts/generate_registry.py --check
+          python3 scripts/validate_registry.py
+
+  ecosystem-pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (ecosystem + sdk-python)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" ecosystem sdk-python
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python3 -m pip install --quiet pytest pyyaml pytest-asyncio aiohttp requests
+
+      - name: Install agentrt python bindings (pinned sdk-python)
+        # skills 的运行时契约引用 agentrt.plugin_types；SSoT 在 pin 定的
+        # sdk-python 本地树，不走分支线 git+ 安装。
+        run: python3 -m pip install --quiet "$RUNNER_TEMP/leaf/snap/agent-workload/sdk/sdk-python"
+
+      - name: Run all module suites
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem
+        run: |
+          set -o pipefail
+          rc=0
+          for m in agents manager markets skills; do
+            echo "::group::pytest $m"
+            (cd "$m" && python3 -m pytest -q 2>&1 | tail -120) || rc=1
+            echo "::endgroup::"
+          done
+          exit $rc
+
+  products-assembly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (products)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" products
+
+      - name: Modules must be non-empty (fail-closed)
+        # memoryrovol 为 atomgit-only 模块（未镜像到 GitHub），pin 定的树里
+        # 其目录为空属部署事实，显式豁免；gitlink/.gitmodules 一致性仍覆盖它
+        # （纯 index 校验，不依赖拉取），其许可由 memoryrovol-eula 单独判。
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/products
+        run: |
+          for m in canary cognition cupolas gateway-dispatch language-policy; do
+            n=$(find "$m" -type f ! -path '*/.git/*' | wc -l)
+            [ "$n" -gt 0 ] || { echo "::error::$m is empty"; exit 1; }
+            echo "[OK] $m: $n files"
+          done
+
+      - name: gitlink and .gitmodules must agree
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/products
+        run: |
+          rc=0
+          for m in memoryrovol; do
+            git ls-files --stage "$m" | grep -q 160000 \
+              || { echo "::error::$m not a gitlink entry"; rc=1; }
+            grep -q "path = $m" .gitmodules \
+              || { echo "::error::$m missing from .gitmodules"; rc=1; }
+          done
+          exit $rc
+
+      - name: C source surface must exist (fail-closed)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/products
+        run: |
+          for m in canary cognition gateway-dispatch language-policy cupolas; do
+            ls "$m"/*.c "$m"/*.h >/dev/null 2>&1 \
+              || find "$m" -name '*.c' -o -name '*.h' | grep -q . \
+              || { echo "::error::$m has no C sources"; exit 1; }
+          done
+          echo '[OK] C source surface present in all modules'
+
+  memoryrovol-eula:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (products)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" products
+
+      - name: License check (MemoryRovol — SPHARX Commercial EULA)
+        # memoryrovol 是 atomgit-only 叶仓，不随 GitHub 镜像物化；按 products
+        # gitlink 钉定的提交从 atomgit 取料后判许可标识（fail-closed）。
+        env:
+          ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          snap="$RUNNER_TEMP/leaf/snap/agent-workload/products"
+          pin="$(git -C "$snap" ls-tree HEAD memoryrovol \
+            | awk '$2 == "commit" { print $3; exit }')"
+          [ -n "$pin" ] || { echo "::error::memoryrovol gitlink missing in products"; exit 1; }
+          url="https://atomgit.com/openairymax/memoryrovol.git"
+          if [ -n "${ATOMGIT_TOKEN:-}" ]; then
+            url="https://oauth2:${ATOMGIT_TOKEN}@atomgit.com/openairymax/memoryrovol.git"
+          fi
+          dest="$RUNNER_TEMP/memoryrovol"
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          git -C "$dest" init -q
+          git -C "$dest" remote add origin "$url"
+          git -C "$dest" fetch -q --depth 1 origin "$pin" \
+            || git -C "$dest" fetch -q origin "$pin" \
+            || { echo "::error::memoryrovol pin ${pin} unfetchable from atomgit"; exit 1; }
+          git -C "$dest" checkout -q FETCH_HEAD
+          if [ ! -f "$dest/LICENSE" ]; then
+            echo "::error::memoryrovol LICENSE missing"
+            exit 1
+          fi
+          if grep -q "LicenseRef-SPHARX-MemoryRovol-EULA" "$dest/LICENSE" 2>/dev/null \
+             || grep -q "SPHARX" "$dest/LICENSE" 2>/dev/null; then
+            echo "[OK] SPHARX EULA identifier found at pin ${pin}"
+          else
+            echo "::error::SPHARX EULA identifier not found in memoryrovol LICENSE"
+            exit 1
+          fi
+
+  daemons-leaf-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      - name: Daemons commit audit (pin transition range)
+        # 提交卫生只在 daemons pin 于本提交发生变化时有新增提交可审；定时跑
+        # 无 pin 变化则跳过。判据脚本与工具仓同源（tools 为公开仓）。
+        if: github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          set -euo pipefail
+          daemons_dir="$RUNNER_TEMP/daemons-audit"
+          git clone -q https://github.com/openairymax/daemons.git "$daemons_dir"
+          new_pin="$(git ls-tree HEAD daemons | awk '$2 == "commit" { print $3; exit }')"
+          [ -n "$new_pin" ] || { echo "::error::daemons gitlink missing"; exit 1; }
+
+          base_sha=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch -q origin "${{ github.base_ref }}" || true
+            base_sha="$(git merge-base HEAD "origin/${{ github.base_ref }}" 2>/dev/null || true)"
+          else
+            base_sha="$(git rev-parse HEAD^ 2>/dev/null || true)"
+          fi
+          old_pin=""
+          if [ -n "$base_sha" ]; then
+            old_pin="$(git ls-tree "$base_sha" daemons 2>/dev/null \
+              | awk '$2 == "commit" { print $3; exit }')"
+          fi
+          echo "daemons pin: old=${old_pin:-none} new=$new_pin"
+          if [ -n "$old_pin" ] && [ "$old_pin" = "$new_pin" ]; then
+            echo "[OK] daemons pin unchanged; no new leaf commits to audit"
+            exit 0
+          fi
+
+          git -C "$daemons_dir" checkout -q --detach "$new_pin" \
+            || { git -C "$daemons_dir" fetch -q origin "$new_pin" \
+                 && git -C "$daemons_dir" checkout -q --detach "$new_pin"; }
+          base="${old_pin}"
+          if [ -z "$base" ] || ! git -C "$daemons_dir" cat-file -e "${base}^{commit}" 2>/dev/null; then
+            git -C "$daemons_dir" fetch -q origin "${old_pin}" 2>/dev/null || true
+            if ! git -C "$daemons_dir" cat-file -e "${base}^{commit}" 2>/dev/null; then
+              base="$(git -C "$daemons_dir" rev-parse "${new_pin}^" 2>/dev/null || true)"
+            fi
+          fi
+
+          git clone -q --depth 1 https://github.com/openairymax/tools.git \
+            "$RUNNER_TEMP/airy-tools"
+          export AIRY_COMMIT_REPO="$daemons_dir"
+          if [ -n "$base" ]; then export AIRY_COMMIT_BASE="$base"; fi
+          bash "$RUNNER_TEMP/airy-tools/scripts/ci/quality/gates/g47-commit-audit.sh"
+
+      - name: Assert pin and umbrella verdict (schedule / dispatch)
+        # 单一判据：agentrt main 的 daemons gitlink 等于 daemons main 头，
+        # 且 agentrt 对该 pin 的 Build & Test 结论为 success。push 时不判：
+        # 伞仓尚未 bump，立即判 pin 必然误红。
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          set -euo pipefail
+          leaf="$(git ls-remote https://github.com/openairymax/daemons.git \
+            refs/heads/main | awk '{ print $1; exit }')"
+          [ -n "$leaf" ] || { echo "::error::cannot resolve daemons main head"; exit 1; }
+          UM="$RUNNER_TEMP/agentrt-um"
+          git clone -q --depth 1 https://github.com/openairymax/agentrt.git "$UM"
+          um_head="$(git -C "$UM" rev-parse HEAD)"
+          echo "agentrt main: $um_head"
+          echo "daemons head: $leaf"
+
+          rc=1
+          for attempt in $(seq 1 20); do
+            pinned="$(git -C "$UM" ls-tree HEAD daemons | awk '{ print $3 }')"
+            if [ "$pinned" != "$leaf" ]; then
+              echo "attempt $attempt: pin drift (agentrt pins $pinned)"
+              sleep 30
+              git -C "$UM" fetch -q --depth 1 origin main
+              git -C "$UM" reset -q --hard FETCH_HEAD
+              um_head="$(git -C "$UM" rev-parse HEAD)"
+              continue
+            fi
+            api="https://api.github.com/repos/openairymax/agentrt/actions/workflows/build-test.yml/runs"
+            auth=()
+            if [ -n "${GH_TOKEN:-}" ]; then
+              auth=(-H "Authorization: Bearer ${GH_TOKEN}")
+            fi
+            curl -sfL "${auth[@]}" -H 'Accept: application/vnd.github+json' \
+              "$api?head_sha=$um_head&per_page=20" \
+              -o "$RUNNER_TEMP/runs.json" || true
+            verdict="$(jq -r '
+              (.workflow_runs // []) as $r
+              | if ($r | length) == 0 then "missing|-|-"
+                else ($r | max_by(.id) | "\(.status)|\(.conclusion // "-")|\(.html_url)")
+                end' "$RUNNER_TEMP/runs.json" 2>/dev/null || echo 'missing|-|-')"
+            status="${verdict%%|*}"
+            rest="${verdict#*|}"
+            conclusion="${rest%%|*}"
+            url="${rest#*|}"
+            echo "attempt $attempt: run status=$status conclusion=$conclusion"
+            echo "run: $url"
+            if [ "$status" != "completed" ]; then
+              sleep 30
+              continue
+            fi
+            if [ "$conclusion" = "success" ]; then
+              echo "[OK] agentrt Build & Test is green for $leaf"
+              rc=0
+              break
+            fi
+            echo "::error::agentrt Build & Test concluded '$conclusion' for pin $leaf ($url)"
+            rc=1
+            break
+          done
+
+          if [ "$rc" -ne 0 ]; then
+            pinned="$(git -C "$UM" ls-tree HEAD daemons | awk '{ print $3 }')"
+            if [ "$pinned" != "$leaf" ]; then
+              echo "::error::daemons head $leaf is not pinned by agentrt main (pins $pinned); bump the submodule pointer to run integration verification"
+            fi
+            echo "::error::integration gate FAILED (pin/verdict not satisfied within the polling window)"
+            exit 1
+          fi
+          {
+            echo "### Daemons integration gate"
+            echo "- daemons head: \`$leaf\`"
+            echo "- agentrt main: \`$um_head\`"
+            echo "- verdict: Build & Test success"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,172 @@
+name: Leaf SDK CI
+
+# CI 收口（2026-12）：sdk 管理仓及其子仓（sdk-python / sdk-rust / console /
+# sdk-go / sdk-typescript / desktop / docker）原先各自 .github 的检查迁入
+# 本文件。取料统一按伞仓 gitlink 链解析出的钉定快照（leaf-dataset.sh），
+# 不跟各叶仓 tip；TUI 构建/测试（跨平台）在 leaf-tui-ci.yml。
+#
+# 作业分组：同语言/同工具链的检查合并为一个失败域，避免为每个子仓重复
+# 初始化数据集；组内任一子仓失败即整作业判红，不吞失败。
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
+      - 'docs/**'
+  pull_request:
+  repository_dispatch:
+    types: [leaf-ci]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sdk-python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (sdk-python)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk-python
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: License check and pytest
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/sdk-python
+        run: |
+          set -o pipefail
+          [ -f LICENSE ] || { echo "::error::sdk-python LICENSE missing"; exit 1; }
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet -e ".[test]"
+          python3 -m pytest tests/ -q
+
+  sdk-rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (sdk)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: License and test (sdk-rust)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/sdk-rust
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airy-rust-build
+        run: |
+          [ -f LICENSE ] || { echo "::error::sdk-rust LICENSE missing"; exit 1; }
+          cargo test --workspace --locked
+
+      - name: License and test (console)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/console
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airy-rust-build
+        run: |
+          [ -f LICENSE ] || { echo "::error::console LICENSE missing"; exit 1; }
+          cargo test --workspace --locked
+
+  sdk-go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (sdk)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: License and go test
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/sdk-go
+        run: |
+          [ -f LICENSE ] || { echo "::error::sdk-go LICENSE missing"; exit 1; }
+          go test ./...
+
+  sdk-node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (sdk)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: License, install and test (sdk-typescript)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/sdk-typescript
+        run: |
+          [ -f LICENSE ] || { echo "::error::sdk-typescript LICENSE missing"; exit 1; }
+          npm ci
+          npm test
+
+      - name: License, install and test (desktop)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/desktop
+        run: |
+          [ -f LICENSE ] || { echo "::error::desktop LICENSE missing"; exit 1; }
+          npm ci
+          npm run test:run
+
+  sdk-docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (sdk)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+
+      - name: License and docker definition presence
+        # 不强行跑容器测试；至少校验 LICENSE、Dockerfile.* 与 compose 定义存在。
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/docker
+        run: |
+          [ -f LICENSE ] || { echo "::error::sdk-docker LICENSE missing"; exit 1; }
+          ls Dockerfile* >/dev/null 2>&1 \
+            || { echo "::error::sdk-docker has no Dockerfile"; exit 1; }
+          ls -1 Dockerfile*
+          [ -f docker-compose.yml ] \
+            || { echo "::error::sdk-docker docker-compose.yml missing"; exit 1; }
+          echo '[OK] sdk-docker definitions present'

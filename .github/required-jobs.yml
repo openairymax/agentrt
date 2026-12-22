@@ -39,6 +39,23 @@ workflows:
     - ssot-registry-validate
   commit-audit.yml:
     - commit-audit
+  # CI 收口（2026-12）：16 个管理仓/叶仓的 .github 检查迁入本仓这三份
+  # 工作流（叶仓自身不再有流水线）。删改任一作业等于删改对应叶仓判据。
+  leaf-ci.yml:
+    - ecosystem-validate
+    - ecosystem-pytest
+    - products-assembly
+    - memoryrovol-eula
+    - daemons-leaf-gates
+  leaf-sdk-ci.yml:
+    - sdk-python
+    - sdk-rust
+    - sdk-go
+    - sdk-node
+    - sdk-docker
+  leaf-tui-ci.yml:
+    - tui-linux
+    - tui-macos
   macos-clean-host.yml:
     - clean-host
   mirror-release.yml:

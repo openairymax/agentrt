@@ -1,0 +1,107 @@
+name: Leaf TUI CI
+
+# CI 收口（2026-12）：sdk/tui 原 .github/workflows/build-test.yml 的
+# Linux/macOS 两腿迁入本文件。取料不再按分支线各自 checkout，而是按伞仓
+# gitlink 链解析出的钉定快照取整棵树：sdk/tui 与 sdk/sdk-rust 邻接关系
+# 由 sdk 管理仓自身布局天然满足（path 依赖 ../sdk-rust），commons 头文件
+# 与 VERSION 取自同一快照的 agent-workload/agentrt。
+#
+# 判据保持原貌：多字节字符边界、终端状态 panic 注入恢复与真实对话回放
+# （agent.run_stream v1 消费链）由两腿真实执行；Linux 腿额外跑 clippy
+# （-D warnings，含生产路径 unwrap/expect 门禁），且 clippy 先于测试，
+# 避免测试失败掩盖 lint 结论。
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - '**/*.md'
+      - 'docs/**'
+  pull_request:
+  repository_dispatch:
+    types: [leaf-ci]
+  workflow_dispatch:
+  schedule:
+    - cron: '47 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tui-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (sdk + agentrt)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Build
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/tui
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+        run: cargo build --workspace
+
+      - name: Clippy
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/tui
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/tui
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+        run: cargo test --workspace
+
+  tui-macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (sdk + agentrt)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/tui
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+        run: cargo build --workspace
+
+      - name: Test
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/tui
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+        run: cargo test --workspace
