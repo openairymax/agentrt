@@ -213,9 +213,7 @@ void cli_cmd_list(const char *tok);
 int cli_dispatch_command(const char *input, void *ctx);
 int cli_parse_args(int argc, char *argv[], const char **out_print_prompt);
 
-/* 中断指令词表 SSoT（airy_cli_exec.c）：执行期 stdin 轮询与交互应答共用，
- * 避免多处各持一份 quit/exit 列表而口径漂移。 */
-int cli_abort_word(const char *line);
+/* 清空本地对话历史视图（/clear 与新建会话共用）。 */
 void cli_history_clear(void);
 
 /* 会话恢复视图装配（cli_chat_session.c，0.1.17 R5-G5）：--continue/--resume

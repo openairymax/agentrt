@@ -28,14 +28,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#else
-#include <unistd.h>
-#include <poll.h>
-#endif
-
 void *cli_task_wait_worker(void *arg)
 {
     cli_task_wait_ctx_t *c = (cli_task_wait_ctx_t *)arg;
@@ -44,64 +36,6 @@ void *cli_task_wait_worker(void *arg)
     c->err = cli_dag_wait_remote(c->exec_id, &c->result);
     c->done = 1;
     return NULL;
-}
-
-/* 去尾换行；空行/全空白返回 0，否则返回去尾后长度。 */
-static size_t poll_trim_line(char *line)
-{
-    size_t n = strlen(line);
-
-    while (n > 0 && (line[n - 1] == '\n' || line[n - 1] == '\r'))
-        line[--n] = '\0';
-    if (n == 0)
-        return 0;
-    size_t nz = 0;
-    while (nz < n && (line[nz] == ' ' || line[nz] == '\t'))
-        nz++;
-    return (nz == n) ? 0 : n;
-}
-
-/* 中断指令：quit/exit/stop/取消…（执行期轮询与 GCCP 应答共用同一词表）。 */
-int cli_abort_word(const char *line)
-{
-    static const char *const k_abort[] = {
-        "quit", "exit", "abort", "stop", "cancel", "打断", "停止", "取消",
-    };
-    for (size_t i = 0; i < sizeof(k_abort) / sizeof(k_abort[0]); i++) {
-        if (strcmp(line, k_abort[i]) == 0)
-            return 1;
-    }
-    return 0;
-}
-
-int cli_task_poll_input(void)
-{
-    if (g_cli_print_mode || g_cli_json_mode)
-        return 0;
-#ifndef _WIN32
-    struct pollfd pfd;
-    pfd.fd = STDIN_FILENO;
-    pfd.events = POLLIN;
-    pfd.revents = 0;
-    int r = poll(&pfd, 1, 0);
-    if (r <= 0 || !(pfd.revents & POLLIN))
-        return 0;
-    char line[4096];
-    if (!fgets(line, sizeof(line), stdin))
-        return 0;
-    if (poll_trim_line(line) == 0)
-        return 0;
-    if (cli_abort_word(line)) {
-        g_cli_cancel = 1;
-        return -1;
-    }
-    cli_print_line("For Thee", line);
-    (void)cli_chat_reply(line);
-    return 1;
-#else
-    (void)0;
-    return 0;
-#endif
 }
 
 #ifdef AIRY_HAS_CJSON

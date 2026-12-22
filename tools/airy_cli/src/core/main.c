@@ -310,28 +310,13 @@ static void cli_language_policy(const char *input)
 static int cli_turn(cli_loop_t *l)
 {
     uint64_t t0 = cli_now_ms();
-    int is_task;
 
     cli_print_status("For Thee", l->input);
 #ifdef AIRY_HAS_CJSON
     cli_language_policy(l->input);
 #endif
-    /* 4.0b Blueprint scheduling three-tier routing（0.1.9 M3：经
-     * gateway → sched_d sched.plan RPC，CLI 不再持有本地 roadmap） */
-    if (cli_blueprint_fastpath(l->input, t0))
-        return 0;
-    is_task = cli_classify_input(l->input);
-    cli_trace("intent", "%s", is_task ? "task" : "chat");
-    if (is_task == 0) {
-        char metrics[192];
-        int failed = cli_chat_reply(l->input) != 0;
-
-        cli_chat_usage_metrics(metrics, sizeof(metrics));
-        cli_print_turn(cli_now_ms() - t0, metrics[0] ? metrics : NULL);
-        return failed;
-    }
-    /* === 任务回合：认知规划（gateway → think_d）→ DAG 适配 → 提交 →
-     * 轮询 → 等待 → 结果汇总（airy_cli_taskflow.c） === */
+    /* C-15：所有输入统一提交 task.submit，chat/task 裁决在 agent_d 完成；
+     * 入口不做本地分类，也不做蓝图缓存短路（避免绕过门禁与任务账本）。 */
     return cli_run_task_pipeline(&l->rt, l->input, t0) != 0;
 }
 

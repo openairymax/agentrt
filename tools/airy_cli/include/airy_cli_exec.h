@@ -3,7 +3,7 @@
 
 /**
  * @file airy_cli_exec.h
- * @brief Task execution helpers: background wait, stdin polling, result rendering.
+ * @brief Task execution helpers: background wait, result rendering, unified submit.
  *
  * Extracted from main.c.  The main loop calls these during the task
  * execution phase (submit → poll → wait → result summary).
@@ -24,8 +24,8 @@
 extern "C" {
 #endif
 
-/* Background wait context: the wait runs on a worker thread so the main
- * thread can poll stdin for user interruption / interjected chat. */
+/* Background wait context: the wait runs on a worker thread while the main
+ * thread waits for the remote DAG to finish (SIGINT sets g_cli_cancel). */
 typedef struct {
     const char *exec_id;
     airy_err_t err;
@@ -36,12 +36,6 @@ typedef struct {
 /* Thread worker: drives the remote DAG (gateway → sched_d) to completion.
  * Set ctx->done on return. */
 void *cli_task_wait_worker(void *arg);
-
-/* Poll stdin during task execution.  Returns:
- *   0  = no input
- *  -1  = interrupt requested (g_cli_cancel set)
- *  +1  = interjected chat rendered, task continues */
-int cli_task_poll_input(void);
 
 /* Render the task result (JSON parse for real success/failure, metrics).
  * Returns 1 when the task truly succeeded (caller uses this for L2 cache
