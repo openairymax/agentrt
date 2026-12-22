@@ -244,6 +244,57 @@ static int task_gate_step(const char *status, cJSON *res, int *confirmed, cJSON 
     }
     return 0;
 }
+
+/* 单轮提交：失败已就地打印并按网关错误收口，返回 NULL。 */
+static cJSON *task_submit(const char *input, const cJSON *messages,
+                          int confirmed, const cJSON *criteria)
+{
+    cJSON *params = task_request(input, messages, confirmed, criteria);
+    cJSON *res = NULL;
+    char line[256];
+
+    if (!params) {
+        cli_print_line("Super Agent", "任务提交失败：内存不足");
+        return NULL;
+    }
+    cli_print_status("Sub agent_d Agent", "task.submit（plan-execute）");
+    if (cli_gw_json("task.submit", params, CLI_TASK_SUBMIT_TIMEOUT_MS, &res) != 0 || !res) {
+        const char *err = cli_gw_err_take();
+        snprintf(line, sizeof(line), "任务提交失败：%s",
+                 (err && err[0]) ? err : "网关不可达或任务服务未就绪");
+        cli_print_line("Super Agent", line);
+        cJSON_Delete(res);
+        return NULL;
+    }
+    return res;
+}
+
+/* 终态收口：打印任务状态与正文，落对话历史并回填本轮成败。 */
+static void task_finish(cJSON *res, const char *input, int *failed)
+{
+    const char *status = task_str(res, "status");
+    const char *task_id = task_str(res, "task_id");
+    const char *mode = task_str(res, "mode");
+    const char *reason = task_str(res, "mode_reason");
+    const char *resp = task_str(res, "response");
+    char line[256];
+
+    cli_trace("task", "id=%s mode=%s reason=%s status=%s", task_id, mode, reason, status);
+    snprintf(line, sizeof(line), "task=%s mode=%s%s%s", task_id, mode,
+             reason[0] ? " · " : "", reason[0] ? reason : "");
+    cli_print_status("Sub agent_d Agent", line);
+    /* C-17：unverified 表示内容可交付但判据未取证，与 TUI 同口径：
+     * 保留对话历史，但本轮按未完成返回非 0，脚本不得当成功。 */
+    int ok = task_result_ok(res);
+    if (strcmp(status, "unverified") == 0)
+        cli_print_status("Super Agent", "任务未验证：判据未完成取证，正文已交付。");
+    task_show_result(res);
+    if (resp[0] && (ok || strcmp(status, "unverified") == 0)) {
+        cli_history_add("user", input, NULL);
+        cli_history_add("assistant", resp, NULL);
+    }
+    *failed = ok ? 0 : 1;
+}
 #endif /* AIRY_HAS_CJSON */
 
 int cli_run_task_pipeline(cli_runtime_ctx_t *rt, const char *input, uint64_t turn_start)
@@ -255,7 +306,6 @@ int cli_run_task_pipeline(cli_runtime_ctx_t *rt, const char *input, uint64_t tur
     cJSON *criteria = NULL;
     int confirmed = 0;
     int failed = 1;
-    char line[256];
 
     if (!messages) {
         cli_print_line("Super Agent", "任务提交失败：内存不足");
@@ -265,56 +315,19 @@ int cli_run_task_pipeline(cli_runtime_ctx_t *rt, const char *input, uint64_t tur
 
     /* 最多三轮：初始提交 → 目标确认 → 示例判据确认；任一步拒绝即收口。 */
     for (int round = 0; round < 3; round++) {
-        cJSON *params = task_request(input, messages, confirmed, criteria);
-        cJSON *res = NULL;
-
-        if (!params) {
-            cli_print_line("Super Agent", "任务提交失败：内存不足");
+        cJSON *res = task_submit(input, messages, confirmed, criteria);
+        if (!res)
             break;
-        }
-        cli_print_status("Sub agent_d Agent", "task.submit（plan-execute）");
-        if (cli_gw_json("task.submit", params, CLI_TASK_SUBMIT_TIMEOUT_MS, &res) != 0 || !res) {
-            const char *err = cli_gw_err_take();
-            snprintf(line, sizeof(line), "任务提交失败：%s",
-                     (err && err[0]) ? err : "网关不可达或任务服务未就绪");
-            cli_print_line("Super Agent", line);
-            cJSON_Delete(res);
-            break;
-        }
-
-        const char *status = task_str(res, "status");
-        const char *task_id = task_str(res, "task_id");
-        const char *mode = task_str(res, "mode");
-        const char *reason = task_str(res, "mode_reason");
-        cli_trace("task", "id=%s mode=%s reason=%s status=%s", task_id, mode, reason, status);
-
-        int gate = task_gate_step(status, res, &confirmed, &criteria);
+        int gate = task_gate_step(task_str(res, "status"), res, &confirmed, &criteria);
         if (gate > 0) {
             cJSON_Delete(res);
             continue;
         }
         if (gate < 0) {
-            failed = 1;
             cJSON_Delete(res);
             break;
         }
-
-        snprintf(line, sizeof(line), "task=%s mode=%s%s%s", task_id, mode,
-                 reason[0] ? " · " : "", reason[0] ? reason : "");
-        cli_print_status("Sub agent_d Agent", line);
-        /* C-17：unverified 表示内容可交付但判据未取证，与 TUI 同口径：
-         * 保留对话历史，但本轮按未完成返回非 0，脚本不得当成功。 */
-        int ok = task_result_ok(res);
-        if (strcmp(status, "unverified") == 0)
-            cli_print_status("Super Agent", "任务未验证：判据未完成取证，正文已交付。");
-        task_show_result(res);
-
-        const char *resp = task_str(res, "response");
-        if (resp[0] && (ok || strcmp(status, "unverified") == 0)) {
-            cli_history_add("user", input, NULL);
-            cli_history_add("assistant", resp, NULL);
-        }
-        failed = ok ? 0 : 1;
+        task_finish(res, input, &failed);
         cJSON_Delete(res);
         break;
     }
