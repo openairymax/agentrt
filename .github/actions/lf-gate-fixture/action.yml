@@ -207,11 +207,12 @@ inputs:
     # 恢复与 paused 续跑入口，以及 800613cdaa40 的 clippy 修复），tui
     # gitlink 由 2af7c79c 到 2ad7190efe75。启动器 scripts/airymaxrt 两 pin
     # 零差异，AF1 双面判据不因本前推而变。
-    # 851a459d：前推至 sdk main HEAD（含 tui 3d7b52a/58a4f28 的编译与告警
-    # 修复：文本轮 json 宏限定 serde_json 路径、memory 拆件后移除未使用
-    # Local 导入并补 SPDX 头）。启动器 scripts/airymaxrt 两 pin 零差异，
-    # AF1 双面判据不因本前推而变。
-    default: '851a459dddafb9301d6189d0664d35339f2e76bd'
+    # 9944c191：前推至 sdk main HEAD（含 tui 3d7b52a/58a4f28/755d87d 的
+    # 编译与告警修复：文本轮 json 宏限定 serde_json 路径、memory 拆件后
+    # 移除未使用 Local 导入、补 SPDX 头并在测试模块补回 Local 导入）。
+    # 启动器 scripts/airymaxrt 与 latest/airymaxrt 已同步一致，AF1 双面
+    # 判据保持成立。
+    default: '9944c191430880924544620a0f98bf197096cb90'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
