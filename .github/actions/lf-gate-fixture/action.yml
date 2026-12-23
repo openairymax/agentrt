@@ -212,7 +212,9 @@ inputs:
     # 后移除未使用 Local 导入、补 SPDX 头、测试模块补回 Local 导入，以及
     # const 块内编译期断言）。启动器 scripts/airymaxrt 与
     # latest/airymaxrt 已同步一致，AF1 双面判据保持成立。
-    default: '4fce60ae0aab6eb748b1ef9dc2ac96c327cf664e'
+    # 7dc7b8c4：sdk main 前推 desktop gitlink 至 4d4faa5（模板显式
+    # apiFormat 适配，匹配 llm_d 移除厂商名协议推断后的线格式要求）。
+    default: '7dc7b8c4d4325926df315a7a3a966e46cb5e175b'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -754,7 +756,10 @@ inputs:
     # 3e8e1414：同步伞仓 gitlink 至 T11 TUI 协议面台账修复（send_query 次参
     # 提取与动态模板识别）。旧 pin 0c9875d1 落后于伞仓，ci-consistency 恒判
     # 漏 bump；判据消费面与基线无实质变更。
-    default: '3e8e141452c9cfc10b73ee740ac6c69fc0a781b5'
+    # 9b217bc0：0.1.21 quality-gate 收口基线（function-name 台账收敛，
+    # llm_d ceiling 清理过渡登记 12282，core/facade pin 78430/89487）；
+    # 不同步则 Gate 18/42/LocCeiling 按旧账判红。
+    default: '9b217bc0b4f345abb1e764faf2e5e523d62d377b'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
