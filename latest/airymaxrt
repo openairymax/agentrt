@@ -968,11 +968,15 @@ rel_prune() {
 }
 
 rel_env_write() {
-    local rel="$1" ver="$2" sha="$3"
+    local rel="$1" ver="$2" sha="$3" bid=""
+    bid="$(sed -n 's/^AIRY_BUILD_ID=//p' "$rel/release.env" 2>/dev/null | head -1)"
+    [ -n "$bid" ] || bid="$(sed -n 's/^AIRY_BUILD_ID=\([A-Za-z0-9._-]\{1,120\}\)$/\1/p' \
+        "$rel/share/agentrt/build.env" 2>/dev/null | head -1)"
     {
         printf 'AIRY_VERSION=%s\n' "$ver"
         [ -n "$sha" ] && printf 'AIRY_ARTIFACT_SHA256=%s\n' "$sha"
         printf 'AIRY_RELEASE_ID=%s\n' "$(basename "$rel")"
+        [ -n "$bid" ] && printf 'AIRY_BUILD_ID=%s\n' "$bid"
     } > "$rel/release.env"
 }
 
@@ -1078,6 +1082,50 @@ upd_boot_recover() {
     upd_lock_rel
 }
 
+# 安装清单刷新（与 install.sh manifest_write 同格式）：升级/回滚后 status --json
+# 与卸载必须看到当前版本的逐件摘要，否则清单陈旧会把整版二进制标成 drift。
+upd_manifest_write() {
+    local h="$1" r env tmp lst f rel sz sha mut bid first=1 rc=0
+    r="$(rel_cur_id)"
+    [ -n "$r" ] || r="$(sed -n 's/^AIRY_VERSION=v//p' "${h}/config/install.env" 2>/dev/null | head -1)"
+    [ -n "$r" ] || return 1
+    env="${h}/current/release.env"
+    [ -f "$env" ] || env="${h}/release.env"
+    bid="$(sed -n 's/^AIRY_BUILD_ID=//p' "$env" 2>/dev/null | head -1)"
+    tmp="${h}/.install-manifest.json.$$"
+    lst="${tmp}.lst"
+    {
+        for f in config keys modules scripts bin lib include share; do
+            [ -e "${h}/${f}" ] || continue
+            find "${h}/${f}/" \( -type f -o -type l \) 2>/dev/null
+        done
+    } | LC_ALL=C sort -u > "$lst" || rc=1
+    if [ "$rc" = "0" ]; then
+        {
+            printf '{\n  "schema": 1,\n'
+            printf '  "release": "%s",\n' "$r"
+            printf '  "build": "v%s %s",\n' "$r" "${bid:-release=unknown}"
+            printf '  "release_env_sha256": "%s",\n' "$(sha256_file "$env")"
+            printf '  "entries": [\n'
+            while IFS= read -r f; do
+                rel="${f#"${h}"/}"
+                [ -n "$rel" ] || continue
+                case "$rel" in *[\"\\]*) continue ;; esac
+                sz="$(wc -c < "$f" 2>/dev/null | tr -d ' ')"
+                sha="$(sha256_file "$f")"
+                if [ "$rel" = "config/profile.env" ]; then mut=', "mutable": 1'; else mut=''; fi
+                [ "$first" = "1" ] || printf ',\n'
+                printf '  {"path": "%s", "size": %s, "sha256": "%s", "tag": "tag:%s"%s}' \
+                    "$rel" "${sz:-0}" "$sha" "$r" "$mut"
+                first=0
+            done < "$lst"
+            printf '\n  ]\n}\n'
+        } > "$tmp" && mv -f "$tmp" "${h}/install-manifest.json" || rc=1
+    fi
+    rm -f "$lst" "$tmp"
+    return "$rc"
+}
+
 apply_package() {
     local tarball="$1" expect_sha="$2" arch="$(detect_arch)"
     find "$AIRY_HOME/releases" -maxdepth 1 -name '.staging.*' -mtime +0 -exec rm -rf {} + 2>/dev/null || true
@@ -1157,17 +1205,28 @@ apply_package() {
             [ -f "$f" ] || continue
             b="$(basename "$f")"
             case "$b" in
-                secrets.env) continue ;;
-                agentrt.yaml|model.yaml|permission_rules.yaml)
-                    cp -f "$f" "$AIRY_HOME/config/$b" 2>/dev/null || true
-                    log info "config 模板已随更新刷新: $b" ;;
-                *) [ -f "$AIRY_HOME/config/$b" ] || cp -f "$f" "$AIRY_HOME/config/" 2>/dev/null || true ;;
+                secrets.env|install.env) continue ;;
             esac
+            if [ -f "$AIRY_HOME/config/$b" ]; then
+                log info "已有用户配置，保留: $b"
+            else
+                cp -f "$f" "$AIRY_HOME/config/$b" 2>/dev/null || true
+                log info "config 模板已部署: $b"
+            fi
         done
     fi
-    if [ -f "$AIRY_HOME/config/permission_rules.yaml" ]; then
+    if [ -f "$AIRY_HOME/config/permission_rules.yaml" ] \
+       || [ -f "$rel/config/cupolas/permission_rules.yaml" ]; then
         mkdir -p "$AIRY_HOME/config/cupolas"
-        cp -f "$AIRY_HOME/config/permission_rules.yaml" "$AIRY_HOME/config/cupolas/permission_rules.yaml" 2>/dev/null || true
+        if [ ! -f "$AIRY_HOME/config/cupolas/permission_rules.yaml" ]; then
+            if [ -f "$rel/config/cupolas/permission_rules.yaml" ]; then
+                cp -f "$rel/config/cupolas/permission_rules.yaml" \
+                    "$AIRY_HOME/config/cupolas/permission_rules.yaml" 2>/dev/null || true
+            else
+                cp -f "$AIRY_HOME/config/permission_rules.yaml" \
+                    "$AIRY_HOME/config/cupolas/permission_rules.yaml" 2>/dev/null || true
+            fi
+        fi
         chmod 600 "$AIRY_HOME/config/cupolas/permission_rules.yaml" 2>/dev/null || true
     fi
     [ -f "$rel/keys/agentrt.asc" ] && cp -f "$rel/keys/agentrt.asc" "$AIRY_HOME/keys/" 2>/dev/null || true
@@ -1208,6 +1267,7 @@ apply_package() {
             log warn "入口启动器恢复失败，请运行 install.sh --reinstall"
         fi
     fi
+    upd_manifest_write "$AIRY_HOME" || log warn "安装清单刷新失败（status/卸载可能读到旧版本）"
     rel_prune
     upd_lock_rel
     log ok "更新完成: v${new_ver}（重跑 airymaxrt 生效）"
@@ -1294,6 +1354,7 @@ airymaxrt_update() {
             upd_lock_rel; return 1
         fi
         upd_env_sync "$rb"
+        upd_manifest_write "$AIRY_HOME" || log warn "安装清单刷新失败（不影响回滚）"
         upd_intent_clear
         stop_running_daemons
         # 回滚是终态动作：移除被放弃版本，防止再次回滚乒乓回切到已知损坏版本
