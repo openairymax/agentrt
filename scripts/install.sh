@@ -970,7 +970,15 @@ install_binary() {
     [ -d "${extracted}/include" ] && cp -rf "${extracted}/include" "${rel_dir}/include" 2>/dev/null || true
     [ -d "${extracted}/share" ] && cp -rf "${extracted}/share" "${rel_dir}/share" 2>/dev/null || true
     if [ -d "${extracted}/config" ]; then
-        cp -f "${extracted}"/config/* "${AIRY_HOME}/config/" 2>/dev/null || true
+        mkdir -p "${AIRY_HOME}/config"
+        local _cf _cb
+        for _cf in "${extracted}"/config/*; do
+            [ -f "$_cf" ] || continue
+            _cb="$(basename "$_cf")"
+            case "$_cb" in secrets.env|install.env) continue ;; esac
+            [ -f "${AIRY_HOME}/config/$_cb" ] && continue
+            cp -f "$_cf" "${AIRY_HOME}/config/$_cb" 2>/dev/null || true
+        done
     fi
     if [ -f "${extracted}/keys/agentrt.asc" ]; then
         mkdir -p "${AIRY_HOME}/keys"
