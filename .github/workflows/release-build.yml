@@ -583,7 +583,22 @@ jobs:
           VCPKG_BINARY_SOURCES: "clear;files,${{ runner.temp }}/vcpkg-cache,readwrite"
         run: |
           # vcpkg 包名：curl（非 libcurl）、libmicrohttpd/libwebsockets（带 lib- 前缀）
-          vcpkg install sqlite3 cjson curl openssl zlib libmicrohttpd libwebsockets libevent nghttp2 --triplet x64-windows
+          $pkgs = @('sqlite3', 'cjson', 'curl', 'openssl', 'zlib',
+                    'libmicrohttpd', 'libwebsockets', 'libevent', 'nghttp2')
+          $ok = $false
+          for ($i = 1; $i -le 3; $i++) {
+            & vcpkg install @pkgs --triplet x64-windows
+            if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            Write-Host "vcpkg x64 install attempt $i failed (exit $LASTEXITCODE); retrying"
+            Start-Sleep -Seconds 15
+          }
+          if (-not $ok) { throw 'vcpkg x64 install failed after 3 attempts' }
+          # 防止下游 rustup 成功掩盖失败或漏装：逐包核对已安装清单
+          $listed = (& vcpkg list --triplet x64-windows) -join "`n"
+          $miss = @($pkgs | Where-Object { $listed -notmatch "(?m)^$($_)(\[|:)" })
+          if ($miss.Count -gt 0) {
+            throw "vcpkg x64 packages missing after install: $($miss -join ', ')"
+          }
           # Rust 工具链（agentrt-tui 完全体包组件）
           Invoke-WebRequest -Uri https://win.rustup.rs/x86_64 -OutFile "$env:TEMP\rustup-init.exe"
           & "$env:TEMP\rustup-init.exe" -y --profile minimal --default-toolchain stable
@@ -749,7 +764,22 @@ jobs:
         run: |
           # port 清单与 x64 腿一致（nghttp2：HTTP/2 在 Windows 禁用仍入清单
           # 保持两腿依赖面同构），仅 triplet 换 x86-windows
-          vcpkg install sqlite3 cjson curl openssl zlib libmicrohttpd libwebsockets libevent nghttp2 --triplet x86-windows
+          $pkgs = @('sqlite3', 'cjson', 'curl', 'openssl', 'zlib',
+                    'libmicrohttpd', 'libwebsockets', 'libevent', 'nghttp2')
+          $ok = $false
+          for ($i = 1; $i -le 3; $i++) {
+            & vcpkg install @pkgs --triplet x86-windows
+            if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            Write-Host "vcpkg x86 install attempt $i failed (exit $LASTEXITCODE); retrying"
+            Start-Sleep -Seconds 15
+          }
+          if (-not $ok) { throw 'vcpkg x86 install failed after 3 attempts' }
+          # 防止下游 rustup 成功掩盖失败或漏装：逐包核对已安装清单
+          $listed = (& vcpkg list --triplet x86-windows) -join "`n"
+          $miss = @($pkgs | Where-Object { $listed -notmatch "(?m)^$($_)(\[|:)" })
+          if ($miss.Count -gt 0) {
+            throw "vcpkg x86 packages missing after install: $($miss -join ', ')"
+          }
           # Rust 工具链（宿主 x64）+ i686-pc-windows-msvc target（TUI 32 位产物）
           # i586（tier 2）在 hotfix 发行常缺 std 二进制；i686 为 tier 1 随
           # 每个发行必发，部署面无差
