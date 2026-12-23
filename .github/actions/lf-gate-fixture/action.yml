@@ -207,7 +207,11 @@ inputs:
     # 恢复与 paused 续跑入口，以及 800613cdaa40 的 clippy 修复），tui
     # gitlink 由 2af7c79c 到 2ad7190efe75。启动器 scripts/airymaxrt 两 pin
     # 零差异，AF1 双面判据不因本前推而变。
-    default: '800613cdaa40d55b32ec9e81f643bb16ca1d030c'
+    # 851a459d：前推至 sdk main HEAD（含 tui 3d7b52a/58a4f28 的编译与告警
+    # 修复：文本轮 json 宏限定 serde_json 路径、memory 拆件后移除未使用
+    # Local 导入并补 SPDX 头）。启动器 scripts/airymaxrt 两 pin 零差异，
+    # AF1 双面判据不因本前推而变。
+    default: '851a459dddafb9301d6189d0664d35339f2e76bd'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -746,7 +750,10 @@ inputs:
     # 修复的 LOC 棘轮增量（facade 88107 -> 88109、agent_d 12977 -> 12981，
     # RATCHET-JUSTIFY 随该提交）；不 bump 则 LocBudget/LocCeiling 按旧账
     # 判超、ci-consistency 判 pin 落后。
-    default: '0c9875d10e3d9129fb01a9514d97d4f57ac5f815'
+    # 3e8e1414：同步伞仓 gitlink 至 T11 TUI 协议面台账修复（send_query 次参
+    # 提取与动态模板识别）。旧 pin 0c9875d1 落后于伞仓，ci-consistency 恒判
+    # 漏 bump；判据消费面与基线无实质变更。
+    default: '3e8e141452c9cfc10b73ee740ac6c69fc0a781b5'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
