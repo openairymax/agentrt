@@ -13,6 +13,7 @@
 
 #include "cli_ev.h"
 #include "cli_gw.h"
+#include "cli_timeout.h"
 #include "cli_render.h"
 #include "airy_memory.h"
 #include "string_compat.h"
@@ -256,7 +257,12 @@ static void in_query(const char *js, size_t n)
         return;
     if (cli_ev_obj(js, n, "params", params, n + 1) <= 0)
         params[0] = '\0';
-    rc = cli_gw_call(method, params[0] ? params : NULL, IN_QUERY_MS, &res);
+    /* 观察查询保持 3s 上限；llm.complete 是模型生成（TUI 纯文本辅助轮），
+     * 必须给足 think 档，否则 GRAD/GCCP 提问会被 3s 截断。 */
+    rc = cli_gw_call(
+        method, params[0] ? params : NULL,
+        strcmp(method, "llm.complete") == 0 ? cli_tmo_method(method) : IN_QUERY_MS,
+        &res);
     AIRY_FREE(params);
     /* 失败原因一次性取走（静态缓冲），两趟拼装复用同一份文本。 */
     err = rc == 0 ? NULL : cli_gw_err_take();

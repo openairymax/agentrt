@@ -186,6 +186,8 @@ int cli_tmo_method(const char *method)
 {
     if (method && strncmp(method, "tool.", 5) == 0)
         return cli_tmo_ms(CLI_TMO_TOOL_SYNC);
+    if (method && strcmp(method, "llm.complete") == 0)
+        return cli_tmo_ms(CLI_TMO_THINK);
     return cli_tmo_ms(CLI_TMO_RPC);
 }
 

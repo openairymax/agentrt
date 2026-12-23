@@ -9,7 +9,8 @@
  *  - 四档缺省由 C-21 预算树派生（10s / 60s / 610s / 150s）；
  *  - 解析优先级 --timeout > env > model.yaml > 缺省；
  *  - 客户端上限低于服务端下限时只向上钳制（不早于服务端放弃）；
- *  - cli_tmo_method 按 tool.* 选同步档、其余走 RPC 档；
+ *  - cli_tmo_method 按 tool.* 选同步档、llm.complete 选 think 档、
+ *    其余走 RPC 档；
  *  - --timeout 秒参数严格解析（1..86400，拒绝尾随垃圾）。
  */
 
@@ -65,6 +66,7 @@ static void test_defaults(void)
     CHECK(strcmp(cli_tmo_name(CLI_TMO_TOOL_SYNC), "tool.sync") == 0,
           "tier name tool.sync");
     CHECK_EQ(cli_tmo_method("tool.execute"), 60000, "tool.* -> sync tier");
+    CHECK_EQ(cli_tmo_method("llm.complete"), 150000, "llm.complete -> think tier");
     CHECK_EQ(cli_tmo_method("llm.chat"), 10000, "non-tool -> rpc tier");
 }
 

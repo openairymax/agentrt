@@ -39,7 +39,7 @@ int cli_tmo_set(int ms);
 /** @brief 解析 --timeout 的秒数：成功返回毫秒，非法（1..86400 之外）返回 -1。 */
 int cli_tmo_parse_sec(const char *s);
 
-/** @brief 按方法名选档：tool.* → 同步档，其余 → RPC 档。 */
+/** @brief 按方法名选档：tool.* → 同步档，llm.complete → think 档，其余 → RPC 档。 */
 int cli_tmo_method(const char *method);
 
 /** @brief 档名（日志用）：rpc/tool.sync/tool.async/think。 */

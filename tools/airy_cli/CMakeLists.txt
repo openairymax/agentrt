@@ -342,7 +342,8 @@ if(BUILD_TESTS)
     # 0.1.21 D-15：事件流出口单测（帧编码/续传/截断/chunked/SSE 行）。
     # 以内存 sink 替换输出写面（非桩：被替换的是 I/O 目标，编码逻辑全真跑）。
     add_executable(test_cli_ev tests/test_cli_ev.c tests/cli_test_globals.c
-                   ${CLI_EV_SRCS} ${CLI_GW_SRCS} src/core/cli_clock.c)
+                   ${CLI_EV_SRCS} ${CLI_GW_SRCS} src/core/cli_clock.c
+                   src/core/cli_timeout.c src/core/cli_cfg.c)
     target_include_directories(test_cli_ev PRIVATE ${CLI_INC_DIRS})
     target_compile_definitions(test_cli_ev PRIVATE AIRY_HAS_CJSON=1)
     if(AIRY_CJSON_INCLUDE_DIRS)
