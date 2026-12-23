@@ -106,6 +106,9 @@ int cli_ev_in_prompt(char *out, size_t cap);
 int cli_ev_in_opts(char *out, size_t cap);
 /* 输入帧 kind=cancel 已到达（粘性；运行循环据此中断当前轮）。 */
 int cli_ev_in_cancel(void);
+/* 观察面 query 输入帧：同步网关取一次结果并回 query_result。
+ * 与 entry/dispatch 解耦单列（G24：cli_ev_in.c 降至 500 行内）。 */
+void cli_ev_in_query(const char *json, size_t len);
 
 /* 高风险管理动作裁决：发 control_request 并等待 control_response。
  * 返回 1=允许，0=拒绝（超时或显式拒绝，fail-closed）。 */

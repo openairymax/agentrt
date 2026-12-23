@@ -52,6 +52,7 @@ set(CLI_EV_SRCS
     src/core/cli_ev_frame.c
     src/core/cli_ev_bridge.c
     src/core/cli_ev_in.c
+    src/core/cli_ev_query.c
     src/core/cli_ev_turn.c
     src/net/cli_gw_sse.c
 )
