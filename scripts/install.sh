@@ -1701,10 +1701,6 @@ if [ -f "\${AIRY_HOME}/bin/agentrt-env.sh" ]; then
     . "\${AIRY_HOME}/bin/agentrt-env.sh"
     AIRY_HOME="\$_AH"
 fi
-case ":\${LD_LIBRARY_PATH:-}:" in
-    *":\${AIRY_HOME}/lib:"*) ;;
-    *) export LD_LIBRARY_PATH="\${AIRY_HOME}/lib:\${LD_LIBRARY_PATH:-}" ;;
-esac
 _BINLINK="\$(sed -n 's/^AIRY_BIN_LINK=//p' "\${AIRY_HOME}/config/install.env" 2>/dev/null | head -1)"
 _BINLINK="\${_BINLINK:-\$HOME/.local/bin/airymaxrt}"
 _BINDIR="\${_BINLINK%/airymaxrt}"
