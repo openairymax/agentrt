@@ -517,7 +517,8 @@ if(BUILD_TESTS)
     # （声明 api_key_env / MODEL_<N>_API_KEY）、原子写替换与取消不落盘。
     if(NOT WIN32)
         add_executable(test_cli_key tests/test_cli_key.c
-                       tests/cli_test_globals.c src/cmd/cli_key.c)
+                       tests/cli_test_globals.c src/cmd/cli_key.c
+                       src/core/cli_cfg.c)
         target_include_directories(test_cli_key PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_key PRIVATE AIRY_COMPLIANCE_IMPL)
         target_link_libraries(test_cli_key PRIVATE airy_coreloopthree
