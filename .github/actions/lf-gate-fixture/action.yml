@@ -1194,7 +1194,7 @@ inputs:
     # e654e23a：gateway-dispatch 看板只从 hall 事件账本派生（C-18 单一事实
     # 源），删除已无写入方的 work_hall_state.json 读取分支；构建输入同步
     # 到新快照，看板不再出现陈旧第二事实源。
-    default: '225475ca0b07e2e363a44ce8fefdf726a3f61a13'
+    default: 'dca25d3488f7bd217076582bf418610737ea6bf4'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
