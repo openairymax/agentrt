@@ -307,25 +307,24 @@ int mr_shards_present(const mr_ctx_t *c, const mr_kv_t *kv, const char *name,
     char sasset[MR_VAL_MAX];
     size_t n;
 
-    if (missing && cap)
-        missing[0] = '\0';
+    if (missing) missing[0] = '\0';
     if (!asset || !asset[0])
         return 0;
     snprintf(path, sizeof(path), "%s/%s", c->dir, asset);
     if (!airy_file_exists(path)) {
-        if (missing && cap) snprintf(missing, cap, "%s", asset);
+        if (missing) snprintf(missing, cap, "%s", asset);
         return 0;
     }
     n = mr_shard_count(kv, name);
     for (size_t i = 2; i <= n; i++) {
         snprintf(key, sizeof(key), "model.%s.shard.%zu.asset", name, i);
         if (!mr_get(kv, key, sasset, sizeof(sasset)) || !sasset[0]) {
-            if (missing && cap) snprintf(missing, cap, "%s", key);
+            if (missing) snprintf(missing, cap, "%s", key);
             return 0;
         }
         snprintf(path, sizeof(path), "%s/%s", c->dir, sasset);
         if (!airy_file_exists(path)) {
-            if (missing && cap) snprintf(missing, cap, "%s", sasset);
+            if (missing) snprintf(missing, cap, "%s", sasset);
             return 0;
         }
     }
