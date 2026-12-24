@@ -214,7 +214,8 @@ inputs:
     # latest/airymaxrt 已同步一致，AF1 双面判据保持成立。
     # 7dc7b8c4：sdk main 前推 desktop gitlink 至 4d4faa5（模板显式
     # apiFormat 适配，匹配 llm_d 移除厂商名协议推断后的线格式要求）。
-    default: '7dc7b8c4d4325926df315a7a3a966e46cb5e175b'
+    # 08cfb27：tui gitlink 前推（F8 --legacy-tui + F10 模型自托管页）。
+    default: '08cfb27e8edd235545a6631402a714b6e6e363fd'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -759,7 +760,8 @@ inputs:
     # 9b217bc0：0.1.21 quality-gate 收口基线（function-name 台账收敛，
     # llm_d ceiling 清理过渡登记 12282，core/facade pin 78430/89487）；
     # 不同步则 Gate 18/42/LocCeiling 按旧账判红。
-    default: '9b217bc0b4f345abb1e764faf2e5e523d62d377b'
+    # 1843592c：模型多分片支持与默认名单展示，lib-package 校验两类模型清单。
+    default: '1843592ce8f2551dbc88e5dadb270396df536c55'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
