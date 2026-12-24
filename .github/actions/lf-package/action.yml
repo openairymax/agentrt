@@ -73,9 +73,12 @@ runs:
           cp -f "_tools/scripts/ops/lib/${_opl}" "${PKG_DIR}/share/ops/lib/${_opl}" \
             || { echo "::error::自托管库缺失: ${_opl}"; exit 1; }
         done
-        for _opt in llama-pin.list llama-models.list; do
+        # 模型清单两类都必须落包：llama-models.list 是用户层，llama-models-curated.list
+        # 是出厂优化名单；0.1.21 曾漏拷 curated，安装后 airy-local model list 只见用户
+        # 层，用户看不到默认优化名单。缺任一件即 fail-closed。
+        for _opt in llama-pin.list llama-models.list llama-models-curated.list; do
           cp -f "_tools/scripts/ops/templates/${_opt}" "${PKG_DIR}/share/ops/templates/${_opt}" \
-            || { echo "::error::自托管 pin 表缺失: ${_opt}"; exit 1; }
+            || { echo "::error::自托管 pin/模型清单缺失: ${_opt}"; exit 1; }
         done
         # 管理面 full 启动器随包内置（0.1.19 洁净环境 e2e 根因）：缺此文件时
         # 安装器生成的 thin 包装只能用 curl 下载 latest/airymaxrt；离线或

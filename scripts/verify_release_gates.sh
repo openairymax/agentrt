@@ -2377,7 +2377,8 @@ elif bash -c '
     out="$2"
     mkdir -p "$out/share/ops/bin" "$out/share/ops/lib" "$out/share/ops/templates"
     : > "$out/share/ops/bin/airy-local"; chmod +x "$out/share/ops/bin/airy-local"
-    for f in llama-pin.list permission_rules.yaml secrets.env.example; do
+    for f in llama-pin.list llama-models.list llama-models-curated.list \
+             permission_rules.yaml secrets.env.example; do
         : > "$out/share/ops/templates/$f"
     done
     : > "$out/share/ops/lib/platform.sh"
@@ -2387,9 +2388,12 @@ elif bash -c '
     chmod +x "$out/share/ops/bin/airy-local"
     rm -f "$out/share/ops/templates/llama-pin.list"
     pkg_verify_ops_assets "$out" >/dev/null 2>&1 && { echo "反向：缺 pin 清单仍放行"; exit 1; }
+    : > "$out/share/ops/templates/llama-pin.list"
+    rm -f "$out/share/ops/templates/llama-models-curated.list"
+    pkg_verify_ops_assets "$out" >/dev/null 2>&1 && { echo "反向：缺模型优化清单仍放行"; exit 1; }
     exit 0
 ' _ "$_vd_pk" "$TMP/vd4" >/dev/null 2>&1; then
-    ok "VD4 落包自证双向正确（缺 airy-local / 缺 pin 清单均 fail-closed）"
+    ok "VD4 落包自证双向正确（缺 airy-local / pin 清单 / 模型优化清单均 fail-closed）"
 else
     bad "VD4 落包自证双向失败（缺件包可出库）"
 fi
