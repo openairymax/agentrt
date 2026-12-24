@@ -43,22 +43,23 @@ void *cli_task_wait_worker(void *arg)
 static int body_ok(const cJSON *obj)
 {
     const cJSON *st = cJSON_GetObjectItem(obj, "status");
-    const cJSON *ok;
-    const cJSON *errj;
+    const cJSON *ok = cJSON_GetObjectItem(obj, "success");
+    const cJSON *errj = cJSON_GetObjectItem(obj, "error");
 
     if (cJSON_IsString(st) && st->valuestring)
         return strcmp(st->valuestring, "completed") == 0;
-    ok = cJSON_GetObjectItem(obj, "success");
-    errj = cJSON_GetObjectItem(obj, "error");
-    if (cJSON_IsBool(ok) && !cJSON_IsTrue(ok))
+    if (cJSON_IsBool(ok))
+        return cJSON_IsTrue(ok);
+    if (cJSON_IsString(ok) && ok->valuestring)
+        return strcmp(ok->valuestring, "true") == 0;
+    if (cJSON_IsString(errj) && errj->valuestring[0])
         return 0;
-    if (cJSON_IsString(ok) && strcmp(ok->valuestring, "true") != 0)
-        return 0;
-    return !(cJSON_IsString(errj) && errj->valuestring[0]);
+    return 0;
 }
 #endif
 
-/* 结果体自述的成败：解析失败按成功处理（无自述即不否决）。 */
+/* 结果体自述的成败：只有显式 completed/成功才判成功，解析失败或未声明
+ * 终态一律失败关闭，避免上游异常被静默当成任务完成。 */
 static int task_ok_probe(const char *result)
 {
 #ifdef AIRY_HAS_CJSON
@@ -66,13 +67,15 @@ static int task_ok_probe(const char *result)
     int ok;
 
     if (!rstat)
-        return 1;
+        return 0;
     ok = body_ok(rstat);
     cJSON_Delete(rstat);
     return ok;
 #else
-    return !(strstr(result, "\"failed\"") || strstr(result, "\"canceled\"") ||
-             strstr(result, "\"success\":false") || strstr(result, "\"error\":"));
+    if (strstr(result, "\"status\":\"completed\"") ||
+        strstr(result, "\"success\":true"))
+        return 1;
+    return 0;
 #endif
 }
 
