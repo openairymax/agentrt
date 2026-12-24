@@ -761,7 +761,8 @@ inputs:
     # llm_d ceiling 清理过渡登记 12282，core/facade pin 78430/89487）；
     # 不同步则 Gate 18/42/LocCeiling 按旧账判红。
     # 1843592c：模型多分片支持与默认名单展示，lib-package 校验两类模型清单。
-    default: '1843592ce8f2551dbc88e5dadb270396df536c55'
+    # c483615c：登记多分片 facade 预算基线（+80，G18/G42/G24 对齐）。
+    default: 'c483615cd07dc128d66087119734eacbde2bbb39'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
