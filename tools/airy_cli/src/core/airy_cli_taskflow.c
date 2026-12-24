@@ -177,17 +177,14 @@ static cJSON *task_request(const char *input, const cJSON *messages, int confirm
     return p;
 }
 
-/* 结果自述成败：以 status 为准；未带 status 的旧结果按 response 是否可读。 */
+/* 结果自述成败：必须有显式成功状态，缺字段按失败处理（fail-closed）。 */
 static int task_result_ok(const cJSON *res)
 {
     const char *st = task_str(res, "status");
 
     if (st[0])
         return strcmp(st, "completed") == 0 || strcmp(st, "ok") == 0;
-    const cJSON *ok = cJSON_GetObjectItem(res, "success");
-    if (cJSON_IsBool(ok) && !cJSON_IsTrue(ok))
-        return 0;
-    return 1;
+    return cJSON_IsTrue(cJSON_GetObjectItem(res, "success"));
 }
 
 /* 打印 task.submit 响应：--json 原样输出，-p 输出纯文本，否则带页头。 */
