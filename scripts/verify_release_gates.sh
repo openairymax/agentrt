@@ -2108,11 +2108,20 @@ fi
 [ -f "$INSTALL" ] && {
     grep -q 'export AIRY_HOME' "$INSTALL" || _af1o_bad="$_af1o_bad airy-local转发未导出AIRY_HOME"
     grep -q 'stop_managed_procs' "$INSTALL" || _af1o_bad="$_af1o_bad 安装器未停managed进程"
+    # fallback wrapper 不得再导出 LD_LIBRARY_PATH（会污染宿主 python 等子进程，
+    # 与 agentrt-env.sh 的收敛契约相悖）；daemon 已自带 RPATH。
+    _af1o_wrap="$(awk '/cat > .*\/bin\/airymaxrt.*<<EOF/{f=1} f{print} f&&/^EOF$/{exit}' "$INSTALL" 2>/dev/null)"
+    case "$_af1o_wrap" in
+        *'export LD_LIBRARY_PATH'*) _af1o_bad="$_af1o_bad wrapper仍导出LD_LIBRARY_PATH" ;;
+    esac
 }
 [ -f "$_rt_lu" ] && {
     grep -q 'stop_residual_procs' "$_rt_lu" || _af1o_bad="$_af1o_bad 启动器未兜底清理残留"
     grep -q 'wait_managed_ready' "$_rt_lu" || _af1o_bad="$_af1o_bad 启动器未等待managed就绪"
     grep -q '^_ep_alive()' "$_rt_lu" || _af1o_bad="$_af1o_bad managed在线未走端点探活"
+    grep -q 'AIRYRT_LAUNCH_EP_' "$_rt_lu" || _af1o_bad="$_af1o_bad managed等待未校验已声明片段"
+    grep -q '_sup_activate "\$_c"' "$_rt_lu" || _af1o_bad="$_af1o_bad 复用态未激活离线CORE"
+    grep -q '兜底清理完成' "$_rt_lu" || _af1o_bad="$_af1o_bad stop兜底清理未判成功"
 }
 _af1o_local=""
 for _c in "$ROOT/../../tools/scripts/ops/bin/airy-local" \

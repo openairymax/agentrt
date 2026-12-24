@@ -221,7 +221,10 @@ inputs:
     # 5b6b72a5：sdk main 前推 tui gitlink 至 f6c34e94（启动器运行态势漂移
     # 检测重启 supervisor、stop 兜底清理 managed 进程、端点探活/就绪等待）；
     # 启动器与 latest/airymaxrt 同步。
-    default: '5b6b72a57a80514ca13e51e0fa2c49062fe98a8f'
+    # f77da254：sdk main 前推 tui gitlink 至 9ea46477（复用态激活离线 CORE、
+    # managed 等待仅针对已声明片段、stop 兜底清理成功后判成功）；启动器与
+    # latest/airymaxrt 同步，AF1 双面一致判据保持成立。
+    default: 'f77da254565efc2d2ff47632a9f3a7548c98ba36'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
