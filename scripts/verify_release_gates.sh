@@ -2123,6 +2123,13 @@ fi
     grep -q '_sup_activate "\$_c"' "$_rt_lu" || _af1o_bad="$_af1o_bad 复用态未激活离线CORE"
     grep -q '兜底清理完成' "$_rt_lu" || _af1o_bad="$_af1o_bad stop兜底清理未判成功"
 }
+_af1o_ep="$ROOT/daemons/providers/src/core/ep_health.c"
+if [ -f "$_af1o_ep" ]; then
+    grep -q 'if (deep && r.ok && p->model\[0\]' "$_af1o_ep" || \
+        _af1o_bad="$_af1o_bad 端点深探未限定轻探通过"
+else
+    _af1o_bad="$_af1o_bad ep_health.c缺失"
+fi
 _af1o_local=""
 for _c in "$ROOT/../../tools/scripts/ops/bin/airy-local" \
           "$ROOT/../tools/scripts/ops/bin/airy-local" \
