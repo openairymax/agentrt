@@ -777,7 +777,8 @@ inputs:
     # a6f9f658：登记 daemons 日志根对齐 AIRY_LOG_DIR 的 facade +5 行预算
     # （G41 RATCHET-JUSTIFY / G42 账本对齐）。
     # 5fde6594：日志根保留 $AIRY_HOME/logs 兜底后实测回落 89570，
-    # 按 G42 收敛 pin（-1）。
+    # 按 G42 收敛 pin（-1）；本 pin 前推后须同步把 tools gitlink 推到伞仓
+    # （quality-gate 按伞仓 gitlink 取 tools 台账，领先仅告警会判到旧基线）。
     default: '5fde659416e7b349e6c7574494cde63423d462c0'
   products_sha:
     description: >-
