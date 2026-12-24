@@ -1248,7 +1248,7 @@ runs:
           sleep 20
         done
         git -C _tools checkout -q "${{ inputs.tools_sha }}"
-        git -C _tools sparse-checkout set scripts/ops/templates scripts/ci/release airy_depgraph
+        git -C _tools sparse-checkout set scripts/ops/templates scripts/ops/bin scripts/ci/release airy_depgraph
         test -f _tools/scripts/ops/templates/permission_rules.yaml
         test -f _tools/scripts/ci/release/publish-release.sh
         test -f _tools/scripts/ci/release/lib-package.sh
