@@ -681,7 +681,6 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/mem/agentrt"
           cmake -S agent-workload/memoryrovol -B build/mem \
             -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release \
-            -DMEMORYROVOL_FULL_LOCAL=ON \
             -DAGENTRT_ROOT="$RUNNER_TEMP/mem"
 
       - name: Build
@@ -775,7 +774,7 @@ jobs:
           # 构建的本地解锁档，两者不能同时打开。
           cmake -S agent-workload/memoryrovol -B build/mem-oss \
             -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release \
-            -DMEMORYROVOL_OSS=ON -DMEMORYROVOL_FULL_LOCAL=OFF \
+            -DMEMORYROVOL_OSS=ON \
             -DAGENTRT_ROOT="$RUNNER_TEMP/mem"
 
       - name: Build (OSS)
