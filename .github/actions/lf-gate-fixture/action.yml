@@ -224,7 +224,7 @@ inputs:
     # f77da254：sdk main 前推 tui gitlink 至 9ea46477（复用态激活离线 CORE、
     # managed 等待仅针对已声明片段、stop 兜底清理成功后判成功）；启动器与
     # latest/airymaxrt 同步，AF1 双面一致判据保持成立。
-    default: '8f6afcd109af264fae40634fc22ea276dab86dfc'
+    default: 'f77da254565efc2d2ff47632a9f3a7548c98ba36'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -779,7 +779,7 @@ inputs:
     # 45dd7cd7：除 G42 facade=89577 外，补齐 llm_d V16.1 豁免 +9 登记；
     # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: '8f6afcd109af264fae40634fc22ea276dab86dfc'
+    default: '0c90e8eb3a0125c07a454bfd5a1ac7f85453e449'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
