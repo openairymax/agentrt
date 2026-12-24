@@ -215,7 +215,7 @@ rpc_err plugin.unload '{"name":"nope"}' -32603 "plugin.unload(不存在, 错误�
 rpc_err plugin.start '{"name":"nope"}' -32603 "plugin.start(不存在, 错误路径)"
 rpc_err plugin.stop '{"name":"nope"}' -32603 "plugin.stop(不存在, 错误路径)"
 rpc_err plugin.execute '{"name":"nope","input":"x"}' -32603 "plugin.execute(不存在, 错误路径)"
-[ "$SKIP_EXTERNAL" = 0 ] && rpc_err plugin.load '{"library_path":"/nonexistent.so"}' -32603 "plugin.load(路径不存在, 错误路径)"
+[ "$SKIP_EXTERNAL" = 0 ] && rpc_err plugin.load '{"library_path":"/nonexistent.so"}' -32602 "plugin.load(未授权路径, 拒绝)"
 
 # ── think_d ────────────────────────────────────────────────────────────────
 log "[think_d]"
