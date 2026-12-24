@@ -572,6 +572,56 @@ _sock_alive() {
     fi
 }
 
+# 回环 TCP 探活（managed 端点/就绪等待共用）：只判能否建立连接，不发送
+# 协议字节；python3 缺席时退 nc，再退 bash /dev/tcp。
+_tcp_conn_ok() {
+    local port="$1"
+    [[ "$port" =~ ^[0-9]+$ ]] || return 1
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -c "import socket,sys; s=socket.socket(); s.settimeout(1); sys.exit(0 if s.connect_ex(('127.0.0.1', int(sys.argv[1]))) == 0 else 1)" "$port" 2>/dev/null
+    elif command -v nc >/dev/null 2>&1; then
+        nc -z 127.0.0.1 "$port" >/dev/null 2>&1
+    else
+        (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null
+    fi
+}
+
+# 端点在线判定：tcp:<port> 走连接探活；UDS 走 _sock_alive（supervisor
+# 语义）或裸连接；不再用 pgrep 判 managed 在线——同名或命令行携带路径的
+# 无关进程会造成「status 显示在线、实际对话必失败」的误报。
+_ep_alive() {
+    local ep="$1"
+    case "$ep" in
+        tcp:*) _tcp_conn_ok "${ep#tcp:}" ;;
+        /*)
+            if _sock_alive "$ep"; then return 0; fi
+            if [ -S "$ep" ] && command -v python3 >/dev/null 2>&1; then
+                python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(1); s.connect(sys.argv[1])" "$ep" 2>/dev/null
+            elif [ -S "$ep" ] && command -v nc >/dev/null 2>&1; then
+                nc -zU "$ep" >/dev/null 2>&1
+            else
+                return 1
+            fi
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+# 进程存在判定：按声明绝对路径锚定并校验 /proc/<pid>/exe，供无 EP 声明的
+# managed 片段兜底（不做宽泛 basename 匹配）。
+_proc_by_bin() {
+    local b="$1" pat p exe real
+    [ -n "$b" ] || return 1
+    command -v pgrep >/dev/null 2>&1 || return 1
+    pat="$(printf '%s' "$b" | sed 's/[][\\.*^$]/\\&/g')"
+    real="$(readlink -f "$b" 2>/dev/null || true)"
+    for p in $(pgrep -f -- "^${pat}([[:space:]]|$)" 2>/dev/null); do
+        exe="$(readlink "/proc/$p/exe" 2>/dev/null || true)"
+        case "$exe" in "$b"|"${real:-$b}") return 0 ;; esac
+    done
+    return 1
+}
+
 # D5 模型端点健康：与 _sock_alive（只判连接性）互补——读 llm.sock 的
 # health_check 全响应并解析 endpoints[]，回答"能力是否真的可用、代价多大"。
 # 退出码：0 = 有端点且已打印；2 = 无匹配端点（未配置 local provider）；
@@ -788,6 +838,8 @@ sup_ingest_managed() {
 # supervisor 复用时不重载声明：本轮 CORE_LIST 为空或仅含未在线项，若直接
 # 覆盖会把期望态清空/截断，导致下次整栈重启丢核心声明；故复用分支写完整
 # 期望态（已有声明 ∪ 本轮可启动核心名单），由下次 supervisor 启动装载。
+# 若 managed.d/模型配置/二进制/声明行已漂移，启动流程会先停旧 supervisor
+# 再重新拉起（见 launch_state_sig），避免「新模型永不生效」。
 launch_decl_sync() {
     local _core="$1" _old _tok _merged=""
     if [ "${SUPERV_REUSE:-0}" = "1" ]; then
@@ -806,6 +858,47 @@ launch_decl_sync() {
         upsert_profile_var AIRYRT_LAUNCH_ARGS_llm_d "--manager $MODEL_CONFIG"
     fi
     sup_ingest_managed "$PROFILE_ENV"
+}
+
+# 运行态势指纹（D5）：supervisor 只在启动时 sup_decl_load 一次，运行中
+# 不重读 profile.env。managed.d 新增/切换模型、model.yaml 改动、核心二进制
+# 升级或声明行变化若继续复用旧 supervisor，新期望态永不生效（旧版复用
+# 分支还会清空 CORE）。以「声明+输入源」指纹判定漂移，写入 run/launch.snapshot，
+# 下次启动不一致即停止旧 supervisor 重新装载。
+launch_state_sig() {
+    local _all _d="$AIRY_HOME/config/managed.d" _f _b _bins
+    _bins="$SUPERVISOR_BIN $GATEWAY_BIN $LLM_BIN $THINK_BIN $AGENT_BIN $TOOL_BIN"
+    if [ -d "$_d" ]; then
+        for _f in "$_d"/*.env; do
+            [ -f "$_f" ] || continue
+            _b="$(decl_get "$_f" AIRYRT_MANAGED_BIN)"
+            [ -n "$_b" ] && _bins="$_bins $_b"
+        done
+    fi
+    _all="$({
+        printf 'ver=%s\n' "$(ver_resolve)"
+        [ -f "$PROFILE_ENV" ] && grep '^AIRYRT_LAUNCH_' "$PROFILE_ENV" 2>/dev/null | LC_ALL=C sort
+        if [ -f "$MODEL_CONFIG" ]; then
+            printf 'model=%s\n' "$(sha256_file "$MODEL_CONFIG")"
+        fi
+        if [ -d "$_d" ]; then
+            for _f in "$_d"/*.env; do
+                [ -f "$_f" ] || continue
+                printf 'frag=%s\n' "${_f##*/}"
+                LC_ALL=C sort "$_f" 2>/dev/null
+            done
+        fi
+        for _b in $_bins; do
+            [ -f "$_b" ] && printf 'bin=%s:%s\n' "$_b" "$(sha256_file "$_b")"
+        done
+    })"
+    if command -v sha256sum >/dev/null 2>&1; then
+        printf '%s' "$_all" | sha256sum | awk '{print $1}'
+    elif command -v shasum >/dev/null 2>&1; then
+        printf '%s' "$_all" | shasum -a 256 | awk '{print $1}'
+    else
+        printf '%s' "$_all" | cksum | awk '{print $1 "-" $2}'
+    fi
 }
 
 upsert_profile_var() {
@@ -1416,18 +1509,11 @@ pkill_bin() {
     pkill -f -- "^${_pat}([[:space:]]|$)" >/dev/null 2>&1
 }
 
-stop_running_daemons() {
-    # B13 收摊归一：daemon 群生命周期归 supervisor_d，先走 shutdown；
-    # pkill 循环仅兜底清理旧版（B13 前直拉起）残留实例
-    local found=0 d n p exe
-    if _sock_alive "$RUNTIME_DIR/supervisor.sock"; then
-        if _sup_stop_wait; then
-            found=1
-            log info "supervisor 已收摊（daemon 群随之退出）"
-        else
-            log warn "supervisor 未能优雅退出，转兜底清理"
-        fi
-    fi
+stop_residual_procs() {
+    # 兜底清理残留 daemon（旧版直拉起/supervisor 缺席）与 managed 托管进程
+    # （managed.d / AIRYRT_LAUNCH_BIN_*，如 llama-server）。旧实现只扫
+    # bin/*_d，managed 进程会占住推理端口，导致下次启动派生冲突/失败。
+    local found=0 d b p exe real _bins="" _f
     for d in "$AIRY_HOME"/bin/*_d; do
         [ -f "$d" ] || continue
         d="${d##*/}"
@@ -1442,10 +1528,58 @@ stop_running_daemons() {
             fi
         fi
     done
-    if [ "$found" = "1" ]; then
-        sleep 2
-        log info "旧版本 daemon 已自动停止（下次启动加载新版本）"
+    if [ -d "$AIRY_HOME/config/managed.d" ]; then
+        for _f in "$AIRY_HOME/config/managed.d"/*.env; do
+            [ -f "$_f" ] || continue
+            b="$(decl_get "$_f" AIRYRT_MANAGED_BIN)"
+            [ -n "$b" ] && _bins="${_bins}${b}
+"
+        done
     fi
+    if [ -f "$PROFILE_ENV" ]; then
+        while IFS= read -r b; do
+            [ -n "$b" ] && _bins="${_bins}${b}
+"
+        done <<EOF
+$(sed -n 's/^AIRYRT_LAUNCH_BIN_[^=]*=//p' "$PROFILE_ENV" 2>/dev/null)
+EOF
+    fi
+    if [ -n "$_bins" ]; then
+        while IFS= read -r b; do
+            [ -n "$b" ] || continue
+            pkill_bin "$b" && found=1
+            if [ -r /proc/self/exe ] && command -v readlink >/dev/null 2>&1; then
+                real="$(readlink -f "$b" 2>/dev/null || true)"
+                for p in /proc/[0-9]*; do
+                    exe="$(readlink "$p/exe" 2>/dev/null || true)"
+                    case "$exe" in
+                        "$b"|"${real:-$b}")
+                            kill "${p#/proc/}" 2>/dev/null && found=1 || true ;;
+                    esac
+                done
+            fi
+        done <<EOF
+$(printf '%s' "$_bins" | awk 'NF && !seen[$0]++')
+EOF
+    fi
+    [ "$found" = "1" ] && sleep 2
+    return $(( found == 0 ))
+}
+
+stop_running_daemons() {
+    # B13 收摊归一：daemon 群生命周期归 supervisor_d，先走 shutdown；
+    # 残留进程清理兜底旧版（B13 前直拉起）与 managed 托管实例
+    if _sock_alive "$RUNTIME_DIR/supervisor.sock"; then
+        if _sup_stop_wait; then
+            log info "supervisor 已收摊（daemon 群随之退出）"
+        else
+            log warn "supervisor 未能优雅退出，转兜底清理"
+        fi
+    fi
+    if stop_residual_procs; then
+        log info "残留 daemon/托管进程已自动停止（下次启动加载新版本）"
+    fi
+    return 0
 }
 
 airymaxrt_update() {
@@ -1667,8 +1801,9 @@ _managed_rows() {
         _b="$(sed -n 's/^AIRYRT_MANAGED_BIN=//p' "$_f" 2>/dev/null | head -1)"
         _e="$(sed -n 's/^AIRYRT_MANAGED_EP=//p' "$_f" 2>/dev/null | head -1)"
         _st="offline"
-        if [ -n "$_b" ] && { pgrep -f "$_b" >/dev/null 2>&1 ||
-             pgrep -x "$(basename "$_b")" >/dev/null 2>&1; }; then
+        if [ -n "$_e" ]; then
+            _ep_alive "$_e" && _st="online"
+        elif _proc_by_bin "$_b"; then
             _st="online"
         fi
         printf '%s|%s|%s\n' "$_n" "$_st" "${_e:-}"
@@ -1840,10 +1975,15 @@ case "$CMD" in
         exec "$_AL_BIN" "$@"
         ;;
     stop)
-        # B13 收摊归一唯一入口：supervisor.shutdown（daemon 群随之退出）
+        # B13 收摊归一唯一入口：supervisor.shutdown（daemon 群随之退出）；
+        # 收摊后再兜底清理残留 daemon 与 managed 托管进程（含 supervisor
+        # 缺席时遗留的孤儿 llama-server），避免占住端口让下次启动失败。
         if _sup_stop_wait; then
+            stop_running_daemons
+            rm -f "$RUNTIME_DIR/launch.snapshot" 2>/dev/null || true
             log ok "运行时已收摊（daemon 群随 supervisor 退出）"
         else
+            stop_running_daemons
             log warn "supervisor 超时未退出（可 'pkill supervisor_d' 兜底）"
             exit 1
         fi
@@ -2682,6 +2822,46 @@ launch_frontend() {
     return "$front_rc"
 }
 
+# 自托管端点就绪等待（D12）：managed 片段只是 supervisor spawn 期望态，
+# gateway 就绪 ≠ 推理服务可对话（llama-server 加载模型期间端口未监听）。
+# 进入界面前按片段 READY 秒数（受 AIRYRT_MANAGED_WAIT_SEC 上限约束，默认
+# 30s）轮询 tcp 端点；超时告警并继续，不阻塞界面（模型仍在后台加载）。
+wait_managed_ready() {
+    local _d="$AIRY_HOME/config/managed.d" _f _n _e _p _r _cap _deadline
+    [ -d "$_d" ] || return 0
+    [ -n "${AIRYRT_SKIP_MANAGED_WAIT:-}" ] && return 0
+    _cap="${AIRYRT_MANAGED_WAIT_SEC:-30}"
+    case "$_cap" in ''|*[!0-9]*) _cap=30 ;; esac
+    [ "$_cap" -le 0 ] && return 0
+    for _f in "$_d"/*.env; do
+        [ -f "$_f" ] || continue
+        _n="$(decl_get "$_f" AIRYRT_MANAGED_NAME)"
+        [ -n "$_n" ] || continue
+        _e="$(decl_get "$_f" AIRYRT_MANAGED_EP)"
+        case "$_e" in tcp:*) ;; *) continue ;; esac
+        _p="${_e#tcp:}"
+        [[ "$_p" =~ ^[0-9]+$ ]] || continue
+        _r="$(decl_get "$_f" AIRYRT_MANAGED_READY)"
+        { [[ "$_r" =~ ^[0-9]+$ ]] && [ "$_r" -gt 0 ]; } || _r="$_cap"
+        [ "$_r" -gt "$_cap" ] && _r="$_cap"
+        if ! _tcp_conn_ok "$_p"; then
+            log info "等待自托管进程就绪: ${_n} (${_e}，最多 ${_r}s)"
+            boot_line "等待 ${_n} 就绪…"
+            _deadline=$((SECONDS + _r))
+            while [ "$SECONDS" -lt "$_deadline" ]; do
+                _tcp_conn_ok "$_p" && break
+                sleep 0.5
+            done
+        fi
+        if _tcp_conn_ok "$_p"; then
+            log info "自托管进程就绪: ${_n} (${_e})"
+        else
+            log warn "自托管进程尚未监听: ${_n} (${_e})，模型可能仍在加载；继续进入界面"
+        fi
+    done
+    return 0
+}
+
 GATEWAY_ALIVE=0
 adopt_gateway_port || true
 if wait_for_health "$GATEWAY_URL" 1; then
@@ -2747,6 +2927,22 @@ else
     if _sock_alive "$SUPERV_SOCK"; then
         SUPERV_REUSE=1
         log info "supervisor 已在运行（复用 ${SUPERV_SOCK}），daemon 群由其接管"
+        _cur_sig="$(launch_state_sig)"
+        _snap_sig=""
+        [ -f "$RUNTIME_DIR/launch.snapshot" ] && _snap_sig="$(cat "$RUNTIME_DIR/launch.snapshot" 2>/dev/null || true)"
+        if [ -z "$_snap_sig" ] || [ "$_cur_sig" != "$_snap_sig" ]; then
+            log info "检测到声明/制品变化（managed.d/模型配置/核心二进制），重启 supervisor 以装载新期望态"
+            if _sup_stop_wait; then
+                SUPERV_REUSE=0
+                GATEWAY_ALIVE=0
+                adopt_gateway_port || true
+                if wait_for_health "$GATEWAY_URL" 1; then
+                    GATEWAY_ALIVE=1
+                fi
+            else
+                log warn "旧 supervisor 未能在宽限内退出，继续复用（变更暂未生效）"
+            fi
+        fi
     fi
 
     sup_stale_sock_rm() {
@@ -2831,6 +3027,11 @@ else
 
     # 期望态声明写入画像（supervisor 启动时只读装载）
     launch_decl_sync "$CORE_LIST"
+    # 新拉起的 supervisor 才装载当前期望态；快照标记声明基线供下次启动
+    # 比对漂移（复用且指纹一致时快照已存在，无需重写）。
+    if [ "$SUPERV_REUSE" != "1" ]; then
+        launch_state_sig >"$RUNTIME_DIR/launch.snapshot" 2>/dev/null || true
+    fi
 
     if [ "$SUPERV_REUSE" != "1" ]; then
         if [ -z "$SUPERVISOR_BIN" ]; then
@@ -2901,6 +3102,7 @@ else
             exit 1
         fi
     fi
+    wait_managed_ready
 fi
 
 _FRONTEND_SKIPPED=0
