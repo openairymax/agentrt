@@ -218,7 +218,10 @@ inputs:
     # 30d88aa3：tui 单测模块移尾，修复 Leaf TUI CI clippy。
     # a9f26826：sdk main 前推 tui gitlink 至 8d24fc93（启动器摄取 managed.d
     # 且 supervisor 复用分支不清空 CORE）；启动器与 latest/airymaxrt 同步。
-    default: 'a9f26826667e2e163dda2a5b348a3830788a90dd'
+    # 5b6b72a5：sdk main 前推 tui gitlink 至 f6c34e94（启动器运行态势漂移
+    # 检测重启 supervisor、stop 兜底清理 managed 进程、端点探活/就绪等待）；
+    # 启动器与 latest/airymaxrt 同步。
+    default: '5b6b72a57a80514ca13e51e0fa2c49062fe98a8f'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -766,7 +769,9 @@ inputs:
     # 1843592c：模型多分片支持与默认名单展示，lib-package 校验两类模型清单。
     # c483615c：登记多分片 facade 预算基线（+80，G18/G42/G24 对齐）。
     # 829f9ba5：mr_shards_present 降复杂度后按 G42 收敛 facade pin 到 89566。
-    default: '829f9ba551c447d21f5f2dc4b1966c3d9676dea5'
+    # 6d3ba67b：airy-local 自锚定安装根并同步 model.yaml 本地模型视图（运行
+    # 逻辑审计 D3/D6）；判据消费面不变，仅锁运行期脚本修复。
+    default: '6d3ba67ba3f1fbb230b9f57da702113695c50230'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源

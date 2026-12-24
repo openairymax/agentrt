@@ -2039,6 +2039,99 @@ else
     bad "AF1m latest/airymaxrt 缺失，无法验证声明同步"
 fi
 
+# AF1n（0.1.21 运行逻辑审计 D5）：supervisor 只在启动时装载一次声明，
+# 启动器必须在复用活 supervisor 前比较运行态势指纹（声明行 + managed.d
+# 片段 + model.yaml + 核心/托管二进制），变化即重启重新装载，否则切换
+# 模型/升级二进制永不生效。此处从 latest 启动器抽取真实函数验证稳定性
+# 与 managed/模型漂移检出；并核对启动流程存在漂移重启与快照写入。
+_af1n_bad=""
+if [ -f "$_rt_lu" ]; then
+    for _fn in sha256_file ver_resolve decl_get launch_state_sig; do
+        sed -n "/^${_fn}() {/,/^}$/p" "$_rt_lu" > "$_af1m_dir/$_fn.sh"
+    done
+    if bash -c '
+        set -euo pipefail
+        D="$1"
+        for fn in sha256_file ver_resolve decl_get launch_state_sig; do
+            . "$D/$fn.sh"
+        done
+        h="$D/sig"
+        mkdir -p "$h/config/managed.d" "$h/run"
+        AIRY_HOME="$h"; PROFILE_ENV="$h/config/profile.env"
+        RUNTIME_DIR="$h/run"; MODEL_CONFIG="$h/config/model.yaml"
+        SUPERVISOR_BIN=/bin/sh; LLM_BIN=/bin/sh
+        THINK_BIN=""; AGENT_BIN=""; TOOL_BIN=""; GATEWAY_BIN=""
+        SCRIPT_DIR="$D"
+        printf "AIRYRT_LAUNCH_CORE=llm_d gateway_d\nAIRYRT_LAUNCH_ARGS_gateway_d=-h 127.0.0.1 -p 8080\n" > "$PROFILE_ENV"
+        printf "v1\n" > "$MODEL_CONFIG"
+        printf "AIRYRT_MANAGED_NAME=llama_server\nAIRYRT_MANAGED_BIN=/bin/sh\nAIRYRT_MANAGED_EP=tcp:11435\n" \
+            > "$h/config/managed.d/llamacpp.env"
+        s1="$(launch_state_sig)"
+        [ "$s1" = "$(launch_state_sig)" ] || { echo "指纹不稳定"; exit 1; }
+        printf "AIRYRT_MANAGED_NAME=llama_server\nAIRYRT_MANAGED_BIN=/bin/sh\nAIRYRT_MANAGED_EP=tcp:11436\n" \
+            > "$h/config/managed.d/llamacpp.env"
+        s2="$(launch_state_sig)"
+        [ "$s2" != "$s1" ] || { echo "managed 片段漂移未检出"; exit 1; }
+        printf "v2\n" > "$MODEL_CONFIG"
+        s3="$(launch_state_sig)"
+        [ "$s3" != "$s2" ] || { echo "model.yaml 漂移未检出"; exit 1; }
+    ' _ "$_af1m_dir" 2>"$_af1m_dir/sig.err"; then
+        ok "AF1n 运行态势指纹稳定且检出 managed/model 漂移"
+    else
+        _af1n_bad="$_af1n_bad 指纹行为:$(tail -1 "$_af1m_dir/sig.err" 2>/dev/null)"
+    fi
+    grep -q 'launch_state_sig >"$RUNTIME_DIR/launch.snapshot"' "$_rt_lu" ||
+        _af1n_bad="$_af1n_bad 缺少快照写入"
+    grep -q 'SUPERV_REUSE=0' "$_rt_lu" ||
+        _af1n_bad="$_af1n_bad 缺少漂移后置不复用"
+else
+    _af1n_bad="$_af1n_bad latest/airymaxrt 缺失"
+fi
+if [ -z "$_af1n_bad" ]; then
+    ok "AF1n 启动器漂移检测并重启 supervisor 重新装载期望态"
+else
+    bad "AF1n 运行态势漂移链路缺失:$_af1n_bad"
+fi
+
+# AF1o（0.1.21 运行逻辑审计 D2/D3/D4/D6/D8/D12）：逐项核对运行期修复锚点——
+# supervisor 日志根与 AIRY_LOG_DIR 契约对齐；安装态 airy-local 转发脚本自锚定
+# 并导出 AIRY_HOME；停止/升级兜底清理 managed 托管进程；managed 在线判定走
+# 端点探活、启动等待端点就绪；airy-local 切换模型同步 model.yaml。
+_af1o_bad=""
+_af1o_decl="$ROOT/daemons/supervisor_d/src/decl/decl.c"
+if [ -f "$_af1o_decl" ]; then
+    grep -q 'getenv("AIRY_LOG_DIR")' "$_af1o_decl" || _af1o_bad="$_af1o_bad decl日志根未读AIRY_LOG_DIR"
+    grep -q 'data/agentrt/logs' "$_af1o_decl" || _af1o_bad="$_af1o_bad decl日志根无契约回落"
+else
+    _af1o_bad="$_af1o_bad decl.c缺失"
+fi
+[ -f "$INSTALL" ] && {
+    grep -q 'export AIRY_HOME' "$INSTALL" || _af1o_bad="$_af1o_bad airy-local转发未导出AIRY_HOME"
+    grep -q 'stop_managed_procs' "$INSTALL" || _af1o_bad="$_af1o_bad 安装器未停managed进程"
+}
+[ -f "$_rt_lu" ] && {
+    grep -q 'stop_residual_procs' "$_rt_lu" || _af1o_bad="$_af1o_bad 启动器未兜底清理残留"
+    grep -q 'wait_managed_ready' "$_rt_lu" || _af1o_bad="$_af1o_bad 启动器未等待managed就绪"
+    grep -q '^_ep_alive()' "$_rt_lu" || _af1o_bad="$_af1o_bad managed在线未走端点探活"
+}
+_af1o_local=""
+for _c in "$ROOT/../../tools/scripts/ops/bin/airy-local" \
+          "$ROOT/../tools/scripts/ops/bin/airy-local" \
+          "$ROOT/_tools/scripts/ops/bin/airy-local"; do
+    [ -f "$_c" ] && { _af1o_local="$_c"; break; }
+done
+if [ -n "$_af1o_local" ]; then
+    grep -q 'airy_local_model_yaml_sync' "$_af1o_local" || _af1o_bad="$_af1o_bad airy-local未同步model.yaml"
+    grep -q 'config/install.env' "$_af1o_local" || _af1o_bad="$_af1o_bad airy-local未自锚定安装根"
+else
+    skip "AF1o airy-local 源树缺失（tools 未取料），跳过模型配置同步核对"
+fi
+if [ -z "$_af1o_bad" ]; then
+    ok "AF1o 运行期修复锚点齐备（日志根/自锚定/清理托管/端点探活/就绪等待/配置同步）"
+else
+    bad "AF1o 运行期修复锚点缺失:$_af1o_bad"
+fi
+
 # AF2（V13.5）：supervisor_d 独立 target 且链接允许集为空——监管者零项目内库
 # 链接，白名单条目存在（linkgate 的空值条目即 fail-closed 机器判据）。
 _af2_bad=""
