@@ -216,7 +216,9 @@ inputs:
     # apiFormat 适配，匹配 llm_d 移除厂商名协议推断后的线格式要求）。
     # 08cfb27：tui gitlink 前推（F8 --legacy-tui + F10 模型自托管页）。
     # 30d88aa3：tui 单测模块移尾，修复 Leaf TUI CI clippy。
-    default: '30d88aa36f34d7bbf7ed1354dabd08e3928732d8'
+    # a9f26826：sdk main 前推 tui gitlink 至 8d24fc93（启动器摄取 managed.d
+    # 且 supervisor 复用分支不清空 CORE）；启动器与 latest/airymaxrt 同步。
+    default: 'a9f26826667e2e163dda2a5b348a3830788a90dd'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false

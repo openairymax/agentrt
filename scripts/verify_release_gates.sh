@@ -1978,6 +1978,67 @@ else
     bad "AF1 启动单路径破裂:$_af1_bad"
 fi
 
+# AF1m（0.1.21 对话不可用回归）：随包启动器必须摄取 managed.d 托管片段，
+# 且 supervisor 复用分支不得把 AIRYRT_LAUNCH_CORE 清空/截断。此前 sdk 启动器
+# 缺 ingest 函数面，llama-server 从未进入声明表；复用时又把 CORE 写成空，
+# 下次整栈重启核心声明一并丢失。此处从 latest 启动器抽取真实函数执行验证。
+_af1m_dir="$TMP/af1m"
+mkdir -p "$_af1m_dir"
+if [ -f "$_rt_lu" ]; then
+    for _fn in decl_get decl_del sup_ep_valid sup_core_drop sup_ingest_managed \
+               launch_decl_sync upsert_profile_var sed_inplace; do
+        sed -n "/^${_fn}() {/,/^}$/p" "$_rt_lu" > "$_af1m_dir/$_fn.sh"
+    done
+    if bash -c '
+        set -euo pipefail
+        D="$1"
+        for fn in decl_get decl_del sup_ep_valid sup_core_drop sup_ingest_managed \
+                  launch_decl_sync upsert_profile_var sed_inplace; do
+            . "$D/$fn.sh"
+        done
+        log() { :; }
+        h="$D/home"
+        mkdir -p "$h/config/managed.d" "$h/local/bin"
+        cp /bin/sh "$h/local/bin/llama-server"
+        AIRY_HOME="$h"
+        PROFILE_ENV="$h/config/profile.env"
+        SUPERV_AUX_ALL="monit_d notify_d"
+        LLM_BIN=""
+        MODEL_CONFIG="$h/config/model.yaml"
+        printf "AIRY_PROFILE=full\nAIRYRT_LAUNCH_CORE=llm_d gateway_d\n" > "$PROFILE_ENV"
+        cat > "$h/config/managed.d/llamacpp.env" <<EOF
+AIRYRT_MANAGED_NAME=llama_server
+AIRYRT_MANAGED_BIN=$h/local/bin/llama-server
+AIRYRT_MANAGED_EP=tcp:11435
+AIRYRT_MANAGED_ARGS=-m /models/qwen.gguf --port 11435
+AIRYRT_MANAGED_MEM=9G
+AIRYRT_MANAGED_READY=120
+EOF
+        SUPERV_REUSE=1 CORE_DECL_ALL="llm_d think_d agent_d tool_d gateway_d"
+        launch_decl_sync ""
+        core="$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_CORE)"
+        case " $core " in *" llm_d "*) ;; *) echo "复用分支丢核心声明: [$core]"; exit 1;; esac
+        case " $core " in *" llama_server "*) ;; *) echo "托管片段未并入 CORE: [$core]"; exit 1;; esac
+        [ "$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_BIN_llama_server)" = "$h/local/bin/llama-server" ]
+        [ "$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_EP_llama_server)" = "tcp:11435" ]
+        [ "$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_MEM_llama_server)" = "9G" ]
+        [ "$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_READY_llama_server)" = "120" ]
+        [ "$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_MANAGED)" = "llama_server" ]
+        rm -f "$h/config/managed.d/llamacpp.env"
+        launch_decl_sync ""
+        core="$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_CORE)"
+        case " $core " in *" llama_server "*) echo "撤销片段后托管声明未清退: [$core]"; exit 1;; esac
+        [ -z "$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_BIN_llama_server)" ]
+        [ -z "$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_MANAGED)" ]
+    ' _ "$_af1m_dir" 2>"$_af1m_dir/err"; then
+        ok "AF1m 启动器摄取 managed.d 且复用不清空 CORE（撤销后清退）"
+    else
+        bad "AF1m 启动器声明同步回归: $(tail -1 "$_af1m_dir/err" 2>/dev/null)"
+    fi
+else
+    bad "AF1m latest/airymaxrt 缺失，无法验证声明同步"
+fi
+
 # AF2（V13.5）：supervisor_d 独立 target 且链接允许集为空——监管者零项目内库
 # 链接，白名单条目存在（linkgate 的空值条目即 fail-closed 机器判据）。
 _af2_bad=""
