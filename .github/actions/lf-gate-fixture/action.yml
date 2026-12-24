@@ -774,7 +774,9 @@ inputs:
     # 829f9ba5：mr_shards_present 降复杂度后按 G42 收敛 facade pin 到 89566。
     # 6d3ba67b：airy-local 自锚定安装根并同步 model.yaml 本地模型视图（运行
     # 逻辑审计 D3/D6）；判据消费面不变，仅锁运行期脚本修复。
-    default: '6d3ba67ba3f1fbb230b9f57da702113695c50230'
+    # a6f9f658：登记 daemons 日志根对齐 AIRY_LOG_DIR 的 facade +5 行预算
+    # （G41 RATCHET-JUSTIFY / G42 账本对齐）。
+    default: 'a6f9f658964ea7c884c0fa10b27aa5f5d5861a4e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
