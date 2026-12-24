@@ -146,7 +146,7 @@ static int mr_use(const mr_ctx_t *c, const char *name)
 {
     mr_kv_t reg;
     char asset[MR_VAL_MAX];
-    char path[AIRY_PATH_MAX];
+    char missing[MR_VAL_MAX];
 
     if (!mr_name_ok(name)) {
         cli_outf("airy_cli: 非法模型名 %s\n", name ? name : "");
@@ -162,10 +162,9 @@ static int mr_use(const mr_ctx_t *c, const char *name)
         mr_free(&reg);
         return 2;
     }
-    snprintf(path, sizeof(path), "%s/%s", c->dir, asset);
-    if (!airy_file_exists(path)) {
-        cli_outf("airy_cli: 模型 %s 工件缺失（%s）；重新 airy-local model install\n",
-                 name, path);
+    if (!mr_shards_present(c, &reg, name, asset, missing, sizeof(missing))) {
+        cli_outf("airy_cli: 模型 %s 工件缺失（%s/%s）；重新 airy-local model install %s\n",
+                 name, c->dir, missing, name);
         mr_free(&reg);
         return 2;
     }
@@ -196,30 +195,66 @@ static int mr_confirm(const char *name)
     return ans[0] == 'y' || ans[0] == 'Y';
 }
 
-/* dry-run 报告：工件、注册表键与引用。 */
-static void mr_remove_report(const char *name, const char *path, const char *refs,
+/* dry-run 报告：工件（含多分片）、注册表键与引用。 */
+static void mr_remove_report(const mr_ctx_t *c, const mr_kv_t *reg,
+                             const char *name, const char *path, const char *refs,
                              int has_ref)
 {
-    cli_outf("remove: model=%s asset=%s\n", name, path);
+    size_t n = mr_shard_count(reg, name);
+
+    cli_outf("remove: model=%s asset=%s shards=%zu\n", name, path, n);
     cli_outf("  %s 删除工件\n", airy_file_exists(path) ? "将" : "工件缺失，跳过");
-    cli_outf("  将删除注册表 model.%s.{asset,size,sha256,args,mem,installed_at}\n",
+    for (size_t i = 2; i <= n; i++) {
+        char key[MR_NAME_MAX + 48];
+        char sasset[MR_VAL_MAX];
+        char spath[AIRY_PATH_MAX];
+
+        snprintf(key, sizeof(key), "model.%s.shard.%zu.asset", name, i);
+        if (!mr_get(reg, key, sasset, sizeof(sasset)) || !sasset[0])
+            continue;
+        snprintf(spath, sizeof(spath), "%s/%s", c->dir, sasset);
+        cli_outf("  %s 删除分片 %s\n", airy_file_exists(spath) ? "将" : "分片缺失，跳过",
+                 spath);
+    }
+    cli_outf("  将删除注册表 model.%s.{asset,size,sha256,shard.*,args,mem,installed_at}\n",
              name);
     if (has_ref)
         cli_outf("引用: %s\n", refs);
 }
 
-/* 确认后执行删除：工件 + 注册表键 + active_model 清理（返回 0/2）。 */
+/* 确认后执行删除：全部分片工件 + 注册表键 + active_model 清理（返回 0/2）。 */
 static int mr_remove_apply(const mr_ctx_t *c, mr_kv_t *reg, const char *name,
                            const char *asset, const char *path, const char *stems)
 {
     static const char *sub[MR_KEYS] = { "asset", "size", "sha256",
                                         "args", "mem", "installed_at" };
-    char key[MR_NAME_MAX + 16];
+    char key[MR_NAME_MAX + 48];
+    size_t nsh = mr_shard_count(reg, name);
 
     if (airy_file_exists(path) && airy_file_remove(path) != 0) {
         cli_outf("airy_cli: 工件删除失败 %s\n", path);
         return 2;
     }
+    for (size_t i = 2; i <= nsh; i++) {
+        char sasset[MR_VAL_MAX];
+        char spath[AIRY_PATH_MAX];
+
+        snprintf(key, sizeof(key), "model.%s.shard.%zu.asset", name, i);
+        if (mr_get(reg, key, sasset, sizeof(sasset)) && sasset[0]) {
+            snprintf(spath, sizeof(spath), "%s/%s", c->dir, sasset);
+            if (airy_file_exists(spath) && airy_file_remove(spath) != 0) {
+                cli_outf("airy_cli: 分片删除失败 %s\n", spath);
+                return 2;
+            }
+        }
+        mr_del(reg, key);
+        snprintf(key, sizeof(key), "model.%s.shard.%zu.size", name, i);
+        mr_del(reg, key);
+        snprintf(key, sizeof(key), "model.%s.shard.%zu.sha256", name, i);
+        mr_del(reg, key);
+    }
+    snprintf(key, sizeof(key), "model.%s.shard.count", name);
+    mr_del(reg, key);
     for (size_t i = 0; i < MR_KEYS; i++) {
         snprintf(key, sizeof(key), "model.%s.%s", name, sub[i]);
         mr_del(reg, key);
@@ -272,7 +307,7 @@ static int mr_remove(const mr_ctx_t *c, const char *name, int yes, int force)
     mr_stem(asset, stems, sizeof(stems));
     has_ref = mr_refs(&y, &reg, name, asset, refs, sizeof(refs)) > 0;
     snprintf(path, sizeof(path), "%s/%s", c->dir, asset);
-    mr_remove_report(name, path, refs, has_ref);
+    mr_remove_report(c, &reg, name, path, refs, has_ref);
     if (!yes) {
         cli_outf("dry-run: 未做任何变更（确认后加 --yes 执行）\n");
         mr_free(&reg);

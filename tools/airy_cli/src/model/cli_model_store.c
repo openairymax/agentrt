@@ -256,6 +256,12 @@ size_t mr_names(const mr_kv_t *kv, char out[][MR_NAME_MAX], size_t cap)
         len = (size_t)(dot - p);
         if (len == 0 || len >= MR_NAME_MAX)
             continue;
+        /* 多分片键 model.<name>.shard.<i>.asset 不是独立模型。 */
+        {
+            const char *sp = strstr(p, ".shard.");
+            if (sp && sp < dot)
+                continue;
+        }
         for (size_t j = 0; j < n; j++)
             if (strlen(out[j]) == len && strncmp(out[j], p, len) == 0)
                 dup = 1;
@@ -276,30 +282,80 @@ int mr_asset(const mr_kv_t *kv, const char *name, char *out, size_t cap)
     return mr_get(kv, key, out, cap);
 }
 
-/* 与 airy_local_model_active 同语义：active 指向在位工件即用它，否则按注册表
- * 顺序取首个在位模型；两者都无则无服务模型。 */
+/* 多分片模型（0.1.21 Qwen4）：shard.count 缺省按单分片，与 airy-local 同语义。 */
+size_t mr_shard_count(const mr_kv_t *kv, const char *name)
+{
+    char key[MR_NAME_MAX + 48];
+    char val[64];
+    char *end = NULL;
+    unsigned long n;
+
+    snprintf(key, sizeof(key), "model.%s.shard.count", name);
+    if (!mr_get(kv, key, val, sizeof(val)) || !val[0])
+        return 1;
+    n = strtoul(val, &end, 10);
+    if (!end || *end != '\0' || n < 1 || n > MR_MAX_MODELS)
+        return 1;
+    return (size_t)n;
+}
+
+/* 主分片与全部附加分片是否在位；缺件时把首个缺失项写入 missing。 */
+int mr_shards_present(const mr_ctx_t *c, const mr_kv_t *kv, const char *name,
+                      const char *asset, char *missing, size_t cap)
+{
+    char path[AIRY_PATH_MAX];
+    char key[MR_NAME_MAX + 48];
+    char sasset[MR_VAL_MAX];
+    size_t n;
+
+    if (missing && cap)
+        missing[0] = '\0';
+    if (!asset || !asset[0])
+        return 0;
+    snprintf(path, sizeof(path), "%s/%s", c->dir, asset);
+    if (!airy_file_exists(path)) {
+        if (missing && cap)
+            snprintf(missing, cap, "%s", asset);
+        return 0;
+    }
+    n = mr_shard_count(kv, name);
+    for (size_t i = 2; i <= n; i++) {
+        snprintf(key, sizeof(key), "model.%s.shard.%zu.asset", name, i);
+        if (!mr_get(kv, key, sasset, sizeof(sasset)) || !sasset[0]) {
+            if (missing && cap)
+                snprintf(missing, cap, "%s", key);
+            return 0;
+        }
+        snprintf(path, sizeof(path), "%s/%s", c->dir, sasset);
+        if (!airy_file_exists(path)) {
+            if (missing && cap)
+                snprintf(missing, cap, "%s", sasset);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* 与 airy_local_model_active 同语义：active 指向全部在位分片的模型才用它，
+ * 否则按注册表顺序取首个在位模型；两者都无则无服务模型。 */
 int mr_active(const mr_ctx_t *c, const mr_kv_t *kv, char *out, size_t cap)
 {
     char names[MR_MAX_MODELS][MR_NAME_MAX];
     char asset[MR_VAL_MAX];
-    char path[AIRY_PATH_MAX];
     char act[MR_NAME_MAX];
     size_t n;
 
     if (mr_get(kv, "active_model", act, sizeof(act)) &&
-        mr_asset(kv, act, asset, sizeof(asset))) {
-        snprintf(path, sizeof(path), "%s/%s", c->dir, asset);
-        if (airy_file_exists(path)) {
-            snprintf(out, cap, "%s", act);
-            return 1;
-        }
+        mr_asset(kv, act, asset, sizeof(asset)) &&
+        mr_shards_present(c, kv, act, asset, NULL, 0)) {
+        snprintf(out, cap, "%s", act);
+        return 1;
     }
     n = mr_names(kv, names, MR_MAX_MODELS);
     for (size_t i = 0; i < n; i++) {
         if (!mr_asset(kv, names[i], asset, sizeof(asset)))
             continue;
-        snprintf(path, sizeof(path), "%s/%s", c->dir, asset);
-        if (airy_file_exists(path)) {
+        if (mr_shards_present(c, kv, names[i], asset, NULL, 0)) {
             snprintf(out, cap, "%s", names[i]);
             return 1;
         }

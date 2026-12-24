@@ -67,6 +67,9 @@ void mr_del(mr_kv_t *kv, const char *key);
 int mr_name_ok(const char *name);
 size_t mr_names(const mr_kv_t *kv, char out[][MR_NAME_MAX], size_t cap);
 int mr_asset(const mr_kv_t *kv, const char *name, char *out, size_t cap);
+size_t mr_shard_count(const mr_kv_t *kv, const char *name);
+int mr_shards_present(const mr_ctx_t *c, const mr_kv_t *kv, const char *name,
+                      const char *asset, char *missing, size_t cap);
 int mr_active(const mr_ctx_t *c, const mr_kv_t *kv, char *out, size_t cap);
 int mr_sync(const mr_ctx_t *c, const mr_kv_t *reg);
 
