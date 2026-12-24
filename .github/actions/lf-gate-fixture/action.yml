@@ -215,7 +215,8 @@ inputs:
     # 7dc7b8c4：sdk main 前推 desktop gitlink 至 4d4faa5（模板显式
     # apiFormat 适配，匹配 llm_d 移除厂商名协议推断后的线格式要求）。
     # 08cfb27：tui gitlink 前推（F8 --legacy-tui + F10 模型自托管页）。
-    default: '08cfb27e8edd235545a6631402a714b6e6e363fd'
+    # 30d88aa3：tui 单测模块移尾，修复 Leaf TUI CI clippy。
+    default: '30d88aa36f34d7bbf7ed1354dabd08e3928732d8'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -762,7 +763,8 @@ inputs:
     # 不同步则 Gate 18/42/LocCeiling 按旧账判红。
     # 1843592c：模型多分片支持与默认名单展示，lib-package 校验两类模型清单。
     # c483615c：登记多分片 facade 预算基线（+80，G18/G42/G24 对齐）。
-    default: 'c483615cd07dc128d66087119734eacbde2bbb39'
+    # 829f9ba5：mr_shards_present 降复杂度后按 G42 收敛 facade pin 到 89566。
+    default: '829f9ba551c447d21f5f2dc4b1966c3d9676dea5'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
