@@ -463,7 +463,7 @@ rm -f "$BIGMCP"
 BIGEDIT="${WSD}/edit_big_${TS}.txt"
 head -c 1100000 /dev/zero | tr '\0' 'e' > "$BIGEDIT"
 rpc_biz_code tool.execute_tool \
-    "{\"tool_id\":\"fs_edit\",\"params\":{\"path\":\"$BIGEDIT\",\"old\":\"e\",\"new\":\"f\"}}" \
+    "{\"tool_id\":\"fs_edit\",\"agent_id\":\"coding_v1\",\"params\":{\"path\":\"$BIGEDIT\",\"old\":\"e\",\"new\":\"f\"}}" \
     -36 "tool.execute_tool(fs_edit, >1MB 显式拒绝)"
 rm -f "$BIGEDIT"
 
