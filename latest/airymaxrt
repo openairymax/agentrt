@@ -667,22 +667,155 @@ _sup_stop_wait() {
     return 1
 }
 
+# profile.env 键读取（key="val" 或 key=val，去包围引号；键缺失输出空）
+decl_get() {
+    local file="$1" key="$2" line
+    [ -f "$file" ] || return 0
+    line="$(grep -m1 "^${key}=" "$file" 2>/dev/null || true)"
+    [ -z "$line" ] && return 0
+    line="${line#*=}"
+    line="${line#\"}"
+    printf '%s' "${line%\"}"
+}
+
+# profile.env 键删除（幂等：键不存在静默成功）
+decl_del() {
+    local file="$1" key="$2" tmp
+    [ -f "$file" ] || return 0
+    tmp="${file}.tmp.$$"
+    awk -v k="$key" 'index($0, k "=") != 1 { print }' "$file" > "$tmp" && mv "$tmp" "$file"
+}
+
+# 探活通道形态校验：tcp:<1..65535> 或绝对 UDS 路径（与 decl.c 收口一致）
+sup_ep_valid() {
+    local ep="$1" port
+    case "$ep" in
+        tcp:*)
+            port="${ep#tcp:}"
+            [[ "$port" =~ ^[0-9]+$ ]] && (( port >= 1 && port <= 65535 ))
+            ;;
+        /*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# 从 CORE 名单剔除一个名称（托管声明撤销后的清退路径）
+sup_core_drop() {
+    local decl_file="$1" name="$2" core tok out=""
+    core="$(decl_get "$decl_file" AIRYRT_LAUNCH_CORE)"
+    for tok in $core; do
+        [ "$tok" = "$name" ] && continue
+        out="${out:+$out }$tok"
+    done
+    upsert_profile_var "AIRYRT_LAUNCH_CORE" "$out"
+}
+
+# 外部托管进程声明摄取（与 agentrt-bootstrap.sh 同源契约）：策略载体
+# （airy-local 等）在 $AIRY_HOME/config/managed.d/*.env 落片段，本函数把
+# 名称并入 CORE 名单、BIN/EP/ARGS/MEM/READY 逐键 upsert；非法片段跳过，
+# 片段撤销后对应键与 CORE 名单同步出清。缺少本函数时随包启动器不认
+# managed.d，自托管 llama-server 永远不会被 supervisor 声明拉起。
+sup_ingest_managed() {
+    local decl_file="$1"
+    local frag_dir="$AIRY_HOME/config/managed.d"
+    local old_names new_names="" frag name bin ep args mem ready core
+    old_names="$(decl_get "$decl_file" AIRYRT_LAUNCH_MANAGED)"
+
+    if [ -d "$frag_dir" ]; then
+        for frag in "$frag_dir"/*.env; do
+            [ -f "$frag" ] || continue
+            name="$(decl_get "$frag" AIRYRT_MANAGED_NAME)"
+            bin="$(decl_get "$frag" AIRYRT_MANAGED_BIN)"
+            ep="$(decl_get "$frag" AIRYRT_MANAGED_EP)"
+            args="$(decl_get "$frag" AIRYRT_MANAGED_ARGS)"
+            mem="$(decl_get "$frag" AIRYRT_MANAGED_MEM)"
+            ready="$(decl_get "$frag" AIRYRT_MANAGED_READY)"
+            if [ -z "$name" ] || [ -z "$bin" ] || [ ! -x "$bin" ]; then
+                log warn "managed.d: skip $(basename "$frag") (name/bin absent or not executable)"
+                continue
+            fi
+            if ! sup_ep_valid "$ep"; then
+                log warn "managed.d: skip ${name} (endpoint invalid: '${ep}')"
+                continue
+            fi
+            core="$(decl_get "$decl_file" AIRYRT_LAUNCH_CORE)"
+            case " ${core} " in
+                *" ${name} "*) ;;
+                *) upsert_profile_var "AIRYRT_LAUNCH_CORE" "${core:+$core }${name}" ;;
+            esac
+            upsert_profile_var "AIRYRT_LAUNCH_BIN_${name}" "$bin"
+            upsert_profile_var "AIRYRT_LAUNCH_EP_${name}" "$ep"
+            [ -n "$args" ] && upsert_profile_var "AIRYRT_LAUNCH_ARGS_${name}" "$args"
+            if [ -n "$mem" ]; then
+                upsert_profile_var "AIRYRT_LAUNCH_MEM_${name}" "$mem"
+            else
+                decl_del "$decl_file" "AIRYRT_LAUNCH_MEM_${name}"
+            fi
+            if [[ "$ready" =~ ^[0-9]+$ ]] && (( ready > 0 )); then
+                upsert_profile_var "AIRYRT_LAUNCH_READY_${name}" "$ready"
+            else
+                decl_del "$decl_file" "AIRYRT_LAUNCH_READY_${name}"
+            fi
+            new_names="${new_names:+$new_names }${name}"
+            log info "managed.d: ${name} <- $(basename "$frag")"
+        done
+    fi
+
+    local stale
+    for stale in $old_names; do
+        case " ${new_names} " in
+            *" ${stale} "*) continue ;;
+        esac
+        decl_del "$decl_file" "AIRYRT_LAUNCH_BIN_${stale}"
+        decl_del "$decl_file" "AIRYRT_LAUNCH_EP_${stale}"
+        decl_del "$decl_file" "AIRYRT_LAUNCH_ARGS_${stale}"
+        decl_del "$decl_file" "AIRYRT_LAUNCH_MEM_${stale}"
+        decl_del "$decl_file" "AIRYRT_LAUNCH_READY_${stale}"
+        sup_core_drop "$decl_file" "$stale"
+        log info "managed.d: retired ${stale}"
+    done
+
+    if [ -n "$new_names" ]; then
+        upsert_profile_var "AIRYRT_LAUNCH_MANAGED" "$new_names"
+    else
+        decl_del "$decl_file" "AIRYRT_LAUNCH_MANAGED"
+    fi
+}
+
 # launch 声明写入画像（期望态 SSoT；supervisor 启动时只读装载）：
 # CORE 由调用方传入（剔除已在线复用项），AUX 恒为全集（运行态由
-# activate 决定），llm_d 运行参数经 ARGS 声明注入。
+# activate 决定），llm_d 运行参数经 ARGS 声明注入，最后摄取 managed.d。
+# supervisor 复用时不重载声明：本轮 CORE_LIST 为空或仅含未在线项，若直接
+# 覆盖会把期望态清空/截断，导致下次整栈重启丢核心声明；故复用分支写完整
+# 期望态（已有声明 ∪ 本轮可启动核心名单），由下次 supervisor 启动装载。
 launch_decl_sync() {
-    upsert_profile_var AIRYRT_LAUNCH_CORE "$1"
+    local _core="$1" _old _tok _merged=""
+    if [ "${SUPERV_REUSE:-0}" = "1" ]; then
+        _old="$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_CORE)"
+        for _tok in ${CORE_DECL_ALL:-} $_old; do
+            case " ${_merged} " in
+                *" ${_tok} "*) ;;
+                *) _merged="${_merged:+${_merged} }${_tok}" ;;
+            esac
+        done
+        _core="$_merged"
+    fi
+    upsert_profile_var AIRYRT_LAUNCH_CORE "$_core"
     upsert_profile_var AIRYRT_LAUNCH_AUX "$SUPERV_AUX_ALL"
     if [ -n "${LLM_BIN:-}" ] && [ -f "$MODEL_CONFIG" ]; then
         upsert_profile_var AIRYRT_LAUNCH_ARGS_llm_d "--manager $MODEL_CONFIG"
     fi
+    sup_ingest_managed "$PROFILE_ENV"
 }
 
 upsert_profile_var() {
-    local key="$1" val="$2"
+    local key="$1" val="$2" tmp
     mkdir -p "$AIRY_HOME/config"
     if grep -q "^${key}=" "$PROFILE_ENV" 2>/dev/null; then
-        sed_inplace "s|^${key}=.*|${key}=${val}|" "$PROFILE_ENV"
+        tmp="${PROFILE_ENV}.tmp.$$"
+        awk -v k="$key" -v v="$val" \
+            'index($0, k "=") == 1 { print k "=" v; next } { print }' \
+            "$PROFILE_ENV" > "$tmp" && mv "$tmp" "$PROFILE_ENV"
     else
         printf '%s=%s\n' "$key" "$val" >>"$PROFILE_ENV"
     fi
@@ -2601,6 +2734,14 @@ else
     # 本脚本仅写入期望态声明并拉起 supervisor 本身（唯一 nohup 例外）
     SUPERV_SOCK="$RUNTIME_DIR/supervisor.sock"
     CORE_LIST=""
+    # 完整期望核心名单（含已在线复用项）：仅供 supervisor 复用分支写入
+    # 保真声明，不参与本轮 spawn 等待（避免与外部在线实例争抢同一 socket）。
+    CORE_DECL_ALL=""
+    if [ -n "$LLM_BIN" ]; then CORE_DECL_ALL="$CORE_DECL_ALL llm_d"; fi
+    if [ -n "$THINK_BIN" ]; then CORE_DECL_ALL="$CORE_DECL_ALL think_d"; fi
+    if [ -n "$AGENT_BIN" ]; then CORE_DECL_ALL="$CORE_DECL_ALL agent_d"; fi
+    if [ -n "$TOOL_BIN" ]; then CORE_DECL_ALL="$CORE_DECL_ALL tool_d"; fi
+    if [ -n "$GATEWAY_BIN" ]; then CORE_DECL_ALL="$CORE_DECL_ALL gateway_d"; fi
     REUSED_COUNT=0
     SUPERV_REUSE=0
     if _sock_alive "$SUPERV_SOCK"; then
