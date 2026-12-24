@@ -776,7 +776,9 @@ inputs:
     # 逻辑审计 D3/D6）；判据消费面不变，仅锁运行期脚本修复。
     # a6f9f658：登记 daemons 日志根对齐 AIRY_LOG_DIR 的 facade +5 行预算
     # （G41 RATCHET-JUSTIFY / G42 账本对齐）。
-    default: 'a6f9f658964ea7c884c0fa10b27aa5f5d5861a4e'
+    # 5fde6594：日志根保留 $AIRY_HOME/logs 兜底后实测回落 89570，
+    # 按 G42 收敛 pin（-1）。
+    default: '5fde659416e7b349e6c7574494cde63423d462c0'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源

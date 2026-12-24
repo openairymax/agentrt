@@ -2101,7 +2101,7 @@ _af1o_bad=""
 _af1o_decl="$ROOT/daemons/supervisor_d/src/decl/decl.c"
 if [ -f "$_af1o_decl" ]; then
     grep -q 'getenv("AIRY_LOG_DIR")' "$_af1o_decl" || _af1o_bad="$_af1o_bad decl日志根未读AIRY_LOG_DIR"
-    grep -q 'data/agentrt/logs' "$_af1o_decl" || _af1o_bad="$_af1o_bad decl日志根无契约回落"
+    grep -q 'ctx->airy_home, "logs")' "$_af1o_decl" || _af1o_bad="$_af1o_bad decl日志根缺未导出回落"
 else
     _af1o_bad="$_af1o_bad decl.c缺失"
 fi
