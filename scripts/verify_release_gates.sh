@@ -110,9 +110,9 @@ else
 fi
 
 _err="$TMP/help.err"
-if AIRY_INSTALLER_BOOTSTRAPPED=1 bash "$INSTALL" --help >/dev/null 2>"$_err" \
+if bash "$INSTALL" --help >/dev/null 2>"$_err" \
    && ! grep -q 'command not found' "$_err"; then
-    ok "A2 --help 快速路径 rc=0 且 stderr 零 command not found（AIRY_INSTALLER_BOOTSTRAPPED=1 跳过 self_bootstrap，零网络）"
+    ok "A2 --help 快速路径 rc=0 且 stderr 零 command not found（本地帮助路径零网络）"
 else
     bad "A2 --help 运行失败或 stderr 出现 command not found（前向兼容破裂）"
 fi

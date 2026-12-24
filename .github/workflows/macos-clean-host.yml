@@ -113,11 +113,8 @@ jobs:
       - name: Run clean-host verify
         # 必须用 block scalar（|）：plain scalar 多行折叠会把行尾 \ 与折叠
         # 空格合并成转义空格，参数获得前导空格 → [ -f ] false。
-        # AIRY_INSTALLER_BOOTSTRAPPED=1：钉死核验对象为本树 scripts/install.sh
-        # （安装器自举对同内容仍会误切远程 main 重执行；核验语义要求测随版
-        # 发布物，禁止运行时漂移）。
-        env:
-          AIRY_INSTALLER_BOOTSTRAPPED: '1'
+        # 离线 --from-file 路径跳过安装器自举，核验对象固定为本树
+        # scripts/install.sh，不依赖环境变量旁路。
         run: |
           bash .github/scripts/verify-macos-clean-host.sh \
             "$PWD/scripts/install.sh" \
