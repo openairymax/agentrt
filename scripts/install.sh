@@ -282,8 +282,18 @@ daemon_list() {
     done
 }
 
+installer_is_local() {
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            --help|-h|--from-file|--from-file=*) return 0 ;;
+        esac
+    done
+    return 1
+}
+
 installer_self_bootstrap() {
-    [ "${AIRY_INSTALLER_BOOTSTRAPPED:-0}" = "1" ] && return 0
+    installer_is_local "$@" && return 0
     [ -f "$0" ] || return 0
     command -v curl >/dev/null 2>&1 || return 0
     local remote tmp_inst _ls _rs
@@ -311,7 +321,6 @@ installer_self_bootstrap() {
         return 0
     fi
     log_info "检测到发布面安装器更新，切换到最新版执行…"
-    export AIRY_INSTALLER_BOOTSTRAPPED=1
     tmp_inst="$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/airymaxrt-installer.$$")"
     if cp -f "$remote" "$tmp_inst" && chmod 755 "$tmp_inst"; then
         rm -f "$remote"
