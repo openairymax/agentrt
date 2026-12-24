@@ -180,24 +180,6 @@ static int ak_rewrite(FILE *wf, char **lines, size_t n, const char *var, const c
     return replaced;
 }
 
-static FILE *ak_tmp_open(const char *path)
-{
-#if defined(_WIN32)
-    FILE *f = fopen(path, "w");
-    if (f)
-        _chmod(path, _S_IREAD | _S_IWRITE);
-    return f;
-#else
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    if (fd < 0)
-        return NULL;
-    FILE *f = fdopen(fd, "w");
-    if (!f)
-        close(fd);
-    return f;
-#endif
-}
-
 static int ak_store(const char *path, const char *var, const char *key)
 {
     char **lines = NULL;
@@ -209,7 +191,7 @@ static int ak_store(const char *path, const char *var, const char *key)
 
     char tmp[AIRY_PATH_MAX];
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-    FILE *wf = ak_tmp_open(tmp);
+    FILE *wf = cli_tmp_open(tmp);
     if (!wf) {
         ak_free(lines, n);
         cli_print_line("Sub Agent:apikey", "无法写入 secrets.env");

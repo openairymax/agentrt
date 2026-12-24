@@ -13,6 +13,7 @@
 #define AIRY_CLI_CFG_H
 
 #include <stddef.h>
+#include <stdio.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,6 +25,9 @@ int cli_cfg_yaml_get(const char *path, const char *section, const char *key,
 
 /** @brief 定位 model.yaml：AIRY_MODEL_CONFIG > $AIRY_HOME/config/model.yaml。 */
 void cli_cfg_path(char *path, size_t cap);
+
+/** @brief 以 0600 创建临时文件；失败返回 NULL。 */
+FILE *cli_tmp_open(const char *path);
 
 #ifdef __cplusplus
 }

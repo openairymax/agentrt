@@ -21,6 +21,7 @@
 
 #include <cjson/cJSON.h>
 
+#include "cli_cfg.h"
 #include "cli_timeout.h"
 
 #ifdef __cplusplus

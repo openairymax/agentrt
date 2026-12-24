@@ -24,6 +24,33 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(_WIN32)
+#include <io.h>
+#include <sys/stat.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+
+/* 以 0600 创建临时文件，供需要原子替换的配置与密钥落盘复用。 */
+FILE *cli_tmp_open(const char *path)
+{
+#if defined(_WIN32)
+    FILE *f = fopen(path, "w");
+    if (f)
+        _chmod(path, _S_IREAD | _S_IWRITE);
+    return f;
+#else
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0)
+        return NULL;
+    FILE *f = fdopen(fd, "w");
+    if (!f)
+        close(fd);
+    return f;
+#endif
+}
+
 /* 原地去行尾 CR/LF，跳过行首空白，再把 "key: value" 切成键（拷入 kbuf）
  * 与值起点；非 "key:" 行（空行、无冒号、键为空或超长）返回 -1。 */
 static int yaml_kv(char *line, char *kbuf, size_t kcap, const char **val)
