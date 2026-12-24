@@ -462,6 +462,45 @@ pkill_bin() {
     pkill -f -- "^${_pat}([[:space:]]|$)" >/dev/null 2>&1
 }
 
+# 托管进程（managed.d / AIRYRT_LAUNCH_BIN_*）不属于 bin/*_d 名单，旧版
+# stop_daemons 只扫 daemon_list 会把 llama-server 留下占住推理端口，升级/
+# 重装后新 supervisor 再派生同名进程即端口冲突。按声明路径精确停止。
+stop_managed_procs() {
+    local found=0 _b _real _f _line _pid _exe _list=""
+    for _f in "${AIRY_HOME}/config/managed.d"/*.env; do
+        [ -f "$_f" ] || continue
+        _line="$(sed -n 's/^AIRYRT_MANAGED_BIN=//p' "$_f" 2>/dev/null | head -1)"
+        [ -n "$_line" ] && _list="${_list}${_line}
+"
+    done
+    if [ -f "${AIRY_HOME}/config/profile.env" ]; then
+        while IFS= read -r _line; do
+            [ -n "$_line" ] && _list="${_list}${_line}
+"
+        done <<EOF
+$(sed -n 's/^AIRYRT_LAUNCH_BIN_[^=]*=//p' "${AIRY_HOME}/config/profile.env" 2>/dev/null)
+EOF
+    fi
+    [ -n "$_list" ] || return 1
+    while IFS= read -r _b; do
+        [ -n "$_b" ] || continue
+        pkill_bin "$_b" && found=1
+        if [ -d /proc ] && command -v readlink >/dev/null 2>&1; then
+            _real="$(readlink -f "$_b" 2>/dev/null || true)"
+            for _pid in /proc/[0-9]*; do
+                _exe="$(readlink "${_pid}/exe" 2>/dev/null || true)"
+                case "$_exe" in
+                    "$_b"|"${_real:-$_b}")
+                        kill "${_pid#/proc/}" 2>/dev/null && found=1 || true ;;
+                esac
+            done
+        fi
+    done <<EOF
+$(printf '%s' "$_list" | awk 'NF && !seen[$0]++')
+EOF
+    return $(( found == 0 ))
+}
+
 stop_daemons() {
     local bin="$1" found=0 d
     [ -d "$bin" ] || return 1
@@ -481,6 +520,9 @@ stop_daemons() {
             fi
         fi
     done
+    if stop_managed_procs; then
+        found=1
+    fi
     [ "$found" = "1" ] && sleep 1
     return $(( found == 0 ))
 }
@@ -1786,8 +1828,37 @@ EOF
     fi
     if [ -x "${AIRY_HOME}/share/ops/bin/airy-local" ]; then
         chmod 755 "${AIRY_HOME}/share/ops/bin/airy-local"
-        printf '#!/bin/sh\nexec "%s/share/ops/bin/airy-local" "$@"\n' \
-            "${AIRY_HOME}" > "${AIRY_HOME}/bin/airy-local"
+        # 转发脚本必须自锚定安装根并 export AIRY_HOME：直接调用或经
+        # ~/.local/bin 软链调用时，未导出的 AIRY_HOME 会让 airy-local
+        # 回落到 ~/.airymaxrt 幽灵根（查不到已安装 llama.cpp/模型）。
+        cat > "${AIRY_HOME}/bin/airy-local" <<EOF
+#!/bin/sh
+_self="\$0"
+while [ -L "\$_self" ]; do
+    _link="\$(readlink "\$_self" 2>/dev/null || true)"
+    [ -n "\$_link" ] || break
+    case "\$_link" in
+        /*) _self="\$_link" ;;
+        *) _self="\$(dirname "\$_self")/\$_link" ;;
+    esac
+done
+_dir="\$(cd -P "\$(dirname "\$_self")" 2>/dev/null && pwd || dirname "\$_self")"
+_ah=""
+_cand="\$_dir"
+while [ -n "\$_cand" ] && [ "\$_cand" != "/" ]; do
+    if [ -f "\${_cand}/config/install.env" ]; then
+        _ah="\$(sed -n 's/^AIRY_HOME=//p' "\${_cand}/config/install.env" 2>/dev/null | head -1)"
+        [ -n "\$_ah" ] && [ -x "\${_ah}/share/ops/bin/airy-local" ] && break
+        _ah=""
+    fi
+    _cand="\$(dirname "\$_cand")"
+done
+[ -n "\$_ah" ] || _ah="\${AIRY_HOME:-}"
+[ -n "\$_ah" ] || _ah="${AIRY_HOME}"
+AIRY_HOME="\$_ah"
+export AIRY_HOME
+exec "\${AIRY_HOME}/share/ops/bin/airy-local" "\$@"
+EOF
         chmod 755 "${AIRY_HOME}/bin/airy-local"
         mkdir -p "${BIN_DIR}"
         ln -sf "${AIRY_HOME}/bin/airy-local" "${BIN_DIR}/airy-local"
