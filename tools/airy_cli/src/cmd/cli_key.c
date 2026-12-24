@@ -26,6 +26,7 @@
 #include <sys/stat.h>
 
 #if !defined(_WIN32)
+#include <fcntl.h>
 #include <termios.h>
 #include <unistd.h>
 #else
@@ -257,6 +258,25 @@ static int kk_rewrite(FILE *rf, FILE *wf, const char *var, const char *key)
     return hit;
 }
 
+/* 以 0600 创建临时文件，避免写入期间短暂出现宽松权限。 */
+static FILE *kk_tmp_open(const char *path)
+{
+#if defined(_WIN32)
+    FILE *f = fopen(path, "w");
+    if (f)
+        _chmod(path, _S_IREAD | _S_IWRITE);
+    return f;
+#else
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0)
+        return NULL;
+    FILE *f = fdopen(fd, "w");
+    if (!f)
+        close(fd);
+    return f;
+#endif
+}
+
 /* A-7 同源文案：secrets.env 变量位写入（tmp + fsync + rename，权限 600）。 */
 int airy_cli_secret_store(const char *path, const char *var, const char *key, int *replaced)
 {
@@ -265,7 +285,7 @@ int airy_cli_secret_store(const char *path, const char *var, const char *key, in
     int hit = 0;
 
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-    FILE *wf = fopen(tmp, "w");
+    FILE *wf = kk_tmp_open(tmp);
     if (!wf) {
         if (rf)
             fclose(rf);
