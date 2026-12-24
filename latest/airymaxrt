@@ -1983,9 +1983,16 @@ case "$CMD" in
             rm -f "$RUNTIME_DIR/launch.snapshot" 2>/dev/null || true
             log ok "运行时已收摊（daemon 群随 supervisor 退出）"
         else
+            # 控制口未在宽限内退出（如 supervisor_d 不可执行）时，兜底清理会
+            # 直接终止残留 supervisor/daemon/managed 进程；若控制口随之失效
+            # 视为收摊成功，避免「已清干净仍报失败」误导脚本与用户。
             stop_running_daemons
-            log warn "supervisor 超时未退出（可 'pkill supervisor_d' 兜底）"
-            exit 1
+            if _sock_alive "$RUNTIME_DIR/supervisor.sock"; then
+                log warn "supervisor 超时未退出（可 'pkill supervisor_d' 兜底）"
+                exit 1
+            fi
+            rm -f "$RUNTIME_DIR/launch.snapshot" 2>/dev/null || true
+            log ok "运行时已收摊（兜底清理完成）"
         fi
         exit 0
         ;;
@@ -2827,17 +2834,27 @@ launch_frontend() {
 # 进入界面前按片段 READY 秒数（受 AIRYRT_MANAGED_WAIT_SEC 上限约束，默认
 # 30s）轮询 tcp 端点；超时告警并继续，不阻塞界面（模型仍在后台加载）。
 wait_managed_ready() {
-    local _d="$AIRY_HOME/config/managed.d" _f _n _e _p _r _cap _deadline
+    local _d="$AIRY_HOME/config/managed.d" _f _n _e _p _r _cap _deadline _core
     [ -d "$_d" ] || return 0
     [ -n "${AIRYRT_SKIP_MANAGED_WAIT:-}" ] && return 0
     _cap="${AIRYRT_MANAGED_WAIT_SEC:-30}"
     case "$_cap" in ''|*[!0-9]*) _cap=30 ;; esac
     [ "$_cap" -le 0 ] && return 0
+    _core="$(decl_get "$PROFILE_ENV" AIRYRT_LAUNCH_CORE)"
     for _f in "$_d"/*.env; do
         [ -f "$_f" ] || continue
         _n="$(decl_get "$_f" AIRYRT_MANAGED_NAME)"
         [ -n "$_n" ] || continue
-        _e="$(decl_get "$_f" AIRYRT_MANAGED_EP)"
+        # 仅等待已被声明面接收的片段：非法/未入库片段不会由 supervisor
+        # 拉起，按片段端点白等满 READY 秒只会拖慢进入界面。
+        case " ${_core} " in
+            *" ${_n} "*) ;;
+            *)
+                log debug "managed.d: skip wait $(basename "$_f") (not declared: ${_n})"
+                continue
+                ;;
+        esac
+        _e="$(decl_get "$PROFILE_ENV" "AIRYRT_LAUNCH_EP_${_n}")"
         case "$_e" in tcp:*) ;; *) continue ;; esac
         _p="${_e#tcp:}"
         [[ "$_p" =~ ^[0-9]+$ ]] || continue
@@ -3051,6 +3068,14 @@ else
             sleep 0.25
         done
         log info "supervisor 控制口就绪（${SUPERV_SOCK}）"
+    else
+        # 复用态下 CORE 可能因历史 max_attempts 耗尽处于 FAILED 或 STOPPED，
+        # supervisor 不会自行再拉起；逐项 activate 让声明调谐重新收敛。
+        for _c in $CORE_LIST; do
+            log info "$_c 未在线，请求 supervisor 激活"
+            _sup_activate "$_c" \
+                || log warn "$_c 激活失败（supervisor 拒绝或控制口不可达）"
+        done
     fi
 
     sup_wait_core() {
