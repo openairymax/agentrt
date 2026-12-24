@@ -776,10 +776,10 @@ inputs:
     # 逻辑审计 D3/D6）；判据消费面不变，仅锁运行期脚本修复。
     # a6f9f658：登记 daemons 日志根对齐 AIRY_LOG_DIR 的 facade +5 行预算
     # （G41 RATCHET-JUSTIFY / G42 账本对齐）。
-    # 9c25d860：端点探活启动竞态修复新增 +7 行，按 G42 登记
-    # facade=89577；本 pin 前推后须同步把 tools gitlink 推到伞仓
-    # （quality-gate 按伞仓 gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: '9c25d860b0eee3486a65077197965a44ec7808cf'
+    # 45dd7cd7：除 G42 facade=89577 外，补齐 llm_d V16.1 豁免 +9 登记；
+    # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
+    # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
+    default: '45dd7cd785607b342552244be81647cc6b8de066'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
