@@ -779,7 +779,7 @@ inputs:
     # 45dd7cd7：除 G42 facade=89577 外，补齐 llm_d V16.1 豁免 +9 登记；
     # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: '0f96905a1de1941c2e9b5da10f1ff43ae535bc10'
+    default: '5a04375d1750ee694e74a959b99d6b318b3dc420'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -1194,7 +1194,7 @@ inputs:
     # e654e23a：gateway-dispatch 看板只从 hall 事件账本派生（C-18 单一事实
     # 源），删除已无写入方的 work_hall_state.json 读取分支；构建输入同步
     # 到新快照，看板不再出现陈旧第二事实源。
-    default: '8028323b9bd6e60b1da65e34d8f5aa116d7232de'
+    default: '7af735201c6f39f6b589b8c217c89dcb9d654c8b'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
