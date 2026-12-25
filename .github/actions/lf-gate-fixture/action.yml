@@ -779,7 +779,7 @@ inputs:
     # 45dd7cd7：除 G42 facade=89577 外，补齐 llm_d V16.1 豁免 +9 登记；
     # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: '5a04375d1750ee694e74a959b99d6b318b3dc420'
+    default: '705a4e0372a11f7b23e1a9a171278a5d9fa3c236'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
