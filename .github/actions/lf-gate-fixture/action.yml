@@ -780,9 +780,10 @@ inputs:
     # a6f9f658：登记 daemons 日志根对齐 AIRY_LOG_DIR 的 facade +5 行预算
     # （G41 RATCHET-JUSTIFY / G42 账本对齐）。
     # 45dd7cd7：除 G42 facade=89577 外，补齐 llm_d V16.1 豁免 +9 登记；
+    # cef00ac4：收敛 LOC 台账（core=79014、facade=90119）至实测值；
     # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: 'eba3e3d8b262b56d6c7405666e3839eb59390c53'
+    default: 'cef00ac487f2c92650ba0be4eb1d72ed47aa02c1'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
