@@ -38,6 +38,10 @@ static const char *cli_fail_reason_name(const char *r)
         {"approval_denied", "操作未获审批"},
         {"empty_result", "模型返回空结果"},
         {"provider_unreachable", "模型服务不可达"},
+        {"provider_error", "模型服务调用失败"},
+        {"config_missing", "未配置可用模型"},
+        {"criteria_unmet", "完成判据未通过"},
+        {"verifier_unavailable", "判据复核不可用"},
         {"agent_error", "执行失败"},
     };
     for (size_t i = 0; r && i < sizeof(names) / sizeof(names[0]); i++) {
@@ -47,13 +51,19 @@ static const char *cli_fail_reason_name(const char *r)
     return r;
 }
 
-/* 下一步动作 → 中文提示。 */
-static const char *cli_fail_hint(const char *act)
+/* 下一步动作 → 中文提示。配置类失败给出具体修复方向，不笼统「人工排查」。 */
+static const char *cli_fail_hint(const char *act, const char *reason)
 {
     if (strcmp(act, AIRY_RS_NEXT_RETRY) == 0)
         return "可原样重试";
     if (strcmp(act, AIRY_RS_NEXT_RESUME) == 0)
         return "请用 continue 续跑，不要原样重发";
+    if (strcmp(act, AIRY_RS_NEXT_ADJUST) == 0)
+        return "按判据逐项修复产物后重新提交";
+    if (reason && strcmp(reason, AIRY_RS_REASON_CONFIG) == 0)
+        return "请配置模型（TUI 首启向导或 /apikey）后重试";
+    if (reason && strcmp(reason, AIRY_RS_REASON_PROVIDER_ERR) == 0)
+        return "请检查模型配置与 API Key（config/secrets.env）后重试";
     return "人工排查后再试";
 }
 
@@ -66,19 +76,25 @@ static int cli_fail_render(const cJSON *root, char *out, size_t cap)
     cJSON *total = cJSON_GetObjectItem(root, AIRY_RS_K_BUDGET_TOTAL);
     cJSON *node = cJSON_GetObjectItem(root, AIRY_RS_K_NODE);
     cJSON *next = cJSON_GetObjectItem(root, AIRY_RS_K_NEXT_ACTION);
+    cJSON *detail = cJSON_GetObjectItem(root, AIRY_RS_K_DETAIL);
     int err = cJSON_IsNumber(code) ? (int)code->valuedouble : 0;
     const char *r = cJSON_IsString(reason) ? reason->valuestring : "";
     const char *n = cJSON_IsString(node) ? node->valuestring : "";
     const char *act = cJSON_IsString(next) ? next->valuestring : "";
+    const char *d = cJSON_IsString(detail) ? detail->valuestring : "";
     int off = snprintf(out, cap, "失败原因：%s", cli_fail_reason_name(r));
-
-    if (off > 0 && (size_t)off < cap && cJSON_IsNumber(used) && cJSON_IsNumber(total))
+    /* 预算只在确有上限（total>0）时展示：0 表示不设上限，输出「1/0」会让
+     * 用户误以为预算配置损坏。 */
+    if (off > 0 && (size_t)off < cap && cJSON_IsNumber(used) && cJSON_IsNumber(total) &&
+        total->valuedouble > 0)
         off += snprintf(out + off, cap - (size_t)off, "（预算 %d/%d）", (int)used->valuedouble,
                         (int)total->valuedouble);
     if (off > 0 && (size_t)off < cap && n[0])
         off += snprintf(out + off, cap - (size_t)off, "；影响节点 %s", n);
+    if (off > 0 && (size_t)off < cap && d[0])
+        off += snprintf(out + off, cap - (size_t)off, "；详情：%s", d);
     if (off > 0 && (size_t)off < cap)
-        snprintf(out + off, cap - (size_t)off, "；下一步：%s", cli_fail_hint(act));
+        snprintf(out + off, cap - (size_t)off, "；下一步：%s", cli_fail_hint(act, r));
     return err;
 }
 
