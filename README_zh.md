@@ -150,7 +150,7 @@ airymaxrt logs llm_d      # 查看指定守护进程的日志
 | **工具回路**      | 聊天回路向模型暴露 `web_search`、`web_fetch` 等真实工具，以 tool 消息回填结果，并将最终回复以 markdown 渲染。          |
 | **安全穹顶**      | 四层：沙箱隔离、RBAC 授权、输入输出净化、审计日志。默认姿态为 fail-closed。                                       |
 | **统一网关**      | `gateway_d` 将 HTTP、WebSocket、SSE、MCP、A2A、OpenAI 传输统一为一条 JSON-RPC 2.0 流，外部系统只有唯一一个入口。 |
-| **15 个运行时服务** | 覆盖调度、智能体执行、LLM 桥接、工具分发、双思考认知、记忆、市场、监控、通知、通道、A2A、策略执行、数学与钩子的长驻进程，按依赖顺序启动并可自愈。         |
+| **15 个守护进程** | `daemons/` 的 14 个（网关、监督、调度、智能体执行、LLM 桥接、工具分发、双思考认知、记忆、市场、监控、通知、通道、A2A、数学）加 `cupolas_d` 策略壳，按依赖顺序启动并可自愈。         |
 | **可观测**       | 全局事件流 + 任务看板 + 健康监控，经 `airymaxrt status` 与 `airymaxrt doctor` 呈现，并按进程落盘日志。           |
 
 ## 架构
@@ -160,7 +160,7 @@ AgentRT 采用分层结构，每一层只依赖其下的层。SDK 层在栈顶�
 
 ```
 SDK 层      — 命令行、终端界面、Python / Go / Rust / TypeScript 绑定
-服务层      — 14 个守护进程，负责运行时编排                     (daemons/)
+服务层      — 14 个守护进程 + cupolas_d 策略壳，负责运行时编排 (daemons/, cupolas/)
 协议层      — AgentsIPC 与 A2A / A2T 协议栈                     (protocols/)
 网关层      — 各类传输 → JSON-RPC 2.0                           (gateway/)
 存储层      — 运行时数据存储                                    (heapstore/)
@@ -182,7 +182,7 @@ SDK 层      — 命令行、终端界面、Python / Go / Rust / TypeScript 绑�
 - **协议层（`protocols`）** — AgentsIPC 使用固定 128 字节消息头，用于进程内与
   跨进程消息传递；另含智能体互联（A2A）与智能体-工具（A2T）协议栈。
 - **服务层（`daemons`）** — 14 个长驻进程，使运行时成为一个真正在跑的系统；
-  cupolas 产品仓另携策略壳 `cupolas_d`（0.1.19 §255）。
+  cupolas 产品仓另携策略壳 `cupolas_d`，完整安装共 15 个守护进程（0.1.19 §255）。
 - **SDK 层** — 位于同级 [`sdk/`](../sdk) 目录，把下层能力重新暴露给应用开发者。
 
 ## 仓库结构
@@ -194,7 +194,7 @@ agentrt/
 ├── gateway/              # 协议网关（submodule）
 ├── heapstore/            # 运行时数据存储（submodule）
 ├── protocols/            # AgentsIPC、A2A / A2T（submodule）
-├── daemons/              # 14 个运行时守护进程 + 框架（submodule）
+├── daemons/              # 14 个运行时守护进程（含 supervisor_d）+ 框架（submodule）
 ├── cmake/                # 构建系统模块
 ├── scripts/              # 安装器 install.sh / install.ps1
 ├── tests/                # 冒烟测试与工具链自测
@@ -219,7 +219,7 @@ agentrt/
 | **heapstore** | [openairymax/heapstore](https://atomgit.com/openairymax/heapstore) | 运行时数据存储                                                                                                                                               |
 | **protocols** | [openairymax/protocols](https://atomgit.com/openairymax/protocols) | AgentsIPC（128 字节消息头）、A2A 与 A2T 协议栈                                                                                                                    |
 | **gateway**   | [openairymax/gateway](https://atomgit.com/openairymax/gateway)     | HTTP / WS / SSE / MCP / A2A / OpenAI → JSON-RPC 2.0                                                                                                   |
-| **daemons**   | [openairymax/daemons](https://atomgit.com/openairymax/daemons)     | `gateway_d`、`agent_d`、`llm_d`、`tool_d`、`sched_d`、`think_d`、`mem_d`、`market_d`、`monit_d`、`notify_d`、`channel_d`、`a2a_d`、`maths_d` |
+| **daemons**   | [openairymax/daemons](https://atomgit.com/openairymax/daemons)     | `gateway_d`、`supervisor_d`、`agent_d`、`llm_d`、`tool_d`、`sched_d`、`think_d`、`mem_d`、`market_d`、`monit_d`、`notify_d`、`channel_d`、`a2a_d`、`maths_d` |
 
 ## 从源码构建
 

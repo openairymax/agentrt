@@ -165,7 +165,7 @@ commands are available through `airymaxrt`.
 | **Tool loop** | The chat loop exposes real tools such as `web_search` and `web_fetch` to the model, feeds results back as tool messages, and renders the final answer as markdown. |
 | **Security dome** | Four layers: sandbox isolation, RBAC authorisation, input/output sanitisation, audit logging. The default posture is fail-closed. |
 | **Unified gateway** | `gateway_d` translates HTTP, WebSocket, SSE, MCP, A2A and OpenAI transports into one JSON-RPC 2.0 stream, so external systems have exactly one entry point. |
-| **Fifteen runtime services** | Daemons for scheduling, agent execution, LLM bridging, tool dispatch, dual-think cognition, memory, marketplace, monitoring, notifications, channels, A2A, policy enforcement, maths and hooks — started in dependency order and self-healing. |
+| **Fifteen daemon processes** | Fourteen daemons in `daemons/` (gateway, supervisor, scheduling, agent execution, LLM bridging, tool dispatch, dual-think cognition, memory, marketplace, monitoring, notifications, channels, A2A, maths) plus the `cupolas_d` policy shell — started in dependency order and self-healing. |
 | **Observability** | A global event stream, a task board and health monitoring, surfaced by `airymaxrt status` and `airymaxrt doctor` and written to per-daemon log files. |
 
 ## Architecture
@@ -176,7 +176,7 @@ the dependency graph is drawn as a cycle.
 
 ```
 SDK Layer        — CLI, terminal UI, Python / Go / Rust / TypeScript bindings
-Service Layer    — 14 daemons that orchestrate the runtime        (daemons/)
+Service Layer    — 14 daemons + cupolas_d policy shell            (daemons/, cupolas/)
 Protocol Layer   — AgentsIPC and the A2A / A2T stacks             (protocols/)
 Gateway Layer    — transports → JSON-RPC 2.0                      (gateway/)
 Storage Layer    — heap-backed runtime persistence                (heapstore/)
@@ -204,8 +204,9 @@ Support Layer    — 32 cohesive utility modules + shared headers   (commons/)
   header for in-process and cross-process messaging, plus agent-to-agent (A2A)
   and agent-to-tool (A2T) stacks.
 - **Service layer (`daemons`)** — the fourteen long-running processes that
-  make the runtime an actual running system; the cupolas product ships its
-  own `cupolas_d` policy shell on top (0.1.19 §255).
+  make the runtime an actual running system; the cupolas product adds its
+  own `cupolas_d` policy shell, for fifteen daemon processes in a full install
+  (0.1.19 §255).
 - **SDK layer** — lives in the sibling [`sdk/`](../sdk) tree and re-exports the
   layers below to application developers.
 
@@ -218,7 +219,7 @@ agentrt/
 ├── gateway/              # protocol gateway (submodule)
 ├── heapstore/            # heap-backed persistence (submodule)
 ├── protocols/            # AgentsIPC, A2A / A2T (submodule)
-├── daemons/              # 14 runtime daemons + daemon framework (submodule)
+├── daemons/              # 14 runtime daemons (incl. supervisor_d) + framework (submodule)
 ├── cmake/                # build-system modules
 ├── scripts/              # installers: install.sh, install.ps1
 ├── tests/                # smoke tests and toolchain self-tests
@@ -245,7 +246,7 @@ recursively to get all of them at the pinned revisions.
 | **heapstore** | [openairymax/heapstore](https://atomgit.com/openairymax/heapstore) | Heap-backed runtime data persistence |
 | **protocols** | [openairymax/protocols](https://atomgit.com/openairymax/protocols) | AgentsIPC (128-byte header), A2A and A2T protocol stacks |
 | **gateway** | [openairymax/gateway](https://atomgit.com/openairymax/gateway) | HTTP / WS / SSE / MCP / A2A / OpenAI → JSON-RPC 2.0 |
-| **daemons** | [openairymax/daemons](https://atomgit.com/openairymax/daemons) | `gateway_d`, `agent_d`, `llm_d`, `tool_d`, `sched_d`, `think_d`, `mem_d`, `market_d`, `monit_d`, `notify_d`, `channel_d`, `a2a_d`, `maths_d` |
+| **daemons** | [openairymax/daemons](https://atomgit.com/openairymax/daemons) | `gateway_d`, `supervisor_d`, `agent_d`, `llm_d`, `tool_d`, `sched_d`, `think_d`, `mem_d`, `market_d`, `monit_d`, `notify_d`, `channel_d`, `a2a_d`, `maths_d` |
 
 ## Building from source
 
