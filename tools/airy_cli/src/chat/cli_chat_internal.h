@@ -6,8 +6,7 @@
  * @brief 聊天域内部共享头（域拆分：classify/finalize/reply 主流程）。
  *
  * 原 cli_chat.c（802 行）按功能域拆分后，跨文件共享的内部函数声明
- * 统一收敛于此；cli_internal.h 的公共 API 不变
- * （cli_classify_input 等公共原型仍在 cli_internal.h）。
+ * 统一收敛于此；cli_internal.h 的公共 API 不变。
  * 此头仅限 airy_cli/src 内部使用。
  */
 

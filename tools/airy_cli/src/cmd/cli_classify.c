@@ -24,8 +24,8 @@
  *   5. 明确对话词（chat_marks）——寒暄/检索/文件读改命中即 chat；
  *   6. 均未命中返回 -1，由调用方走 LLM 分类（cli_llm_classify）。
  *
- * fail-safe 语义：调用方在 LLM 失败时归 0（chat）——chat 误路由无害，
- * task 误路由会阻塞/执行（与 cli_classify_input 的决策一致）。
+ * fail-safe 语义：路由裁决统一在 agent_d（C-15），本纯函数仅保留可单测
+ * 的意图判据，供诊断与测试复用。
  *
  * 本模块为纯函数（无外部符号引用），独立于 cli_chat.c 可单测。
  */

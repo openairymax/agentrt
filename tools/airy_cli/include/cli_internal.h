@@ -231,9 +231,8 @@ void cli_session_rebind(void);
 const char *cli_session_conv(void);
 size_t cli_history_capacity(void);
 /* 2.5.x 意图分辨：纯字符串启发式（consult > task > chat 三级优先），
- * 返回 1=task / 0=chat / -1=未命中（调用方交 LLM 兜底） */
+ * 返回 1=task / 0=chat / -1=未命中（路由裁决统一在 agent_d） */
 int cli_classify_heuristic(const char *input);
-int cli_classify_input(const char *input);
 /* 0 = 本轮拿到回复并完成渲染；-1 = 上游失败/取消，无回复可交付。
  * -p 模式据此决定进程退出码，脚本才能判定这一轮是否成功。 */
 int cli_chat_reply(const char *input);

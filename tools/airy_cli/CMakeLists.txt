@@ -104,7 +104,6 @@ add_executable(airy_cli
     src/chat/cli_chat_tool_view.c
     src/chat/cli_chat_tool_round.c
     # cli_chat.c 二轮拆分（2026-08-27：802 行 → 4 个职责模块；C-01 ⑤：cli_chat_stream.c 退役 → 3）
-    src/chat/cli_chat_classify.c
     src/chat/cli_chat_finalize.c
     # 0.1.17 R5-G5 会话视图：--continue/--resume 读 mem.recent 装配 g_history_*
     src/chat/cli_chat_session.c
