@@ -696,7 +696,7 @@ jobs:
         run: |
           set -euo pipefail
           listed=$(ctest --test-dir build/mem -N)
-          for t in test_layer3_structure test_layer4_pattern e2e_l3_l4 test_monitoring_wiring; do
+          for t in test_layer3_structure test_layer4_pattern e2e_l3_l4 test_l4_rules_persist test_monitoring_wiring; do
             grep -qE "Test +#[0-9]+: ${t}\$" <<<"$listed" || {
               echo "::error::${t} not registered in the build"
               exit 1

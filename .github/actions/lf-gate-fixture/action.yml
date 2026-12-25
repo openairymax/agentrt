@@ -224,7 +224,10 @@ inputs:
     # f77da254：sdk main 前推 tui gitlink 至 9ea46477（复用态激活离线 CORE、
     # managed 等待仅针对已声明片段、stop 兜底清理成功后判成功）；启动器与
     # latest/airymaxrt 同步，AF1 双面一致判据保持成立。
-    default: 'f77da254565efc2d2ff47632a9f3a7548c98ba36'
+    # d5f9c51b：sdk main 前推 tui gitlink 至 2f20954（启动器删除无调用方的
+    # AIRYRT_SKIP_MANAGED_WAIT 旁路，就绪等待只保留有界轮询）；AF1 两处
+    # 启动器逐字节一致。
+    default: 'd5f9c51b4260dbac5bbb3b17446272a60b6cff02'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -1194,7 +1197,10 @@ inputs:
     # e654e23a：gateway-dispatch 看板只从 hall 事件账本派生（C-18 单一事实
     # 源），删除已无写入方的 work_hall_state.json 读取分支；构建输入同步
     # 到新快照，看板不再出现陈旧第二事实源。
-    default: '7af735201c6f39f6b589b8c217c89dcb9d654c8b'
+    # 6704df33：memoryrovol 子仓前推至 6427c5e（L4 规则快照按
+    # pattern_storage_path 落盘/回放，未写入前配置键无消费方）；构建输入
+    # 同步到新快照，memory-l3-l4 腿据此跑 test_l4_rules_persist。
+    default: '6704df331fe10a14cf28e1ae1dee97af488dc74c'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
