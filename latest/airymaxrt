@@ -2836,7 +2836,6 @@ launch_frontend() {
 wait_managed_ready() {
     local _d="$AIRY_HOME/config/managed.d" _f _n _e _p _r _cap _deadline _core
     [ -d "$_d" ] || return 0
-    [ -n "${AIRYRT_SKIP_MANAGED_WAIT:-}" ] && return 0
     _cap="${AIRYRT_MANAGED_WAIT_SEC:-30}"
     case "$_cap" in ''|*[!0-9]*) _cap=30 ;; esac
     [ "$_cap" -le 0 ] && return 0
