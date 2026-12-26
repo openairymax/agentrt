@@ -13,6 +13,7 @@
 #include "airy_cli_cmd_internal.h"
 #include "cli_internal.h"
 #include "cli_gw_json.h"
+#include "cli_gw.h"
 #include "platform_misc.h"
 
 #include <limits.h>
@@ -37,6 +38,13 @@ void cli_outf(const char *fmt, ...)
 static int g_probe_rc = 0;
 static const char *g_probe_reason = "ok";
 static int g_probe_calls = 0;
+static int g_gw_up = 1;
+
+int cli_gw_health(int timeout_ms)
+{
+    (void)timeout_ms;
+    return g_gw_up;
+}
 
 int cli_gw_json(const char *method, cJSON *params, int timeout_ms, cJSON **out_root)
 {
@@ -220,9 +228,11 @@ static void test_gateway_down(void)
     char *argv[] = {"--model", "openai-main", "--key", "sk-off"};
 
     g_probe_rc = -1;
-    /* 离线 setup 已落盘密钥即成功；探活由启动后的首轮请求补验。 */
+    g_gw_up = 0;
+    /* 离线 setup 已落盘密钥即成功；网关不可达时不发起会产生 WARN 的探活。 */
     CHECK(cli_cmd_key(4, argv) == 0, "gateway down defers probe");
     CHECK(has(g_secret, "OPENAI_API_KEY=sk-off"), "key kept for later verify");
+    g_gw_up = 1;
     g_probe_rc = 0;
 }
 

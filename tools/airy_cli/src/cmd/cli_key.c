@@ -451,8 +451,10 @@ int cli_cmd_key(int argc, char *argv[])
     char reason[256] = "";
     long code = 0;
     double ms = 0.0;
-    int prc = kk_probe(row->model_id, row->model_id[0] ? "" : row->name, reason,
-                       sizeof(reason), &code, &ms);
+    int prc = cli_gw_health(500) == 1
+                  ? kk_probe(row->model_id, row->model_id[0] ? "" : row->name, reason,
+                             sizeof(reason), &code, &ms)
+                  : -2;
     if (prc == -2) {
         cli_outf("agentrt key: 密钥已写入；守护进程未运行（%s），"
                  "启动 airymaxrt 后自动验证\n", reason[0] ? reason : "gateway 不可达");
