@@ -23,7 +23,6 @@
 #include "cli_gw.h"
 #include "cognition.h"
 #include "gccp.h"
-#include "llm_svc_adapter.h"
 #include "logger.h"
 #include "logging.h"
 #include "airy_memory.h"
@@ -56,8 +55,7 @@ airy_err_t cli_setup_runtime(cli_runtime_ctx_t *rt)
     /* 0.1.9 M1-1c：CLI 本地 work_hall/reviewer/governance 已退役——任务
      * 执行唯一经 gateway → sched_d（C2'），/status 查询迁 sched.dag_list
      * （C2c）。0.1.21 C-18-05：进程内 hall_store 一并退役，/chain 与
-     * /hall 经 gateway hall.* 读取账本。此处仅装配 chat adapter 与任务
-     * 工作目录。 */
+     * /hall 经 gateway hall.* 读取账本。此处仅解析任务工作目录。 */
 
     /* 任务工作目录（提交 DAG 时经 gateway 传 sched_d，产物留在调用方工程树） */
     {
@@ -80,18 +78,9 @@ airy_err_t cli_setup_runtime(cli_runtime_ctx_t *rt)
         rt->main_workspace_dir = ws_dir;
     }
 
-    llm_svc_adapter_config_t chat_cfg;
-    __builtin_memset(&chat_cfg, 0, sizeof(chat_cfg));
-    chat_cfg.llm_d_service_name = "llm_d";
-    chat_cfg.channel_name = "coreloopthree-llm";
-    g_chat_adapter = llm_svc_adapter_create(&chat_cfg);
-    if (!g_chat_adapter)
-        AIRY_LOG_WARN("airy_cli: chat adapter create failed, "
-                      "falling back to task-only mode");
-
     /* M1-1c：CLI 不再进程内持有 language-policy（推理语言策略服务面化至
      * think_d，经 gateway → think.lang_process 调用）。输入标准化与
-     * 输出后处理在 main.c / cli_chat_finalize.c 经 cli_gw_call 完成。 */
+     * 输出后处理在 main.c 经 cli_gw_call 完成。 */
 
     return AIRY_EOK;
 }

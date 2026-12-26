@@ -7,7 +7,7 @@
  *
  * Shared compile-time constants (terminal colors, CLI_SEP, AIRY_CLI_VERSION,
  * CLI_HISTORY_MAX_MSGS), shared structs (cli_command_t / cli_cmd_ctx_t /
- * cli_dag_poll_rc_t), extern globals (g_cli_cancel / g_chat_adapter /
+ * cli_dag_poll_rc_t), extern globals (g_cli_cancel /
  * g_history_roles / g_history_contents / g_history_count / CLI_COMMANDS)
  * and cross-file function prototypes.
  */
@@ -22,7 +22,6 @@
 #include "platform.h"
 #include "cognition.h"
 #include "gccp.h"
-#include "llm_svc_adapter.h"
 #include "logger.h"
 #include "logging.h"
 #include "airy_memory.h"
@@ -107,7 +106,6 @@ typedef enum { CLI_DAG_POLL_ACTIVE = 0, CLI_DAG_POLL_DONE, CLI_DAG_POLL_ERROR } 
 
 /* Global runtime state (defined in main.c) */
 extern volatile sig_atomic_t g_cli_cancel;
-extern llm_svc_adapter_t *g_chat_adapter;
 
 /* 1.3 推理语言策略服务面化（M1-1c）：CLI 不再持有 language-policy 句柄，
  * 输入标准化/输出后处理经 gateway → think.lang_*（think_d 承载）；

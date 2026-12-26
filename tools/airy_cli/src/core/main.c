@@ -85,10 +85,8 @@ int g_cli_events_mode = 0;
 /* 事件模式静音人类可读输出（--quiet）：仅保留帧与 stderr 错误。 */
 int g_cli_quiet = 0;
 
-llm_svc_adapter_t *g_chat_adapter = NULL;
-
-/* 1.3 推理语言策略：全局句柄（cli_setup_runtime 创建后赋值）+ 最新一轮
- * 语言约束注入物（输入环节 process 填充，cli_chat.c 消费；每轮覆盖前释放）。 */
+/* 1.3 推理语言策略：最新一轮语言约束注入物（输入环节 process 填充，
+ * 输入/后处理消费；每轮覆盖前释放）。 */
 char *g_cli_lang_sys_prompt = NULL;
 int g_cli_lang_output = 0;
 
@@ -323,8 +321,6 @@ static int cli_turn(cli_loop_t *l)
 /* 收尾：适配器 → 运行时 → TUI → 告别行 → 释放页头钉扎。 */
 static void cli_shutdown(cli_loop_t *l)
 {
-    if (g_chat_adapter)
-        llm_svc_adapter_destroy(g_chat_adapter);
     cli_teardown_runtime(&l->rt);
     if (!g_cli_print_mode) {
         if (cli_term_input_on())
