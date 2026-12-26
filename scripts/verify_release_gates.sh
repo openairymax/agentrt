@@ -1115,11 +1115,19 @@ _cli_calls_cap() {
 #   task.submit_stream；agent_d 在执行 run 时按 socket + 方法名调用认知
 #   引擎（agent_run_exec.c 的 run_rpc("think.sock", "process")），故取证 =
 #   CLI 的 task.submit_stream + agent_d 的 socket/方法对。
+#   llm.complete：对话主路径自 C-15 起经 task.submit 入 agent_d，由
+#   agent_run_loop 在 llm.sock 上发 complete_stream；用户面调用方为 CLI
+#   的 task.submit，服务面登记在 llm_d 方法表，故取证 = 三段齐全。
 _dr1_composite() {
     case "$1" in
         think.process)
             grep -rqE '"think\.sock", *"process"' "$ROOT/daemons/agent_d/src" 2>/dev/null &&
                 grep -rq 'task\.submit_stream' "$CLI/src" 2>/dev/null ;;
+        llm.complete)
+            grep -rq 'task\.submit' "$CLI/src" 2>/dev/null &&
+                grep -rq 'airy_runtime_dir_socket("llm.sock")' "$ROOT/daemons/agent_d/src" 2>/dev/null &&
+                grep -rq '"complete_stream"' "$ROOT/daemons/agent_d/src/run" 2>/dev/null &&
+                grep -rqE 'X\("complete_stream"' "$ROOT/daemons/llm_d/include" 2>/dev/null ;;
         *) return 1 ;;
     esac
 }
