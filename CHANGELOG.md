@@ -49,7 +49,7 @@
 ## 说明
 安装与配置：`airymaxrt setup` 与 `AIRY_LLM_API_KEY` 一键写入模型配置；gateway 端口统一 2027，修复 macOS/WSL 监听与路径判定及 Windows 启动脚本。
 运行与对话：统一任务入口恢复输出语言后处理与失败透传，策略类失败不再下发 resume_token；CLI 退役重复 chat 链，保留单一任务流与可执行异常提示。
-TUI 与门禁：TUI 首页、设置与登录的配色、组件和微动效现代化；质量门禁对齐工具链 pin 与文档引用，逐文档复审缺陷闭环。
+CLI 与 TUI：CLI 任务模式支持 --gccp-answers 非交互确认，离线 setup 静默探活；TUI 首页、设置与登录配色、组件和微动效现代化；门禁对齐工具链 pin，复审缺陷闭环。
 ## 其他
 Linux x86-64/x86-32/arm-64/arm-32/riscv-64；macOS arm-64/x86-64；Windows x86-64/x86-32。
 安装：curl -fsSL https://atomgit.com/openairymax/agentrt/releases/download/latest/install.sh | bash
