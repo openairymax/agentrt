@@ -339,8 +339,10 @@ static int kk_probe(const char *model_id, const char *prov, char *reason, size_t
     cJSON *root = NULL;
     int rc;
 
-    if (!params)
+    if (!params || cli_gw_health(500) != 1) {
+        cJSON_Delete(params);
         return -2;
+    }
     if (model_id[0])
         cJSON_AddStringToObject(params, "model", model_id);
     if (prov[0])
@@ -451,13 +453,10 @@ int cli_cmd_key(int argc, char *argv[])
     char reason[256] = "";
     long code = 0;
     double ms = 0.0;
-    int prc = cli_gw_health(500) == 1
-                  ? kk_probe(row->model_id, row->model_id[0] ? "" : row->name, reason,
-                             sizeof(reason), &code, &ms)
-                  : -2;
+    int prc = kk_probe(row->model_id, row->model_id[0] ? "" : row->name, reason,
+                       sizeof(reason), &code, &ms);
     if (prc == -2) {
-        cli_outf("agentrt key: 密钥已写入；守护进程未运行（%s），"
-                 "启动 airymaxrt 后自动验证\n", reason[0] ? reason : "gateway 不可达");
+        cli_outf("agentrt key: 密钥已写入；守护进程未运行，启动 airymaxrt 后自动验证\n");
         return 0;
     }
     if (prc != 0) {
