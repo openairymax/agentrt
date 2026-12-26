@@ -57,7 +57,7 @@ export AIRY_HOME
 AIRY_RELEASE_OWNER="${AIRY_RELEASE_OWNER:-openairymax/agentrt}"
 AIRY_RELEASE_BASE="${AIRY_RELEASE_BASE:-https://atomgit.com/${AIRY_RELEASE_OWNER}/releases/download}"
 RUNTIME_DIR="${AIRY_HOME}/run"
-GATEWAY_PORT="${AIRY_GATEWAY_PORT:-8080}"
+GATEWAY_PORT="${AIRY_GATEWAY_PORT:-2027}"
 GATEWAY_URL="http://127.0.0.1:${GATEWAY_PORT}"
 
 # A-6：路径唯一来源。机制侧 airy_paths_query() 经 `airy_cli paths --json`
@@ -565,6 +565,8 @@ _sock_alive() {
         python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(1.5); s.connect(sys.argv[1]); s.sendall(b'{\"jsonrpc\":\"2.0\",\"method\":\"health_check\",\"params\":{},\"id\":1}\n'); s.recv(1)" "$path" 2>/dev/null
     elif command -v nc >/dev/null 2>&1; then
         nc -zU "$path" 2>/dev/null
+    elif command -v lsof >/dev/null 2>&1; then
+        lsof -t "$path" >/dev/null 2>&1
     elif command -v ss >/dev/null 2>&1; then
         ss -lx 2>/dev/null | grep -qF "$path" 2>/dev/null
     else
@@ -614,9 +616,19 @@ _proc_by_bin() {
     [ -n "$b" ] || return 1
     command -v pgrep >/dev/null 2>&1 || return 1
     pat="$(printf '%s' "$b" | sed 's/[][\\.*^$]/\\&/g')"
-    real="$(readlink -f "$b" 2>/dev/null || true)"
+    real="$b"
+    if command -v readlink >/dev/null 2>&1; then
+        real="$(readlink -f "$b" 2>/dev/null || true)"
+    fi
+    if [ -z "$real" ] && [ -d "$(dirname "$b")" ]; then
+        real="$(cd -P "$(dirname "$b")" 2>/dev/null && pwd -P)/$(basename "$b")"
+    fi
     for p in $(pgrep -f -- "^${pat}([[:space:]]|$)" 2>/dev/null); do
-        exe="$(readlink "/proc/$p/exe" 2>/dev/null || true)"
+        if [ -r "/proc/$p/exe" ]; then
+            exe="$(readlink "/proc/$p/exe" 2>/dev/null || true)"
+        else
+            exe="$(ps -o comm= -p "$p" 2>/dev/null || true)"
+        fi
         case "$exe" in "$b"|"${real:-$b}") return 0 ;; esac
     done
     return 1
@@ -3024,7 +3036,7 @@ else
     if [ "$GW_REUSE" = "1" ]; then
         log info "gateway 已在线（${GATEWAY_URL}），复用（生命周期归 supervisor/外部持有）"
     else
-        for _p in "$GATEWAY_PORT" 8083 8084 8085 8086 8087 8088 8089 8090; do
+        for _p in "$GATEWAY_PORT" 8080 8083 8084 8085 8086 8087 8088 8089 8090; do
             if _gw_port_available "$_p"; then
                 if [ "$_p" != "$GATEWAY_PORT" ]; then
                     log warn "端口 $GATEWAY_PORT 被占用（残留连接），gateway 改用端口 $_p"

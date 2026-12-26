@@ -1779,8 +1779,8 @@ case "\$1" in
         ;;
     "")
         _FULL="\$AIRY_HOME/bin/airymaxrt-full"
-        _GWP="\$(sed -n '1s/[^0-9]//gp' "\$AIRY_HOME/run/gateway.port" 2>/dev/null | head -1)"
-        _GWP="\${_GWP:-8080}"
+        _GWP="\$(tr -cd '0-9' < "\$AIRY_HOME/run/gateway.port" 2>/dev/null | head -c 5)"
+        _GWP="\${_GWP:-2027}"
         if [ -s "\$_FULL" ]; then
             exec bash "\$_FULL"
         fi

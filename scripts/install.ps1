@@ -1080,7 +1080,7 @@ exit $LASTEXITCODE
         "exit /b %ERRORLEVEL%",
         ":setup",
         'powershell -NoProfile -ExecutionPolicy Bypass -File "%AIRY_HOME%\bin\airymaxrt-bootstrap.ps1" start',
-        '""%AIRY_HOME%\bin\airy_cli.exe"" key %2 %3 %4 %5 %6 %7 %8 %9',
+        '"%AIRY_HOME%\bin\airy_cli.exe" key %2 %3 %4 %5 %6 %7 %8 %9',
         "exit /b %ERRORLEVEL%",
         ":boot",
         'powershell -NoProfile -ExecutionPolicy Bypass -File "%AIRY_HOME%\bin\airymaxrt-bootstrap.ps1" %*',
