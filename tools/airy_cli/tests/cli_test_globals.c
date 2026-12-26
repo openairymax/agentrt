@@ -12,6 +12,7 @@
  */
 
 #include <signal.h>
+#include <stddef.h>
 
 volatile sig_atomic_t g_cli_cancel = 0;
 int g_cli_print_mode = 0;
