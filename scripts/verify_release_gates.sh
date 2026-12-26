@@ -84,7 +84,7 @@ DISPATCH_FACE() { # <相对路径> → 派发面文件绝对路径（探测基�
 
 _missing=0
 for _f in "$INSTALL" "$INSTALL_PS1" "$LATEST_RT" \
-          "$CLI/src/chat/cli_chat.c" \
+          "$CLI/src/chat/cli_chat_tools.c" \
           "$CLI/src/cmd/cli_gw.c" \
           "$CLI/include/cli_internal.h" \
           "$CLI/src/chat/cli_chat_usage.c" \
@@ -350,11 +350,12 @@ fi
 
 section "D" "9.4/C-01 airy_cli 聊天路径单一实现（稳定问题：stream 遗留死码清除）"
 
-CHAT="$CLI/src/chat/cli_chat.c"
-if grep -qE 'cli_gw_(call|json)\(' "$CHAT" && grep -q '"llm.complete"' "$CHAT"; then
-    ok "D1 cli_chat.c 直连 gw（cli_gw_call/cli_gw_json + llm.complete）"
+# 0.1.21：旧同步入口 cli_chat.c 已移除，对话主路径经 gateway think.orchestrate / tool.*。
+if grep -qE 'cli_gw_(call|json)\("tool\.' "$CLI/src/chat/cli_chat_tools.c" \
+   && grep -q '"think\.orchestrate"' "$CLI/src/core/cli_orch.c"; then
+    ok "D1 对话主路径统一经 gateway（think.orchestrate / tool.*）"
 else
-    bad "D1 cli_chat.c 未走 cli_gw_call/cli_gw_json/llm.complete 单一实现"
+    bad "D1 对话主路径未走 gateway 单一实现"
 fi
 
 if [ ! -f "$CLI/src/chat/cli_chat_stream.c" ]; then
@@ -369,10 +370,16 @@ else
     ok "D3 六个 stream 遗留死符号全仓零引用"
 fi
 
-if grep -q 'llm_svc_adapter_create' "$CHAT"; then
-    bad "D4 cli_chat.c 仍引用 llm_svc_adapter_create（旧 adapter 路径残留）"
+if grep -rIq 'llm_svc_adapter_create' "$CLI"; then
+    bad "D4 CLI 仍引用 llm_svc_adapter_create（旧 adapter 路径残留）"
 else
-    ok "D4 cli_chat.c 零 llm_svc_adapter_create（旧 adapter 解耦完成）"
+    ok "D4 CLI 零 llm_svc_adapter_create（旧 adapter 解耦完成）"
+fi
+
+if [ ! -f "$CLI/src/chat/cli_chat.c" ] && [ ! -f "$CLI/src/chat/cli_chat_finalize.c" ]; then
+    ok "D5 legacy 同步回复/收尾链已删除"
+else
+    bad "D5 legacy 同步回复/收尾链复活（应删除，防双实现漂移）"
 fi
 
 section "E" "9.6/S-01 TUI 命令历史环形裁剪（长对话问题：无界增长拖垮 TUI）"
