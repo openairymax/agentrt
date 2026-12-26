@@ -30,6 +30,38 @@
 #define CLI_TASK_SUBMIT_TIMEOUT_MS 600000
 
 #ifdef AIRY_HAS_CJSON
+/* 输出语言后处理（Phase 3）：失败保持原文，不得因润色环节丢失回复。 */
+static void task_lang_post(cJSON *res)
+{
+    cJSON *resp = cJSON_GetObjectItem(res, "response");
+    if (!cJSON_IsString(resp) || !resp->valuestring || !resp->valuestring[0])
+        return;
+    cJSON *p = cJSON_CreateObject();
+    if (!p)
+        return;
+    cJSON_AddStringToObject(p, "text", resp->valuestring);
+    char *pj = cJSON_PrintUnformatted(p);
+    cJSON_Delete(p);
+    if (!pj)
+        return;
+    char *result = NULL;
+    int rc = cli_gw_call("think.lang_postprocess", pj, 6000, &result);
+    AIRY_FREE(pj);
+    if (rc != 0 || !result) {
+        AIRY_FREE(result);
+        return;
+    }
+    cJSON *root = cJSON_Parse(result);
+    AIRY_FREE(result);
+    const cJSON *txt = root ? cJSON_GetObjectItem(root, "text") : NULL;
+    if (cJSON_IsString(txt) && txt->valuestring && txt->valuestring[0]) {
+        cJSON *rep = cJSON_CreateString(txt->valuestring);
+        if (rep)
+            cJSON_ReplaceItemInObject(res, "response", rep);
+    }
+    cJSON_Delete(root);
+}
+
 /* 只读字符串字段（缺失/类型不符统一返回空串，渲染侧不必判 NULL）。 */
 static const char *task_str(const cJSON *obj, const char *key)
 {
@@ -276,6 +308,8 @@ static void task_finish(cJSON *res, const char *input, int *failed)
     const char *resp = task_str(res, "response");
     char line[256];
 
+    task_lang_post(res);
+    resp = task_str(res, "response");
     cli_trace("task", "id=%s mode=%s reason=%s status=%s", task_id, mode, reason, status);
     snprintf(line, sizeof(line), "task=%s mode=%s%s%s", task_id, mode,
              reason[0] ? " · " : "", reason[0] ? reason : "");
