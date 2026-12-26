@@ -2069,7 +2069,7 @@ if [ -f "$_rt_lu" ]; then
         SUPERVISOR_BIN=/bin/sh; LLM_BIN=/bin/sh
         THINK_BIN=""; AGENT_BIN=""; TOOL_BIN=""; GATEWAY_BIN=""
         SCRIPT_DIR="$D"
-        printf "AIRYRT_LAUNCH_CORE=llm_d gateway_d\nAIRYRT_LAUNCH_ARGS_gateway_d=-h 127.0.0.1 -p 8080\n" > "$PROFILE_ENV"
+        printf "AIRYRT_LAUNCH_CORE=llm_d gateway_d\nAIRYRT_LAUNCH_ARGS_gateway_d=-h 127.0.0.1 -p 2027\n" > "$PROFILE_ENV"
         printf "v1\n" > "$MODEL_CONFIG"
         printf "AIRYRT_MANAGED_NAME=llama_server\nAIRYRT_MANAGED_BIN=/bin/sh\nAIRYRT_MANAGED_EP=tcp:11435\n" \
             > "$h/config/managed.d/llamacpp.env"
