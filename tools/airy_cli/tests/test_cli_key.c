@@ -220,7 +220,8 @@ static void test_gateway_down(void)
     char *argv[] = {"--model", "openai-main", "--key", "sk-off"};
 
     g_probe_rc = -1;
-    CHECK(cli_cmd_key(4, argv) == 2, "gateway down returns 2");
+    /* 离线 setup 已落盘密钥即成功；探活由启动后的首轮请求补验。 */
+    CHECK(cli_cmd_key(4, argv) == 0, "gateway down defers probe");
     CHECK(has(g_secret, "OPENAI_API_KEY=sk-off"), "key kept for later verify");
     g_probe_rc = 0;
 }
