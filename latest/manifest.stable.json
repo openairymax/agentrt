@@ -3,7 +3,7 @@
   "channel": "stable",
   "state": "active",
   "latest": "v0.1.21",
-  "updated_at": "2026-12-26T03:11:20Z",
+  "updated_at": "2026-12-26T04:37:33Z",
   "releases": {
     "v0.1.21": {
       "yanked": false,
@@ -11,153 +11,153 @@
       "artifacts": {
         "linux-arm-32": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-arm-32.tar.gz",
-          "sha256": "c60b3c1ff076d6b5af11821d249989078d9dd9d8482a54e2d8879b1041b90167",
-          "size": 34961537
+          "sha256": "dd3687e464b1228607ff2a8d8e40ae572f6402e40eb01290fb8cd9a037151e95",
+          "size": 34960662
         },
         "linux-arm-64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-arm-64.tar.gz",
-          "sha256": "96580d0626d24a7f5d6098fcf25c7508f34783b51ff1d4693b8b1df45616b018",
-          "size": 36361230
+          "sha256": "b00c5827876640daa0edbf73f29b3fe68b22a8cfe17837a5f5571da73806c9bc",
+          "size": 36369307
         },
         "linux-riscv-64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-riscv-64.tar.gz",
-          "sha256": "3ce04c8afe37374b945c6399a0684e2914fd77a5abd4420c90182db122889d7a",
-          "size": 35753230
+          "sha256": "d4ac2de28bf13f5f0434c45c5e6ca21b4fbd3e9745f52f98e2811c78e649dad7",
+          "size": 35748220
         },
         "linux-x86-32": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-x86-32.tar.gz",
-          "sha256": "a6a6a872a4977bdddc8e0759891019424683feb799a256a56c29adaf0fec8e43",
-          "size": 35231394
+          "sha256": "3642b728ccad9a89b219532567359330044a3b7f11812766892d6c8259ad9bd3",
+          "size": 35236857
         },
         "linux-x86-64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-x86-64.tar.gz",
-          "sha256": "261dc679eeccfcc51fe424daba703c8063fc0ce11b7030cdec6b2a181adafb37",
-          "size": 36987457
+          "sha256": "47b697fc192675a15db3ffd22a8b5f167adb38a50a3b48b8665126cb601a40e5",
+          "size": 36994957
         },
         "macos-arm-64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-macos-arm-64.tar.gz",
-          "sha256": "a86e9d029be386a64cf3f841dc37490a666ef25be001b9ab3dca0a80a0496f0a",
-          "size": 25843727
+          "sha256": "4901c976f93ace5bbeef1583a8b53d88b64e0280d459a3d58635c486f99369ac",
+          "size": 25848979
         },
         "macos-x86-64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-macos-x86-64.tar.gz",
-          "sha256": "ee539a06f09924495fd3e7afbef2cb795847073637bf8c782bae6f9219295b7e",
-          "size": 23331556
+          "sha256": "f6f4ec917ee1102f28ffe0a37b9a913833ccc5224fbd1dc7ad3d87c4509206ec",
+          "size": 23332804
         },
         "windows-x86-32": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-32.zip",
-          "sha256": "f58286bc556dd681f1894b70bdcb0daf366e28f0c652c16f8ecc124c75cca359",
-          "size": 56938428
+          "sha256": "a399fd37a1c11fee775a1e4eaf44c32f1737f3169e3ad44f5e404cc4e6908614",
+          "size": 56938308
         },
         "windows-x86-64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-64.zip",
-          "sha256": "5bd3426313f91e1f101b14e3244d06931913bc064a709fe2b396fb29c6df8047",
-          "size": 58508074
+          "sha256": "f4fd030ee2f45157ff3d877369de06214257122e1efd6e34cc2a134247e4fed1",
+          "size": 58507914
         },
         "linux-arm32": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-arm-32.tar.gz",
-          "sha256": "c60b3c1ff076d6b5af11821d249989078d9dd9d8482a54e2d8879b1041b90167",
-          "size": 34961537
+          "sha256": "dd3687e464b1228607ff2a8d8e40ae572f6402e40eb01290fb8cd9a037151e95",
+          "size": 34960662
         },
         "linux-armv7l": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-arm-32.tar.gz",
-          "sha256": "c60b3c1ff076d6b5af11821d249989078d9dd9d8482a54e2d8879b1041b90167",
-          "size": 34961537
+          "sha256": "dd3687e464b1228607ff2a8d8e40ae572f6402e40eb01290fb8cd9a037151e95",
+          "size": 34960662
         },
         "linux-arm64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-arm-64.tar.gz",
-          "sha256": "96580d0626d24a7f5d6098fcf25c7508f34783b51ff1d4693b8b1df45616b018",
-          "size": 36361230
+          "sha256": "b00c5827876640daa0edbf73f29b3fe68b22a8cfe17837a5f5571da73806c9bc",
+          "size": 36369307
         },
         "linux-aarch64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-arm-64.tar.gz",
-          "sha256": "96580d0626d24a7f5d6098fcf25c7508f34783b51ff1d4693b8b1df45616b018",
-          "size": 36361230
+          "sha256": "b00c5827876640daa0edbf73f29b3fe68b22a8cfe17837a5f5571da73806c9bc",
+          "size": 36369307
         },
         "linux-riscv64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-riscv-64.tar.gz",
-          "sha256": "3ce04c8afe37374b945c6399a0684e2914fd77a5abd4420c90182db122889d7a",
-          "size": 35753230
+          "sha256": "d4ac2de28bf13f5f0434c45c5e6ca21b4fbd3e9745f52f98e2811c78e649dad7",
+          "size": 35748220
         },
         "linux-x86": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-x86-32.tar.gz",
-          "sha256": "a6a6a872a4977bdddc8e0759891019424683feb799a256a56c29adaf0fec8e43",
-          "size": 35231394
+          "sha256": "3642b728ccad9a89b219532567359330044a3b7f11812766892d6c8259ad9bd3",
+          "size": 35236857
         },
         "linux-i686": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-x86-32.tar.gz",
-          "sha256": "a6a6a872a4977bdddc8e0759891019424683feb799a256a56c29adaf0fec8e43",
-          "size": 35231394
+          "sha256": "3642b728ccad9a89b219532567359330044a3b7f11812766892d6c8259ad9bd3",
+          "size": 35236857
         },
         "linux-x64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-x86-64.tar.gz",
-          "sha256": "261dc679eeccfcc51fe424daba703c8063fc0ce11b7030cdec6b2a181adafb37",
-          "size": 36987457
+          "sha256": "47b697fc192675a15db3ffd22a8b5f167adb38a50a3b48b8665126cb601a40e5",
+          "size": 36994957
         },
         "linux-x86_64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-linux-x86-64.tar.gz",
-          "sha256": "261dc679eeccfcc51fe424daba703c8063fc0ce11b7030cdec6b2a181adafb37",
-          "size": 36987457
+          "sha256": "47b697fc192675a15db3ffd22a8b5f167adb38a50a3b48b8665126cb601a40e5",
+          "size": 36994957
         },
         "macos-arm64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-macos-arm-64.tar.gz",
-          "sha256": "a86e9d029be386a64cf3f841dc37490a666ef25be001b9ab3dca0a80a0496f0a",
-          "size": 25843727
+          "sha256": "4901c976f93ace5bbeef1583a8b53d88b64e0280d459a3d58635c486f99369ac",
+          "size": 25848979
         },
         "macos-aarch64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-macos-arm-64.tar.gz",
-          "sha256": "a86e9d029be386a64cf3f841dc37490a666ef25be001b9ab3dca0a80a0496f0a",
-          "size": 25843727
+          "sha256": "4901c976f93ace5bbeef1583a8b53d88b64e0280d459a3d58635c486f99369ac",
+          "size": 25848979
         },
         "macos-x64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-macos-x86-64.tar.gz",
-          "sha256": "ee539a06f09924495fd3e7afbef2cb795847073637bf8c782bae6f9219295b7e",
-          "size": 23331556
+          "sha256": "f6f4ec917ee1102f28ffe0a37b9a913833ccc5224fbd1dc7ad3d87c4509206ec",
+          "size": 23332804
         },
         "macos-x86_64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-macos-x86-64.tar.gz",
-          "sha256": "ee539a06f09924495fd3e7afbef2cb795847073637bf8c782bae6f9219295b7e",
-          "size": 23331556
+          "sha256": "f6f4ec917ee1102f28ffe0a37b9a913833ccc5224fbd1dc7ad3d87c4509206ec",
+          "size": 23332804
         },
         "windows-x86": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-32.zip",
-          "sha256": "f58286bc556dd681f1894b70bdcb0daf366e28f0c652c16f8ecc124c75cca359",
-          "size": 56938428
+          "sha256": "a399fd37a1c11fee775a1e4eaf44c32f1737f3169e3ad44f5e404cc4e6908614",
+          "size": 56938308
         },
         "windows-i686": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-32.zip",
-          "sha256": "f58286bc556dd681f1894b70bdcb0daf366e28f0c652c16f8ecc124c75cca359",
-          "size": 56938428
+          "sha256": "a399fd37a1c11fee775a1e4eaf44c32f1737f3169e3ad44f5e404cc4e6908614",
+          "size": 56938308
         },
         "win-x86": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-32.zip",
-          "sha256": "f58286bc556dd681f1894b70bdcb0daf366e28f0c652c16f8ecc124c75cca359",
-          "size": 56938428
+          "sha256": "a399fd37a1c11fee775a1e4eaf44c32f1737f3169e3ad44f5e404cc4e6908614",
+          "size": 56938308
         },
         "win-i686": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-32.zip",
-          "sha256": "f58286bc556dd681f1894b70bdcb0daf366e28f0c652c16f8ecc124c75cca359",
-          "size": 56938428
+          "sha256": "a399fd37a1c11fee775a1e4eaf44c32f1737f3169e3ad44f5e404cc4e6908614",
+          "size": 56938308
         },
         "windows-x64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-64.zip",
-          "sha256": "5bd3426313f91e1f101b14e3244d06931913bc064a709fe2b396fb29c6df8047",
-          "size": 58508074
+          "sha256": "f4fd030ee2f45157ff3d877369de06214257122e1efd6e34cc2a134247e4fed1",
+          "size": 58507914
         },
         "windows-x86_64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-64.zip",
-          "sha256": "5bd3426313f91e1f101b14e3244d06931913bc064a709fe2b396fb29c6df8047",
-          "size": 58508074
+          "sha256": "f4fd030ee2f45157ff3d877369de06214257122e1efd6e34cc2a134247e4fed1",
+          "size": 58507914
         },
         "win-x64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-64.zip",
-          "sha256": "5bd3426313f91e1f101b14e3244d06931913bc064a709fe2b396fb29c6df8047",
-          "size": 58508074
+          "sha256": "f4fd030ee2f45157ff3d877369de06214257122e1efd6e34cc2a134247e4fed1",
+          "size": 58507914
         },
         "win-x86_64": {
           "url": "https://atomgit.com/openairymax/agentrt/releases/download/v0.1.21/agentrt-v0.1.21-windows-x86-64.zip",
-          "sha256": "5bd3426313f91e1f101b14e3244d06931913bc064a709fe2b396fb29c6df8047",
-          "size": 58508074
+          "sha256": "f4fd030ee2f45157ff3d877369de06214257122e1efd6e34cc2a134247e4fed1",
+          "size": 58507914
         }
       }
     }
