@@ -61,52 +61,11 @@ static const char *cli_fail_hint(const char *act, const char *reason)
     if (strcmp(act, AIRY_RS_NEXT_ADJUST) == 0)
         return "按判据逐项修复产物后重新提交";
     if (reason && strcmp(reason, AIRY_RS_REASON_CONFIG) == 0)
-        return "请配置模型（TUI 首启向导或 /apikey）后重试";
+        return "请配置模型（运行 airymaxrt setup 或 /apikey）后重试";
     if (reason && strcmp(reason, AIRY_RS_REASON_PROVIDER_ERR) == 0)
-        return "请检查模型配置与 API Key（config/secrets.env）后重试";
+        return "请检查模型配置与 API Key（运行 airymaxrt setup 更新）后重试";
     return "人工排查后再试";
 }
-
-/* D-10：失败载荷 → 一行原因 + 一行下一步。返回原始 error code 供退出码使用。 */
-static int cli_fail_render(const cJSON *root, char *out, size_t cap)
-{
-    cJSON *reason = cJSON_GetObjectItem(root, AIRY_RS_K_REASON);
-    cJSON *code = cJSON_GetObjectItem(root, AIRY_RS_K_CODE);
-    cJSON *used = cJSON_GetObjectItem(root, AIRY_RS_K_BUDGET_USED);
-    cJSON *total = cJSON_GetObjectItem(root, AIRY_RS_K_BUDGET_TOTAL);
-    cJSON *node = cJSON_GetObjectItem(root, AIRY_RS_K_NODE);
-    cJSON *next = cJSON_GetObjectItem(root, AIRY_RS_K_NEXT_ACTION);
-    cJSON *detail = cJSON_GetObjectItem(root, AIRY_RS_K_DETAIL);
-    int err = cJSON_IsNumber(code) ? (int)code->valuedouble : 0;
-    const char *r = cJSON_IsString(reason) ? reason->valuestring : "";
-    const char *n = cJSON_IsString(node) ? node->valuestring : "";
-    const char *act = cJSON_IsString(next) ? next->valuestring : "";
-    const char *d = cJSON_IsString(detail) ? detail->valuestring : "";
-    int off = snprintf(out, cap, "失败原因：%s", cli_fail_reason_name(r));
-    /* 预算只在确有上限（total>0）时展示：0 表示不设上限，输出「1/0」会让
-     * 用户误以为预算配置损坏。 */
-    if (off > 0 && (size_t)off < cap && cJSON_IsNumber(used) && cJSON_IsNumber(total) &&
-        total->valuedouble > 0)
-        off += snprintf(out + off, cap - (size_t)off, "（预算 %d/%d）", (int)used->valuedouble,
-                        (int)total->valuedouble);
-    if (off > 0 && (size_t)off < cap && n[0])
-        off += snprintf(out + off, cap - (size_t)off, "；影响节点 %s", n);
-    if (off > 0 && (size_t)off < cap && d[0])
-        off += snprintf(out + off, cap - (size_t)off, "；详情：%s", d);
-    if (off > 0 && (size_t)off < cap)
-        snprintf(out + off, cap - (size_t)off, "；下一步：%s", cli_fail_hint(act, r));
-    return err;
-}
-
-/* 旧式（无 reason 的结构化载荷）失败字段：一次取全，渲染与判空分治。 */
-typedef struct {
-    int stage;
-    int err;
-    unsigned rounds;
-    unsigned rej;
-    const char *node;
-    const char *detail;
-} cli_fail_f_t;
 
 /* 数值键取值：缺失或非数值返回 0（不写 *v）。 */
 static int cj_num(const cJSON *o, double *v)
@@ -122,6 +81,47 @@ static const char *cj_str(const cJSON *o)
 {
     return (o && cJSON_IsString(o)) ? o->valuestring : "";
 }
+
+/* 预算只在确有上限（total>0）时展示：0 表示不设上限。 */
+static int fail_budget(char *out, size_t cap, int off, const cJSON *used, const cJSON *total)
+{
+    double u = 0, t = 0;
+    if (!cj_num(used, &u) || !cj_num(total, &t) || t <= 0)
+        return off;
+    return off + snprintf(out + off, cap - (size_t)off, "（预算 %d/%d）", (int)u, (int)t);
+}
+
+/* D-10：失败载荷 → 一行原因 + 一行下一步。返回原始 error code 供退出码使用。 */
+static int cli_fail_render(const cJSON *root, char *out, size_t cap)
+{
+    cJSON *code = cJSON_GetObjectItem(root, AIRY_RS_K_CODE);
+    const char *r = cj_str(cJSON_GetObjectItem(root, AIRY_RS_K_REASON));
+    const char *n = cj_str(cJSON_GetObjectItem(root, AIRY_RS_K_NODE));
+    const char *act = cj_str(cJSON_GetObjectItem(root, AIRY_RS_K_NEXT_ACTION));
+    const char *d = cj_str(cJSON_GetObjectItem(root, AIRY_RS_K_DETAIL));
+    int err = cJSON_IsNumber(code) ? (int)code->valuedouble : 0;
+    int off = snprintf(out, cap, "失败原因：%s", cli_fail_reason_name(r));
+    if (off <= 0 || (size_t)off >= cap)
+        return err;
+    off = fail_budget(out, cap, off, cJSON_GetObjectItem(root, AIRY_RS_K_BUDGET_USED),
+                      cJSON_GetObjectItem(root, AIRY_RS_K_BUDGET_TOTAL));
+    if (n[0])
+        off += snprintf(out + off, cap - (size_t)off, "；影响节点 %s", n);
+    if (d[0])
+        off += snprintf(out + off, cap - (size_t)off, "；详情：%s", d);
+    snprintf(out + off, cap - (size_t)off, "；下一步：%s", cli_fail_hint(act, r));
+    return err;
+}
+
+/* 旧式（无 reason 的结构化载荷）失败字段：一次取全，渲染与判空分治。 */
+typedef struct {
+    int stage;
+    int err;
+    unsigned rounds;
+    unsigned rej;
+    const char *node;
+    const char *detail;
+} cli_fail_f_t;
 
 static void cli_fail_fields(cJSON *root, cli_fail_f_t *f)
 {

@@ -363,6 +363,17 @@ static int kk_probe(const char *model_id, const char *prov, char *reason, size_t
     return reachable ? 0 : 1;
 }
 
+/* 无显式 --key 时回落 AIRY_LLM_API_KEY；带密钥且未选行时默认首行。 */
+static const char *kk_resv(const char *key, int *index, const char *model, size_t n)
+{
+    const char *ek = getenv("AIRY_LLM_API_KEY");
+    if (!key && ek && ek[0])
+        key = ek;
+    if (*index == 0 && model == NULL && key && n > 1)
+        *index = 1;
+    return key;
+}
+
 /* 解析 key 子命令参数；返回 0 成功，2 为不认识参数。 */
 static int kk_parse_args(int argc, char *argv[], const char **model, const char **key,
                          int *index, int *list, int *dry)
@@ -405,6 +416,8 @@ int cli_cmd_key(int argc, char *argv[])
         kk_show(&ctx);
         return 0;
     }
+
+    key = kk_resv(key, &index, model, ctx.count);
 
     size_t sel = 0;
     if (kk_pick(&ctx, model, index, &sel) != 0)
