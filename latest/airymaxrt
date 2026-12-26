@@ -1770,7 +1770,6 @@ ensure_installer() {
 }
 
 FRONTEND_TUI=1
-SETUP_ONLY=0
 SETUP_ARGS=()
 CLI_ARGS=()
 CMD="${1:-}"
@@ -1972,13 +1971,19 @@ case "$CMD" in
             log error "airy_cli 未找到（CLI_BIN 为空）"
             exit 1
         fi
-        SETUP_ONLY=1
         shift
         SETUP_ARGS=("$@")
         if [ "${#SETUP_ARGS[@]}" -eq 0 ] && [ ! -t 0 ] && [ -z "${AIRY_LLM_API_KEY:-}" ]; then
             log error "非交互环境请指定密钥: airymaxrt setup --key <API_KEY> [--model 名称]"
             exit 2
         fi
+        export AIRY_GATEWAY_URL="$GATEWAY_URL"
+        _krc=0
+        "$CLI_BIN" key ${SETUP_ARGS[@]+"${SETUP_ARGS[@]}"} || _krc=$?
+        if [ "$_krc" -eq 0 ]; then
+            log ok "LLM 配置完成；运行 airymaxrt 启动交互界面"
+        fi
+        exit "$_krc"
         ;;
     local)
         # 自托管统一入口：把向导/安装/状态/卸载透传给 ops/airy-local，
@@ -3156,16 +3161,6 @@ else
         fi
     fi
     wait_managed_ready
-fi
-
-if [ "$SETUP_ONLY" = "1" ]; then
-    export AIRY_GATEWAY_URL="$GATEWAY_URL"
-    _krc=0
-    "$CLI_BIN" key ${SETUP_ARGS[@]+"${SETUP_ARGS[@]}"} || _krc=$?
-    if [ "$_krc" -eq 0 ]; then
-        log ok "LLM 配置完成；运行 airymaxrt 启动交互界面"
-    fi
-    exit "$_krc"
 fi
 
 _FRONTEND_SKIPPED=0
