@@ -781,11 +781,11 @@ inputs:
     # （G41 RATCHET-JUSTIFY / G42 账本对齐）。
     # 45dd7cd7：除 G42 facade=89577 外，补齐 llm_d V16.1 豁免 +9 登记；
     # cef00ac4：收敛 LOC 台账（core=79014、facade=90119）至实测值；
-    # b802a875：移除 legacy chat 链后收敛 facade=89621，并同步 bootstrap
-    # 无 ss 环境（macOS/WSL）的 lsof/ps 可移植监听判定。
+    # 74341d09：移除 legacy chat 链与残留进程内 adapter 后收敛
+    # facade=89607，并同步 bootstrap 无 ss 环境（macOS/WSL）可移植判定。
     # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: 'b802a875bf36b75a13df0381e1443aca06553972'
+    default: '74341d094939ec12201c4143e390d6bcecf7aac7'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
