@@ -227,7 +227,10 @@ inputs:
     # d5f9c51b：sdk main 前推 tui gitlink 至 2f20954（启动器删除无调用方的
     # AIRYRT_SKIP_MANAGED_WAIT 旁路，就绪等待只保留有界轮询）；AF1 两处
     # 启动器逐字节一致。
-    default: 'd5f9c51b4260dbac5bbb3b17446272a60b6cff02'
+    # 6541795e：sdk main 前推 tui gitlink 至 f24ad44 与最新启动器同步
+    # （setup 快速入口、gateway 端口 2027 与 macOS/WSL 监听判定）；
+    # AF1 两处启动器逐字节一致。
+    default: '6541795e31c4108ded205bc8ab3c7ed7e54ac758'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
