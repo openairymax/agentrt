@@ -593,6 +593,21 @@ function Init-Secrets {
     } else {
         Write-Warn "未找到 permission_rules.yaml 模板，工具调用将按策略默认拒绝"
     }
+    $envKey = $env:AIRY_LLM_API_KEY
+    $cliExe = Join-Path $AIRY_HOME "bin\airy_cli.exe"
+    if ($envKey -and (Test-Path $cliExe)) {
+        $env:AIRY_HOME = $AIRY_HOME
+        $keyOut = (& $cliExe key 2>&1 | Out-String)
+        if ($keyOut -match "无法写入|无法解析|未找到|无 models") {
+            Write-Warn "AIRY_LLM_API_KEY 写入失败，请运行: airymaxrt setup --key <KEY>"
+        } elseif ($keyOut -match "连通验证通过") {
+            Write-OK "已从环境变量写入 LLM 密钥并验证通过"
+        } else {
+            Write-OK "已从环境变量写入 LLM 密钥（首次启动后自动验证）"
+        }
+    } elseif ($envKey) {
+        Write-Warn "已检测到 AIRY_LLM_API_KEY，但 airy_cli.exe 尚未就绪；请运行 airymaxrt setup"
+    }
 }
 
 # S-P1-04：Windows 安装腿固化运行画像（与 POSIX install.sh persist_profile 同判据）。
@@ -1050,6 +1065,7 @@ exit $LASTEXITCODE
         "if /i ""%~1""==""doctor"" goto :boot",
         "if /i ""%~1""==""bootstrap"" goto :boot",
         "if not exist ""%AIRY_HOME%\bin\airy_cli.exe"" goto :notfound",
+        "if /i ""%~1""==""setup"" goto :setup",
         "if ""%~1""=="""" (",
         '  powershell -NoProfile -ExecutionPolicy Bypass -File "%AIRY_HOME%\bin\airymaxrt-bootstrap.ps1" start',
         '  powershell -NoProfile -ExecutionPolicy Bypass -Command "if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { exit 1 }"',
@@ -1061,6 +1077,10 @@ exit $LASTEXITCODE
         ") else (",
         "  ""%AIRY_HOME%\bin\airy_cli.exe"" %*",
         ")",
+        "exit /b %ERRORLEVEL%",
+        ":setup",
+        'powershell -NoProfile -ExecutionPolicy Bypass -File "%AIRY_HOME%\bin\airymaxrt-bootstrap.ps1" start',
+        '""%AIRY_HOME%\bin\airy_cli.exe"" key %2 %3 %4 %5 %6 %7 %8 %9',
         "exit /b %ERRORLEVEL%",
         ":boot",
         'powershell -NoProfile -ExecutionPolicy Bypass -File "%AIRY_HOME%\bin\airymaxrt-bootstrap.ps1" %*',
@@ -1197,5 +1217,6 @@ Write-Host "安装位置:   $AIRY_HOME" -ForegroundColor Green
 Write-Host "可执行文件: $AIRY_HOME\bin\" -ForegroundColor Green
 Write-Host "日志目录:   $(if ($env:AIRY_LOG_DIR) { $env:AIRY_LOG_DIR } else { Join-Path $AIRY_HOME 'data\agentrt\logs' })（AIRY_LOG_DIR 可覆盖）" -ForegroundColor Green
 Write-Host "启动器:     $BIN_DIR\airymaxrt.cmd（已加入用户 PATH，新开终端后输入 airymaxrt 即启动）" -ForegroundColor Green
+Write-Host "配置密钥:   airymaxrt setup（或设置 AIRY_LLM_API_KEY 后运行安装器自动写入）" -ForegroundColor Green
 Write-Host "卸载:       install.ps1 -Uninstall 或 airymaxrt.cmd uninstall" -ForegroundColor Green
 Write-OK "安装完成"

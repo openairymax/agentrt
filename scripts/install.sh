@@ -127,7 +127,7 @@ elif [ -f "$(dirname "$0")/../VERSION" ]; then
 fi
 _airy_ver_given=1; [ -n "${AIRY_VERSION:-}" ] || _airy_ver_given=0
 AIRY_VERSION="${AIRY_VERSION:-v0.1.21}"
-AIRY_BUILD_JOBS="${AIRY_BUILD_JOBS:-$(nproc 2>/dev/null || echo 4)}"
+AIRY_BUILD_JOBS="${AIRY_BUILD_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 AIRY_MODE="${AIRY_MODE:-auto}"
 BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
 UNINSTALL=0; REINSTALL=0; KEEP_DATA=0; YES=0
@@ -1303,6 +1303,24 @@ init_secrets() {
     fi
 }
 
+apply_env_api_key() {
+    local _ek="${AIRY_LLM_API_KEY:-}" _cli="${AIRY_HOME}/bin/airy_cli" _out
+    [ -n "$_ek" ] || return 0
+    if [ ! -x "$_cli" ]; then
+        log_warn "已检测到 AIRY_LLM_API_KEY，但 airy_cli 未就绪；请运行 airymaxrt setup"
+        return 0
+    fi
+    _out="$(AIRY_HOME="$AIRY_HOME" "$_cli" key 2>&1 || true)"
+    case "$_out" in
+        *"无法写入"*|*"无 models"*)
+            log_warn "AIRY_LLM_API_KEY 写入失败，请运行: airymaxrt setup --key <KEY>" ;;
+        *"连通验证通过"*)
+            log_ok "已从环境变量写入 LLM 密钥并验证通过" ;;
+        *)
+            log_ok "已从环境变量写入 LLM 密钥（首次启动后自动验证）" ;;
+    esac
+}
+
 path_rc_file() {
     case "$(basename "${SHELL:-/bin/sh}")" in
         zsh) echo "$HOME/.zshrc" ;;
@@ -1739,7 +1757,7 @@ if [ "\$_INPATH" != "1" ] && [ -n "\$_BINDIR" ]; then
     fi
 fi
 case "\$1" in
-    start|cli|local|profile|monitor|status|stop|doctor|logs|uninstall|update|reinstall|version|--version|-V|help|--help|-h)
+    start|setup|cli|local|profile|monitor|status|stop|doctor|logs|uninstall|update|reinstall|version|--version|-V|help|--help|-h)
         _FULL="\$AIRY_HOME/bin/airymaxrt-full"
         if [ "\$1" != "update" ] && [ -s "\$_FULL" ]; then
             exec bash "\$_FULL" "\$@"
@@ -2094,8 +2112,8 @@ print_summary() {
 启动器:     ${BIN_DIR}/airymaxrt（任意路径输入 airymaxrt 即启动）
 
 快速开始:
-  1. 配置 LLM 提供方（API key）:
-     ${AIRY_HOME}/config/secrets.env
+  1. 配置 LLM 密钥并验证（也可设置 AIRY_LLM_API_KEY 后重跑安装器自动写入）:
+     airymaxrt setup
   2. 启动交互界面（自动拉起 gateway/llm daemon）:
      airymaxrt
   3. 查看运行时状态:
@@ -2231,6 +2249,7 @@ main() {
 
     stage 3 5 "部署组件与运行配置"
     init_secrets
+    apply_env_api_key
 
     persist_profile
 

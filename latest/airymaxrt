@@ -1758,6 +1758,8 @@ ensure_installer() {
 }
 
 FRONTEND_TUI=1
+SETUP_ONLY=0
+SETUP_ARGS=()
 CLI_ARGS=()
 CMD="${1:-}"
 # 0.1.19 A1 安装后自检：机器可读完整性快照（--json）。退出码只锚定安装
@@ -1922,6 +1924,8 @@ case "$CMD" in
     --help|-h|help)
         echo "用法: airymaxrt [airy_cli 参数]（默认进入 TUI 渲染层）"
         echo "      airymaxrt version     显示版本号（等同 --version）"
+        echo "      airymaxrt setup [--key K] [--model 名称]  配置 LLM 密钥并验证"
+        echo "                        （无参数交互选择；AIRY_LLM_API_KEY 可直接注入）"
         echo "      airymaxrt cli [airy_cli 参数]  行式模式（不经 TUI 渲染层）"
         echo "      airymaxrt local [setup|install|status|...]  自托管模型管理"
         echo "                        （setup 为交互向导；直接透传 ops/airy-local）"
@@ -1950,6 +1954,19 @@ case "$CMD" in
         FRONTEND_TUI=0
         shift
         CLI_ARGS=("$@")
+        ;;
+    setup)
+        if [ -z "$CLI_BIN" ]; then
+            log error "airy_cli 未找到（CLI_BIN 为空）"
+            exit 1
+        fi
+        SETUP_ONLY=1
+        shift
+        SETUP_ARGS=("$@")
+        if [ "${#SETUP_ARGS[@]}" -eq 0 ] && [ ! -t 0 ] && [ -z "${AIRY_LLM_API_KEY:-}" ]; then
+            log error "非交互环境请指定密钥: airymaxrt setup --key <API_KEY> [--model 名称]"
+            exit 2
+        fi
         ;;
     local)
         # 自托管统一入口：把向导/安装/状态/卸载透传给 ops/airy-local，
@@ -2726,7 +2743,7 @@ case "$CMD" in
     ""|-*) ;;
     *)
         _exact=""
-        for _cmd in help cli profile monitor status doctor logs uninstall reinstall update; do
+        for _cmd in help cli setup profile monitor status doctor logs uninstall reinstall update; do
             [ "$_cmd" = "$CMD" ] && { _exact=1; break; }
             case "$_cmd" in "$CMD"*) _near="$_near $_cmd" ;; esac
         done
@@ -2772,9 +2789,9 @@ daemon_count() {
 stdin_is_null() {
     [ -t 0 ] && return 1
     local _t
-    _t="$(readlink /proc/self/fd/0 2>/dev/null || true)"
+    _t="$(readlink /proc/self/fd/0 2>/dev/null || readlink /dev/fd/0 2>/dev/null || true)"
     [ "$_t" = "/dev/null" ] && return 0
-    [ -c /dev/stdin ]
+    [ -z "$_t" ] && [ -c /dev/stdin ]
 }
 
 launch_frontend() {
@@ -2917,14 +2934,14 @@ else
     done
     _LOG_KEEP_DAYS="${AIRYRT_LOG_KEEP_DAYS:-7}"
     if command -v find >/dev/null 2>&1 && [ -d "$LOG_DIR" ]; then
-        _CUTOFF=$(( $(date +%s) - _LOG_KEEP_DAYS * 86400 ))
+        _KEEP_MIN=$((_LOG_KEEP_DAYS * 1440))
         while IFS= read -r _old; do
             [ -n "$_old" ] || continue
             rm -f "$_old"
             log debug "清理过期运行时日志: $_old"
         done < <(find "$LOG_DIR" -maxdepth 1 -type f \
                      \( -name 'agent_*.log' -o -name '*.out' -o -name '*.pid' \) \
-                     ! -newermt "@$_CUTOFF" -print 2>/dev/null)
+                     -mmin "+$_KEEP_MIN" -print 2>/dev/null)
     fi
     # B13 V13.4：daemon 群唯一拉起路径 = supervisor_d 声明驱动调谐；
     # 本脚本仅写入期望态声明并拉起 supervisor 本身（唯一 nohup 例外）
@@ -3127,6 +3144,16 @@ else
         fi
     fi
     wait_managed_ready
+fi
+
+if [ "$SETUP_ONLY" = "1" ]; then
+    export AIRY_GATEWAY_URL="$GATEWAY_URL"
+    _krc=0
+    "$CLI_BIN" key ${SETUP_ARGS[@]+"${SETUP_ARGS[@]}"} || _krc=$?
+    if [ "$_krc" -eq 0 ]; then
+        log ok "LLM 配置完成；运行 airymaxrt 启动交互界面"
+    fi
+    exit "$_krc"
 fi
 
 _FRONTEND_SKIPPED=0
