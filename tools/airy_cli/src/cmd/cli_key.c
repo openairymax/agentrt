@@ -454,9 +454,9 @@ int cli_cmd_key(int argc, char *argv[])
     int prc = kk_probe(row->model_id, row->model_id[0] ? "" : row->name, reason,
                        sizeof(reason), &code, &ms);
     if (prc == -2) {
-        cli_outf("agentrt key: 无法经 gateway 立即验证（%s）；密钥已写入，"
-                 "可稍后运行 airy_cli models 复核\n", reason[0] ? reason : "gateway 不可达");
-        return 2;
+        cli_outf("agentrt key: 密钥已写入；守护进程未运行（%s），"
+                 "启动 airymaxrt 后自动验证\n", reason[0] ? reason : "gateway 不可达");
+        return 0;
     }
     if (prc != 0) {
         cli_outf("agentrt key: 连通验证失败：%s（reason=%s，HTTP %ld）\n",
