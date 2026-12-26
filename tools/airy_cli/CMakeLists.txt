@@ -94,7 +94,6 @@ add_executable(airy_cli
     src/cmd/cli_gpu.c
     # 0.1.21 §33.2 #5：熔断读数（/daemon(s) 附加行与 doctor 熔断段同源）
     src/cmd/cli_brk.c
-    src/chat/cli_chat.c
     # cli_chat.c 域拆分（2026-08-27：2040 行 → 6 个职责模块）
     src/chat/cli_chat_usage.c
     src/chat/cli_chat_memory.c
@@ -103,8 +102,6 @@ add_executable(airy_cli
     # 0.1.21 G24：过程直印与回合编排自 cli_chat_tools.c 拆出（回路契约不变）
     src/chat/cli_chat_tool_view.c
     src/chat/cli_chat_tool_round.c
-    # cli_chat.c 二轮拆分（2026-08-27：802 行 → 4 个职责模块；C-01 ⑤：cli_chat_stream.c 退役 → 3）
-    src/chat/cli_chat_finalize.c
     # 0.1.17 R5-G5 会话视图：--continue/--resume 读 mem.recent 装配 g_history_*
     src/chat/cli_chat_session.c
     src/cmd/cli_classify.c
