@@ -787,9 +787,10 @@ inputs:
     # 74341d09：移除 legacy chat 链与残留进程内 adapter 后收敛
     # facade=89607，并同步 bootstrap 无 ss 环境（macOS/WSL）可移植判定。
     # f9338f54：统一任务入口恢复语言后处理，facade 台账精准对齐 +32。
+    # fc3f1cdd：登记该笔已推送台账抬升的 RATCHET-WAIVER-JUSTIFY 豁免。
     # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: 'f9338f54ac475090bcc493d50ce7a72d879fae29'
+    default: 'fc3f1cddc8c15d8a696fe19c8d88a5b59995b90f'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
