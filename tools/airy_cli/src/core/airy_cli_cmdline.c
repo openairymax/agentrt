@@ -224,6 +224,8 @@ static void cli_print_usage(void)
     cli_outf("                           （无 banner/提示符；省略 PROMPT 时从 stdin 读取）\n");
     cli_outf("  %s--json%s                 结构化 JSON 输出（与 %s-p%s 组合使用）\n",
            cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN), cli_c(CLR_RESET));
+    cli_outf("  %s--gccp-answers%s <json>  %s-p%s 任务模式非交互提交 GCCP 四槽答案\n",
+           cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--verbose%s              失败时附原始错误 data（默认仅一行归因）\n",
            cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--timeout%s <秒>          覆盖客户端等待上限（1..86400，四档统一，"
@@ -331,6 +333,16 @@ static int cli_vopt_apply(int argc, char *argv[], int *ip)
         (*ip)++;
         return 1;
     }
+    if (strcmp(a, "--gccp-answers") == 0) {
+        if (*ip + 1 >= argc || argv[*ip + 1][0] != '{' || argv[*ip + 1][1] == '\0') {
+            cli_outf("airy_cli: --gccp-answers 需要 JSON 对象字符串\n");
+            cli_print_usage();
+            return 2;
+        }
+        g_cli_gccp_answers = argv[*ip + 1];
+        (*ip)++;
+        return 1;
+    }
     return 0;
 }
 
@@ -407,6 +419,13 @@ static int cli_mode_check(void)
         cli_outf("airy_cli: %s--legacy-tui%s 与 %s-p%s 互斥（行式前端 vs 无界面单轮）\n",
                  cli_c(CLR_YELLOW), cli_c(CLR_RESET), cli_c(CLR_CYAN),
                  cli_c(CLR_RESET));
+        return 2;
+    }
+    if (g_cli_gccp_answers && !g_cli_print_mode) {
+        cli_outf("airy_cli: %s--gccp-answers%s 仅可用于 %s-p%s 任务模式\n",
+                 cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN),
+                 cli_c(CLR_RESET));
+        cli_print_usage();
         return 2;
     }
     return 0;

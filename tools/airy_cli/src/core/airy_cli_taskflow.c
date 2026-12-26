@@ -9,7 +9,8 @@
  * GCCP 门禁、计划宣告、工具执行与记忆落账全部在 agent_d 内完成，CLI 只
  * 负责上下文装配、交互确认与结果渲染。交互式（tty 且非 -p/--json）在
  * 收到 needs_intent / needs_criteria 时向用户确认后重提；-p 单次模式不会
- * 自动确认，本轮零工具调用并返回 1。
+ * 自动确认，但可用 --gccp-answers 提交四槽答案完成非交互确认，否则本轮
+ * 零工具调用并返回 1。
  */
 
 #include "cli_internal.h"
@@ -201,6 +202,8 @@ static cJSON *task_request(const char *input, const cJSON *messages, int confirm
     }
     if (confirmed)
         cJSON_AddBoolToObject(p, "gccp_confirmed", 1);
+    if (g_cli_gccp_answers)
+        cJSON_AddStringToObject(p, "gccp_answers", g_cli_gccp_answers);
     if (criteria) {
         cJSON *copy = cJSON_Duplicate(criteria, 1);
         if (copy)

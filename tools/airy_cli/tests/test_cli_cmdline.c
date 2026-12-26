@@ -247,6 +247,38 @@ static int test_events_args(void)
     return 0;
 }
 
+/* 0.1.21 残余边界：-p 任务模式非交互 GCCP 答案入口。仅 -p 可用，
+ * 必须携带 JSON 对象；解析后注入 task.submit_stream 的 gccp_answers。 */
+static int test_gccp_args(void)
+{
+    printf("  test_gccp_args...\n");
+    char a0[] = "airy_cli", a1[] = "--gccp-answers";
+    char a2[] = "{\"goal\":\"g\",\"context\":\"c\",\"constraints\":\"k\",\"plan\":\"p\"}";
+    char a3[] = "-p", a4[] = "task", a5[] = "nope";
+    char *ok[] = {a0, a1, a2, a3, a4};
+    char *miss[] = {a0, a3, a1};
+    char *bad[] = {a0, a1, a5, a3};
+    char *nop[] = {a0, a1, a2, a4};
+    const char *pp = NULL;
+
+    g_cli_print_mode = 0;
+    g_cli_gccp_answers = NULL;
+    CHECK(cli_parse_args(5, ok, &pp) == 0);
+    CHECK(g_cli_gccp_answers != NULL && strcmp(g_cli_gccp_answers, a2) == 0);
+    CHECK(pp != NULL && strcmp(pp, "task") == 0);
+
+    g_cli_print_mode = 0;
+    g_cli_gccp_answers = NULL;
+    CHECK(cli_parse_args(3, miss, &pp) == 2);
+    CHECK(cli_parse_args(4, bad, &pp) == 2);
+    CHECK(cli_parse_args(4, nop, &pp) == 2);
+
+    g_cli_print_mode = 0;
+    g_cli_gccp_answers = NULL;
+    printf("    PASSED\n");
+    return 0;
+}
+
 /* 用例返回值必须聚合成进程退出码：旧 main 逐个调用却丢弃返回值，
  * 断言失败仍打印 ALL PASSED，门禁形同虚设（--events 静默退出即由此
  * 漏检）。 */
@@ -262,6 +294,7 @@ int main(void)
     fail |= test_usage_table();
     fail |= test_paths_subcommand();
     fail |= test_events_args();
+    fail |= test_gccp_args();
     if (fail) {
         printf("FAILURES\n");
         return 1;

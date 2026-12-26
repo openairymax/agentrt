@@ -123,6 +123,8 @@ extern int g_cli_json_mode;
  * 事件模式下 stdout 只承载 NDJSON 帧，人类可读输出改道 stderr。 */
 extern int g_cli_events_mode;
 extern int g_cli_quiet;
+/* 非交互任务模式一次性 GCCP 答案 JSON（--gccp-answers，-p 任务模式用）。 */
+extern const char *g_cli_gccp_answers;
 /* C-10（0.1.21）：--verbose 打开失败归因的原始错误 data 输出；默认仅
  * 一行「失败在哪一环」。定义在 main.c，网关错误层只读。 */
 extern int g_cli_verbose;
