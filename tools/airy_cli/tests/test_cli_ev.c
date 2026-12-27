@@ -308,6 +308,7 @@ static void t_query_payload(void)
 
 #ifndef _WIN32
 
+#include <pthread.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -439,6 +440,110 @@ static int t_dead_port(void)
     return port;
 }
 
+/* SSE 注释心跳端到端：mock 网关先回 200 头，再单独发 ": keepalive" 注释，
+ * 随后发一条 data 事件。断言无数据事件时字节活动计数仍前进，供 turn
+ * 超时判断区分“空闲但存活”与“流丢失”。 */
+struct hb_srv_arg {
+    int lfd;
+};
+
+static void *hb_srv(void *arg)
+{
+    struct hb_srv_arg *a = (struct hb_srv_arg *)arg;
+    static const char hdr[] = "HTTP/1.1 200 OK\r\n"
+                              "Content-Type: text/event-stream\r\n\r\n";
+    static const char hb[] = ": keepalive\n\n";
+    static const char ev[] = "data: {\"type\":\"run_end\",\"status\":\"completed\"}\n\n";
+    int c = accept(a->lfd, NULL, NULL);
+    char req[1024];
+    ssize_t n;
+
+    if (c < 0)
+        return NULL;
+    n = read(c, req, sizeof(req));
+    (void)n;
+    if (write(c, hdr, sizeof(hdr) - 1) < 0) {
+        close(c);
+        return NULL;
+    }
+    {
+        int i;
+
+        for (i = 0; i < 5; i++) {
+            usleep(100000);
+            if (write(c, hb, sizeof(hb) - 1) < 0) {
+                close(c);
+                return NULL;
+            }
+        }
+    }
+    (void)write(c, ev, sizeof(ev) - 1);
+    usleep(200000);
+    close(c);
+    return NULL;
+}
+
+static void t_sse_heartbeat(void)
+{
+    struct sockaddr_in sa;
+    socklen_t sl = sizeof(sa);
+    struct hb_srv_arg arg;
+    pthread_t th;
+    char url[64];
+    char out[4096];
+    cli_sse_t *s;
+    unsigned long long rx0 = 0;
+    int port = 0;
+    int got_rx = 0;
+    int got_ev = 0;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+
+    printf("  t_sse_heartbeat...\n");
+    CHECK(fd >= 0, "listen socket");
+    if (fd < 0)
+        return;
+    AIRY_MEMSET(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    CHECK_EQ(bind(fd, (struct sockaddr *)&sa, sizeof(sa)), 0, "bind");
+    CHECK_EQ(listen(fd, 4), 0, "listen");
+    CHECK_EQ(getsockname(fd, (struct sockaddr *)&sa, &sl), 0, "getsockname");
+    port = ntohs(sa.sin_port);
+    arg.lfd = fd;
+    CHECK_EQ(pthread_create(&th, NULL, hb_srv, &arg), 0, "server thread");
+    snprintf(url, sizeof(url), "127.0.0.1:%d", port);
+    (void)setenv("AIRY_GATEWAY_URL", url, 1);
+    s = cli_sse_open("/api/v1/agent/run/stream", "{}", 2000);
+    CHECK(s != NULL, "sse open");
+    if (s) {
+        int i;
+
+        rx0 = cli_sse_rx(s);
+        for (i = 0; i < 20 && !got_rx; i++) {
+            int r = cli_sse_next(s, out, sizeof(out), 40);
+
+            if (r < 0)
+                break;
+            if (cli_sse_rx(s) != rx0)
+                got_rx = 1;
+        }
+        CHECK(got_rx, "comment heartbeat advances rx counter");
+        for (i = 0; i < 30 && !got_ev; i++) {
+            int r = cli_sse_next(s, out, sizeof(out), 40);
+
+            if (r > 0 && strstr(out, "\"run_end\"") != NULL)
+                got_ev = 1;
+            else if (r < 0)
+                break;
+        }
+        CHECK(got_ev, "data event after heartbeat is delivered");
+        cli_sse_close(s);
+    }
+    pthread_join(th, NULL);
+    close(fd);
+    (void)unsetenv("AIRY_GATEWAY_URL");
+}
+
 /* 输入帧端到端：stdin 真管道喂 query 帧，网关指向已释放端口，
  * 断言回帧是 ok:false 的 query_result（解析 → 调用 → 载荷 → 写出全真跑）。 */
 static void t_query_frame(void)
@@ -495,6 +600,7 @@ int main(void)
     t_query_payload();
 #ifndef _WIN32
     t_load();
+    t_sse_heartbeat();
     t_query_frame();
 #endif
     printf(g_fail ? "FAILED\n" : "ALL PASSED\n");

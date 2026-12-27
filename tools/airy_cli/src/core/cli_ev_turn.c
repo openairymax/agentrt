@@ -160,6 +160,7 @@ static int ev_stream(const char *goal, const char *opts)
     char *buf = (char *)AIRY_MALLOC(CLI_SSE_EVMAX);
     cli_sse_t *s;
     uint64_t last;
+    unsigned long long rx;
     uint64_t grace = 0;
     int term = 0;
     int trc = 1;
@@ -190,14 +191,21 @@ static int ev_stream(const char *goal, const char *opts)
         return 1;
     }
     last = cli_now_ms();
+    rx = cli_sse_rx(s);
     for (;;) {
         uint64_t now;
+        unsigned long long nrx;
         int nr;
 
         if (ev_pre_stop(&cx))
             break;
         nr = cli_sse_next(s, buf, CLI_SSE_EVMAX, EV_READ_MS);
         now = cli_now_ms();
+        nrx = cli_sse_rx(s);
+        if (nrx != rx) {
+            rx = nrx;
+            last = now;
+        }
         if (nr > 0) {
             last = now;
             if (ev_gate(buf, g_state, sizeof(g_state)))

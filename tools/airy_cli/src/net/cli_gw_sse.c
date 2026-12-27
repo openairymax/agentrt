@@ -38,6 +38,7 @@ struct cli_sse {
     int http;
     int eof;
     size_t rawlen;
+    unsigned long long rx;
     char raw[CLI_SSE_HDR_MAX];
     cli_dc_t dc;
 };
@@ -426,6 +427,7 @@ int cli_sse_next(cli_sse_t *s, char *out, size_t cap, int wait_ms)
             s->eof = 1;
             return -1;
         }
+        s->rx += (unsigned long long)n;
         if (cli_dc_feed(&s->dc, tmp, (size_t)n) < 0)
             return -1;
     }
@@ -435,6 +437,11 @@ int cli_sse_next(cli_sse_t *s, char *out, size_t cap, int wait_ms)
 int cli_sse_http(const cli_sse_t *s)
 {
     return s ? s->http : 0;
+}
+
+unsigned long long cli_sse_rx(const cli_sse_t *s)
+{
+    return s ? s->rx : 0;
 }
 
 void cli_sse_close(cli_sse_t *s)

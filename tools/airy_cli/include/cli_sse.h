@@ -51,6 +51,9 @@ cli_sse_t *cli_sse_open(const char *path, const char *body, int timeout_ms);
 int cli_sse_next(cli_sse_t *s, char *out, size_t cap, int wait_ms);
 
 int cli_sse_http(const cli_sse_t *s);
+
+/* 已接收字节计数（含注释心跳）：用于区分空闲超时与流仍存活。 */
+unsigned long long cli_sse_rx(const cli_sse_t *s);
 void cli_sse_close(cli_sse_t *s);
 
 /* 纯解析：一行 → 事件 JSON；1=事件，0=忽略（空行/注释/其他字段），-1=超长。 */
