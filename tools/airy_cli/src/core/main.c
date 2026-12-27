@@ -224,7 +224,11 @@ static int cli_task_slash(cli_loop_t *l)
         p++;
     if (!*p)
         return 0;
-    memmove(l->input, p, strlen(p) + 1);
+    {
+        char *dst = l->input;
+        while ((*dst++ = *p++) != '\0')
+            ;
+    }
     g_cli_task_mode = 1;
     return 1;
 }
