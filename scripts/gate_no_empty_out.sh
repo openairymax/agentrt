@@ -50,7 +50,13 @@ if [ ! -x "$BIN" ]; then
 fi
 
 SB="$(mktemp -d "${TMPDIR:-/tmp}/airy-emptyout.XXXXXX")"
+SUP_PID=""
 cleanup() {
+    # 早退路径也必须停掉 supervisor 及其子进程：忘记回收会让后台进程
+    # 持有步骤的输出管道，Windows runner 上表现为步骤无限挂起。
+    if [ -n "$SUP_PID" ]; then
+        stop_sup >/dev/null 2>&1 || true
+    fi
     if [ "$KEEP" = "1" ]; then
         printf 'gate_no_empty_out: 保留沙箱 %s\n' "$SB" >&2
     else
@@ -169,6 +175,15 @@ sup_alive() {
 # supervisor 不应答 TERM 就会占满整个 job 超时。改为 TERM → 5s 宽限 →
 # KILL → 5s 观察，绝不无界等待。
 stop_sup() {
+    # Windows 原生进程必须先按 WinPID 结束整棵进程树：MSYS 的 kill 只
+    # 命中壳层进程，残留 powershell 子进程仍持有输出管道，CI 步骤会
+    # 一直等到 job 超时。
+    if [ "$GATE_WIN" = "1" ] && [ -r "/proc/$SUP_PID/winpid" ]; then
+        _wp="$(cat "/proc/$SUP_PID/winpid" 2>/dev/null || true)"
+        if [ -n "$_wp" ]; then
+            taskkill //F //T //PID "$_wp" >/dev/null 2>&1 || true
+        fi
+    fi
     kill -TERM "$SUP_PID" 2>/dev/null || true
     _ss=0
     while [ "$_ss" -lt 50 ] && sup_alive; do
@@ -189,7 +204,10 @@ stop_sup() {
             return 0
         fi
     fi
-    wait "$SUP_PID" 2>/dev/null || true
+    if [ "$GATE_WIN" != "1" ]; then
+        wait "$SUP_PID" 2>/dev/null || true
+    fi
+    SUP_PID=""
 }
 
 # 等待预算 20s：夹具是真实进程（Windows 上还要起 powershell 宿主），
