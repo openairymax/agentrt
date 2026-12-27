@@ -805,7 +805,7 @@ inputs:
     # 0983a9bd：台账引用对齐变基后提交 72ebf82fa，基线数值不变。
     # 7e24e553：登记棘轮缺行豁免，门禁按既有豁免通道采信。
     # fdcaac90：登记运行链路修复的 LOC 棘轮预算（core 79034 / facade 89768）。
-    default: 'f7a71ca3a9093228297fc8d2508d9a4e699e7b91'
+    default: '8d76473d032f23220e2bc8c47ef0a566a9419918'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
