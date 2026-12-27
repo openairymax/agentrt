@@ -131,9 +131,9 @@ static int test_usage_table(void)
 {
     printf("  test_usage_table...\n");
     size_t n = cli_commands_count();
-    /* 0.1.21 增补：D-9 作业历史视图 /jobs 入表后为 34。表增删必须同步
-     * 本处，作为命令面变更的显式评审点。 */
-    CHECK(n == 34);
+    /* 0.1.21：D-9 /jobs 入表 34，显式任务入口 /task 入表后为 35。表增删
+     * 必须同步本处，作为命令面变更的显式评审点。 */
+    CHECK(n == 35);
     for (size_t i = 0; i < n; i++) {
         CHECK(CLI_COMMANDS[i].usage != NULL);
         CHECK(CLI_COMMANDS[i].usage[0] == '/');
