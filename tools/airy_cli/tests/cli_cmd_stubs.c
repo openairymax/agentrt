@@ -42,6 +42,7 @@ const char *cli_theme_seq(cli_theme_t key)
 int g_cli_json_mode = 0;
 int g_cli_tui_mode = 0;
 int g_cli_resume_mode = 0;
+int g_cli_allow_dangerous = 0;
 char *g_cli_lang_sys_prompt = NULL;
 int g_cli_lang_output = 0;
 
