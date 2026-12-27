@@ -1863,7 +1863,7 @@ esac
 _mch="$ROOT/.github/workflows/macos-clean-host.yml"
 _mchk="$ROOT/.github/scripts/verify-macos-clean-host.sh"
 if [ -f "$_mch" ] && [ -f "$_mchk" ] \
-    && grep -qF 'macos-latest' "$_mch" \
+    && grep -Eq 'macos-(latest|15)' "$_mch" \
     && grep -qF 'macos-15-intel' "$_mch" \
     && grep -qF 'gateway online' "$_mchk" \
     && grep -qF '要求 N==M 且 M>0' "$_mchk"; then
