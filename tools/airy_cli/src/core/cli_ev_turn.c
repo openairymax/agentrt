@@ -154,11 +154,43 @@ static int ev_frame_step(const char *buf, uint64_t now, uint64_t *grace,
     return 0;
 }
 
-static int ev_stream(const char *goal, const char *opts)
+static cli_sse_t *ev_open(const char *goal, const char *opts, char **buf_out)
 {
     char *body = ev_body(goal, opts);
     char *buf = (char *)AIRY_MALLOC(CLI_SSE_EVMAX);
     cli_sse_t *s;
+
+    *buf_out = NULL;
+    if (!body || !buf) {
+        AIRY_FREE(body);
+        AIRY_FREE(buf);
+        (void)cli_ev_note("out of memory for run-stream request");
+        (void)cli_ev_finish("oom");
+        return NULL;
+    }
+    s = cli_sse_open(CLI_GW_RUN_STREAM_PATH, body, EV_OPEN_MS);
+    AIRY_FREE(body);
+    if (!s) {
+        AIRY_FREE(buf);
+        (void)cli_ev_note("gateway run-stream unavailable");
+        (void)cli_ev_finish("gateway_unreachable");
+        return NULL;
+    }
+    if (cli_sse_http(s) != 200) {
+        cli_sse_close(s);
+        AIRY_FREE(buf);
+        (void)cli_ev_note("run-stream rejected by gateway");
+        (void)cli_ev_finish("stream_rejected");
+        return NULL;
+    }
+    *buf_out = buf;
+    return s;
+}
+
+static int ev_stream(const char *goal, const char *opts)
+{
+    char *buf = NULL;
+    cli_sse_t *s = ev_open(goal, opts, &buf);
     uint64_t last;
     unsigned long long rx;
     uint64_t grace = 0;
@@ -168,28 +200,8 @@ static int ev_stream(const char *goal, const char *opts)
     int gate = 0;
     char g_state[24] = {0};
 
-    if (!body || !buf) {
-        AIRY_FREE(body);
-        AIRY_FREE(buf);
-        (void)cli_ev_note("out of memory for run-stream request");
-        (void)cli_ev_finish("oom");
+    if (!s)
         return 1;
-    }
-    s = cli_sse_open(CLI_GW_RUN_STREAM_PATH, body, EV_OPEN_MS);
-    AIRY_FREE(body);
-    if (!s) {
-        AIRY_FREE(buf);
-        (void)cli_ev_note("gateway run-stream unavailable");
-        (void)cli_ev_finish("gateway_unreachable");
-        return 1;
-    }
-    if (cli_sse_http(s) != 200) {
-        cli_sse_close(s);
-        AIRY_FREE(buf);
-        (void)cli_ev_note("run-stream rejected by gateway");
-        (void)cli_ev_finish("stream_rejected");
-        return 1;
-    }
     last = cli_now_ms();
     rx = cli_sse_rx(s);
     for (;;) {
