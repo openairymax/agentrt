@@ -811,7 +811,8 @@ inputs:
     # 7e68adb5：kk_help 抽取后的体量台账。
     # a62681d0：按实测收敛 facade 89878。
     # 2f354a73：续跑 token 记账分支体量台账。
-    default: '2f354a736eb6b5a89f07acb5b110e3e8f46b6c8f'
+    # f239cffd：内联后 facade 维持 89878 的收敛台账。
+    default: 'f239cffd30cc04cec8e60ed40570b5b571046e92'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
