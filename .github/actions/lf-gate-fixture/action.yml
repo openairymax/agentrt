@@ -235,7 +235,8 @@ inputs:
     # 95e5b0a1：同步 TUI 空态/状态条视觉简化与构建告警修复。
     # cc4a905b：同步 TUI 配置面板视觉改造与宿主机探测拆分。
     # fe914309：同步 TUI 移除直连网关重载查询。
-    default: 'fe914309a9b4920bfb3f7cb87c24321151224fd3'
+    # 28c7ed18：同步 TUI 状态条分隔符修复与配置面板拆分。
+    default: '28c7ed1848fddef6922bb308adb242636c2cadaa'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
