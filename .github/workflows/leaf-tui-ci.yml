@@ -76,9 +76,9 @@ jobs:
 
   tui-macos:
     concurrency:
-      group: ci-macos-runner-bus
+      group: ci-macos-intel-runner-bus
       cancel-in-progress: false
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
