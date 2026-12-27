@@ -238,7 +238,8 @@ inputs:
     # 28c7ed18：同步 TUI 状态条分隔符修复与配置面板拆分。
     # 112dafea：同步 TUI 帮助面板视觉对齐与 README 更新。
     # d0776362：同步 TUI 状态条/斜杠补全参考渲染契约修复。
-    default: 'd07763628619f2321f8b8ad911a639329823b890'
+    # 201ca66a：主题指纹测试忽略光标闪烁相位，消除 macOS 慢机假红。
+    default: '201ca66a30c15f286ff36963018d6ae515eb5b01'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
