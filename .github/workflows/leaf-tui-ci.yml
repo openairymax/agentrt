@@ -76,7 +76,7 @@ jobs:
 
   tui-macos:
     concurrency:
-      group: ci-macos-intel-runner-bus
+      group: ci-macos-tui-intel-bus
       cancel-in-progress: false
     runs-on: macos-15-intel
     timeout-minutes: 45
