@@ -796,7 +796,8 @@ inputs:
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
     # 3e38cc85：-p 非交互成功判据入口，台账抬升 89707（+46）。
     # 0983a9bd：台账引用对齐变基后提交 72ebf82fa，基线数值不变。
-    default: '0983a9bde17c9ce72d38b7b112a99d63b559c8cd'
+    # 7e24e553：登记棘轮缺行豁免，门禁按既有豁免通道采信。
+    default: '7e24e5532c0ff46ad5350f5096c53a2ce558e026'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
