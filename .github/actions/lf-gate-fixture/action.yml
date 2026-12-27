@@ -232,7 +232,8 @@ inputs:
     # AF1 两处启动器逐字节一致。
     # f49cc886：setup 不再拉起守护进程（dcd116c），离线快速写密钥后直接退出。
     # beb51097：同步 TUI 向导视觉改造与配置重载调用。
-    default: 'beb510973806daa8e46a02832ed9f0c8d6a64fa9'
+    # 95e5b0a1：同步 TUI 空态/状态条视觉简化与构建告警修复。
+    default: '95e5b0a11b32b2f0efd1645e47bd85eac3961213'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
