@@ -419,6 +419,13 @@ int cli_cmd_key(int argc, char *argv[])
     const char *key = NULL;
     int index = 0, list = 0, dry = 0;
 
+    for (int i = 0; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            cli_outf("用法: airymaxrt key [--list] [--model <名称>] [--index <行号>]\n"
+                     "       [--key <密钥>] [--dry-run]  配置并验证 LLM 密钥\n");
+            return 0;
+        }
+    }
     if (kk_parse_args(argc, argv, &model, &key, &index, &list, &dry) != 0)
         return 2;
 
