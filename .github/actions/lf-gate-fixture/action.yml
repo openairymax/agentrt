@@ -807,7 +807,8 @@ inputs:
     # fdcaac90：登记运行链路修复的 LOC 棘轮预算（core 79034 / facade 89768）。
     # 7f0cf94a：同步 cli_key 帮助分支台账（facade 89872）。
     # 7e61f587：登记该笔基线缺机器标签的 g41 豁免。
-    default: '7e61f5878be5bbf2825e2d84bcfff67071fd5c74'
+    # 7e68adb5：kk_help 抽取后的 facade 89879 台账。
+    default: '7e68adb5458a6b2634e6e9a8c125f6df4a652ab2'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
