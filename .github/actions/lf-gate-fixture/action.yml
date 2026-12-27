@@ -233,7 +233,8 @@ inputs:
     # f49cc886：setup 不再拉起守护进程（dcd116c），离线快速写密钥后直接退出。
     # beb51097：同步 TUI 向导视觉改造与配置重载调用。
     # 95e5b0a1：同步 TUI 空态/状态条视觉简化与构建告警修复。
-    default: '95e5b0a11b32b2f0efd1645e47bd85eac3961213'
+    # cc4a905b：同步 TUI 配置面板视觉改造与宿主机探测拆分。
+    default: 'cc4a905bef293201f76148b9530dcbfd88153cff'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
