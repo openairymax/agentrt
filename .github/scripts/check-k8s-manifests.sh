@@ -55,9 +55,16 @@ GOT="$(sum256 "$TMP/kc.tgz")"
 tar -xzf "$TMP/kc.tgz" -C "$TMP" kubeconform || die "解包失败"
 
 printf 'check-k8s: 校验 %d 份清单（kubeconform %s, strict）\n' "${#FILES[@]}" "$KC_VER"
-"$TMP/kubeconform" -strict -summary -ignore-missing-schemas "${FILES[@]}"
-rc=$?
-if [ $rc -ne 0 ]; then
-    printf 'check-k8s: 清单不合规（rc=%s）\n' "$rc" >&2
-    exit 1
-fi
+# kubeconform 运行时从远端拉取 JSON Schema，单次网络抖动会以退出码 1 结束，
+# 与清单不合规同码。重试三次并保留原始输出：瞬时拉取失败可自愈，真实不合规
+# 在每次重试中都复现，仍以非零退出。
+rc=1
+for attempt in 1 2 3; do
+    "$TMP/kubeconform" -strict -summary -ignore-missing-schemas "${FILES[@]}"
+    rc=$?
+    [ $rc -eq 0 ] && exit 0
+    printf 'check-k8s: kubeconform attempt %d failed (rc=%s)\n' "$attempt" "$rc" >&2
+    sleep 5
+done
+printf 'check-k8s: 清单不合规（rc=%s）\n' "$rc" >&2
+exit 1
