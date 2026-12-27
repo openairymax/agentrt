@@ -75,7 +75,10 @@ jobs:
         run: cargo test --workspace
 
   tui-macos:
-    runs-on: macos-latest
+    concurrency:
+      group: ci-macos-runner-bus
+      cancel-in-progress: false
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
