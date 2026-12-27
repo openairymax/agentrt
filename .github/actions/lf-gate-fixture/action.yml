@@ -231,7 +231,8 @@ inputs:
     # （setup 快速入口、gateway 端口 2027 与 macOS/WSL 监听判定）；
     # AF1 两处启动器逐字节一致。
     # f49cc886：setup 不再拉起守护进程（dcd116c），离线快速写密钥后直接退出。
-    default: 'f49cc8867837d53118bf5555b130a5b81e1fa92c'
+    # beb51097：同步 TUI 向导视觉改造与配置重载调用。
+    default: 'beb510973806daa8e46a02832ed9f0c8d6a64fa9'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -797,7 +798,8 @@ inputs:
     # 3e38cc85：-p 非交互成功判据入口，台账抬升 89707（+46）。
     # 0983a9bd：台账引用对齐变基后提交 72ebf82fa，基线数值不变。
     # 7e24e553：登记棘轮缺行豁免，门禁按既有豁免通道采信。
-    default: '7e24e5532c0ff46ad5350f5096c53a2ce558e026'
+    # fdcaac90：登记运行链路修复的 LOC 棘轮预算（core 79034 / facade 89768）。
+    default: 'fdcaac90e5be29d1e3ecd4f804db0f1ae02ddcd3'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
