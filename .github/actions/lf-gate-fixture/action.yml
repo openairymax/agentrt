@@ -809,7 +809,8 @@ inputs:
     # 7e61f587：登记该笔基线缺机器标签的 g41 豁免。
     # 7e68adb5：kk_help 抽取后的体量台账。
     # a62681d0：按实测收敛 facade 89878。
-    default: 'a62681d0a0ad01dbad88c7264a4839bcc263c998'
+    # 2f354a73：续跑 token 记账分支体量台账。
+    default: '2f354a736eb6b5a89f07acb5b110e3e8f46b6c8f'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
