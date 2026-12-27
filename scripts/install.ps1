@@ -24,7 +24,8 @@ $ErrorActionPreference = "Stop"
 # 本脚本路径：$PSCommandPath 在函数作用域内仍指向脚本本身；而
 # $MyInvocation.MyCommand.Path 在函数内为 $null（其 MyCommand 是该函数），
 # 曾导致「安装位置固化」一步 Copy-Item 参数绑定失败（Windows 安装烟测实证）。
-$ScriptPath = $PSCommandPath
+$ScriptPath = if ($PSCommandPath) { $PSCommandPath } else { $null }
+$ScriptRoot = if ($PSScriptRoot) { $PSScriptRoot } else { $null }
 
 function Write-Info  { Write-Host "[INFO] $args" -ForegroundColor Cyan }
 function Write-OK    { Write-Host "[ OK ] $args" -ForegroundColor Green }
@@ -83,7 +84,7 @@ if ($Version) {
 } elseif ($env:AIRY_VERSION) { $AiryVersionSpecified = $true }
 $AIRY_VERSION = if ($Version) { $Version }
                 elseif ($env:AIRY_VERSION) { $env:AIRY_VERSION }
-                elseif (Test-Path (Join-Path $PSScriptRoot "..\VERSION")) { "v" + ((Get-Content (Join-Path $PSScriptRoot "..\VERSION")).Trim()) }
+                elseif ($ScriptRoot -and (Test-Path (Join-Path $ScriptRoot "..\VERSION"))) { "v" + ((Get-Content (Join-Path $ScriptRoot "..\VERSION")).Trim()) }
                 else { "v0.1.21" }
 $AIRY_REPO_URL = if ($env:AIRY_REPO_URL) { $env:AIRY_REPO_URL } else { "https://atomgit.com/openairymax/airymaxhub.git" }
 $AIRY_RELEASE_OWNER = if ($env:AIRY_RELEASE_OWNER) { $env:AIRY_RELEASE_OWNER } else { "openairymax/agentrt" }
@@ -1117,7 +1118,11 @@ exit $LASTEXITCODE
         Write-Warn "PATH 引导: 写入用户 PATH 失败（$($_.Exception.Message)），请手动加入 $BIN_DIR"
     }
 
-    Copy-Item $ScriptPath (Join-Path $AIRY_HOME "scripts\install.ps1") -Force -ErrorAction SilentlyContinue
+    if ($ScriptPath -and (Test-Path -LiteralPath $ScriptPath)) {
+        Copy-Item -LiteralPath $ScriptPath (Join-Path $AIRY_HOME "scripts\install.ps1") -Force -ErrorAction SilentlyContinue
+    } else {
+        Write-Warn "一键安装模式无脚本实体，跳过 scripts\\install.ps1 副本（不影响运行与状态校验）"
+    }
     # 清单必须在全部安装件落地之后写（含 scripts\install.ps1 副本），否则清单
     # 天生缺件、status 的 bin_drift 语义失效。
     Write-InstallManifest
