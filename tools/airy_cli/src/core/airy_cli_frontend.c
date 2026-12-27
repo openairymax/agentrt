@@ -141,11 +141,18 @@ static int tui_run_win(const char *tui_bin, const char *agf, int resume)
 int cli_run_tui_frontend(int resume)
 {
     char tui_bin[AIRY_PATH_MAX];
-    snprintf(tui_bin, sizeof(tui_bin), "%s/agentrt-tui", airy_bin_dir());
+#ifdef _WIN32
+    const char *bin_name = "agentrt-tui.exe";
+#else
+    const char *bin_name = "agentrt-tui";
+#endif
+    snprintf(tui_bin, sizeof(tui_bin), "%s/%s", airy_bin_dir(), bin_name);
     if (!tui_bin_present(tui_bin)) {
-        cli_print_line("Super Agent:tui",
-                       "agentrt-tui 未安装（$AIRY_HOME/bin/agentrt-tui 缺失），"
-                       "请重新执行安装。");
+        char msg[AIRY_PATH_MAX + 96];
+        snprintf(msg, sizeof(msg),
+                 "agentrt-tui 未安装（$AIRY_HOME/bin/%s 缺失），请重新执行安装。",
+                 bin_name);
+        cli_print_line("Super Agent:tui", msg);
         return 126;
     }
 
