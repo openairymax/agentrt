@@ -10,14 +10,61 @@
  */
 
 #include "cli_ev.h"
+#include "cli_cfg.h"
 #include "cli_gw.h"
+#include "cli_gw_json.h"
 #include "cli_timeout.h"
 #include "airy_memory.h"
 #include "string_compat.h"
 
 #include <string.h>
 
+#if defined(_WIN32)
+#include <sys/stat.h>
+#define EV_STAT _stat64
+#define EV_STAT_T struct _stat64
+#else
+#include <sys/stat.h>
+#define EV_STAT stat
+#define EV_STAT_T struct stat
+#endif
+
 #define IN_QUERY_MS 3000
+
+/* model.yaml 变更监视：向导/配置命令落盘后重载 llm_d 注册表。
+ * 首次观测只建立基线；缺席后首次出现或 mtime 变化触发一次重载。 */
+void cli_cfg_watch(void)
+{
+    static int init = 0;
+    static int had = 0;
+    static long long last = 0;
+    char path[512];
+    EV_STAT_T st;
+    long long now;
+    cJSON *root = NULL;
+
+    cli_cfg_path(path, sizeof(path));
+    if (EV_STAT(path, &st) != 0)
+        return;
+    now = (long long)st.st_mtime;
+    if (!init) {
+        init = 1;
+        had = 1;
+        last = now;
+        return;
+    }
+    if (had && now == last)
+        return;
+    had = 1;
+    last = now;
+    if (cli_gw_health(200) != 1)
+        return;
+    if (cli_gw_json("llm.reload_config", cJSON_CreateObject(), 15000, &root) == 0) {
+        cJSON_Delete(root);
+        return;
+    }
+    (void)cli_ev_note("model.yaml 已更新，但模型配置重载失败；重启 airymaxrt 后生效");
+}
 
 /* 观察面读：仅面板查询，同步取一次网关，回一帧 query_result。
  * 失败不回退重试，避免 TUI 查询节拍被拖长；id 由调用方生成并原样回显。 */

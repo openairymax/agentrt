@@ -386,6 +386,7 @@ int cli_ev_in_prompt(char *out, size_t cap)
             return 0;
         if (in_fill() < 0)
             return 0;
+        cli_cfg_watch();
         if (!g_in.pr_ready && !g_in.cancel)
             (void)in_wait(200);
     }
