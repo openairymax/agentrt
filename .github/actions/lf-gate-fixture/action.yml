@@ -794,7 +794,8 @@ inputs:
     # 3c71a585：离线探活下沉 kk_probe，cli_cmd_key 恢复 CCN 14，台账收敛 89661（-1）。
     # 本 pin 前推后须同步把 tools gitlink 推到伞仓（quality-gate 按伞仓
     # gitlink 取 tools 台账，领先仅告警会判到旧基线）。
-    default: '3c71a58542770ef4d3a0a12105bda4cb6417618b'
+    # 3e38cc85：-p 非交互成功判据入口，台账抬升 89707（+46）。
+    default: '3e38cc8533158aa3e030b1183c6a04956840de2c'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
