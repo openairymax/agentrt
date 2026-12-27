@@ -401,6 +401,17 @@ static int kk_parse_args(int argc, char *argv[], const char **model, const char 
     return 0;
 }
 
+/* 外部刚改动 model.yaml 时，先让 llm_d 按 SIGHUP 同源路径重载，避免探测
+ * 与后续对话仍命中启动时注册表。守护进程未运行则跳过（启动时会重新加载）。 */
+static void kk_reload(void)
+{
+    cJSON *root = NULL;
+    if (cli_gw_health(500) != 1)
+        return;
+    if (cli_gw_json("llm.reload_config", cJSON_CreateObject(), 15000, &root) == 0)
+        cJSON_Delete(root);
+}
+
 int cli_cmd_key(int argc, char *argv[])
 {
     kk_ctx_t ctx;
@@ -450,6 +461,7 @@ int cli_cmd_key(int argc, char *argv[])
     cli_outf("%s 已%s（%s，权限 600）\n", row->key_env, replaced ? "更新" : "添加",
              ctx.secrets);
 
+    kk_reload();
     char reason[256] = "";
     long code = 0;
     double ms = 0.0;
