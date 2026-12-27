@@ -19,7 +19,7 @@
 #   阶段 3  daemon 群拉起：非交互执行完整启动器默认流程（守护进程群
 #           就绪 → 前端）。stdin 以命名管道保持打开，启动器前台会话
 #           不因 EOF 退出；就绪后由本脚本另行发起 gateway/CLI 探测。
-#   阶段 4  gateway TCP：按 run/gateway.port（缺省 8080）探测。
+#   阶段 4  gateway TCP：按 run/gateway.port（缺省 2027）探测。
 #   阶段 5  CLI 冒烟：$AH/bin/airy_cli -p /daemons，断言 gateway online、
 #           无 offline、online N==M 且 M>0。
 #   阶段 6  安装树自证：status --json 报出的每个二进制（name/size/sha256/
@@ -172,7 +172,7 @@ GWP=""
 if [ -s "$AH/run/gateway.port" ]; then
     GWP="$(sed -n '1s/[^0-9]//gp' "$AH/run/gateway.port" 2>/dev/null | head -1)"
 fi
-GWP="${GWP:-8080}"
+GWP="${GWP:-2027}"
 _GW_OK=0
 _i=0
 # macOS bash 3.2（Apple 构建）禁用了 /dev/tcp 网络重定向（恒报
@@ -188,6 +188,10 @@ while [ "$_i" -lt 120 ]; do
     if ! kill -0 "$L_PID" 2>/dev/null; then
         _DEAD_AT="$_i"
         break
+    fi
+    if [ -s "$AH/run/gateway.port" ]; then
+        _gp="$(sed -n '1s/[^0-9]//gp' "$AH/run/gateway.port" 2>/dev/null | head -1)"
+        [ -n "$_gp" ] && GWP="$_gp"
     fi
     if [ "$_HAVE_NC" = "1" ]; then
         if nc -z -w 1 127.0.0.1 "$GWP" >/dev/null 2>&1; then
