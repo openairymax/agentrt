@@ -1215,7 +1215,9 @@ inputs:
     # 6704df33：memoryrovol 子仓前推至 6427c5e（L4 规则快照按
     # pattern_storage_path 落盘/回放，未写入前配置键无消费方）；构建输入
     # 同步到新快照，memory-l3-l4 腿据此跑 test_l4_rules_persist。
-    default: '6704df331fe10a14cf28e1ae1dee97af488dc74c'
+    # 78de2e6f：memoryrovol 子仓前推至 333ae74（快照落盘补 fsync，Windows
+    # 改用 MoveFileExA 原子替换）；构建输入前推后 memory-l3-l4 腿才编到该修正。
+    default: '78de2e6f458d69ce903d157e66abda443f87845e'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
