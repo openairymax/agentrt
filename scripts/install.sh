@@ -799,7 +799,9 @@ install_binary() {
     local url="$1" arch plat expect_sha="" expect_size="" legacy="" tarball="" local_src=0 _dl_flags=""
     arch="$(detect_arch)"
     if [ "$(uname -s 2>/dev/null)" = "Darwin" ]; then
-        plat="macos-$(plat_name "$(uname -m 2>/dev/null)")"
+        # uname -m 在 macOS 上给 arm64，须先经 detect_arch 归一为 aarch64，
+        # 否则 plat 落到 macos-arm64，与 manifest 的 macos-arm-64 失配。
+        plat="macos-$(plat_name "${arch}")"
     else
         plat="linux-$(plat_name "${arch}")"
     fi
