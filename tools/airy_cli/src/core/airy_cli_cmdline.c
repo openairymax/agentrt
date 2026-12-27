@@ -226,6 +226,8 @@ static void cli_print_usage(void)
            cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--gccp-answers%s <json>  %s-p%s 任务模式非交互提交 GCCP 四槽答案\n",
            cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN), cli_c(CLR_RESET));
+    cli_outf("  %s--success-criteria%s <json>  %s-p%s 任务模式非交互提交成功判据\n",
+           cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--verbose%s              失败时附原始错误 data（默认仅一行归因）\n",
            cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--timeout%s <秒>          覆盖客户端等待上限（1..86400，四档统一，"
@@ -306,12 +308,44 @@ static int cli_opt_apply(const char *a)
     return 0;
 }
 
+/* 任务模式非交互 JSON 入参（--gccp-answers 对象 / --success-criteria 数组
+ * 或对象）：形状不合法按用法错误拒绝，不做文本兜底。返回 0=未命中、
+ * 1=已消费、2=用法错误。 */
+static int cli_json_opt(int argc, char *argv[], int *ip)
+{
+    const char *a = argv[*ip];
+    const char *v = (*ip + 1 < argc) ? argv[*ip + 1] : "";
+
+    if (strcmp(a, "--gccp-answers") == 0) {
+        if (v[0] != '{' || v[1] == '\0') {
+            cli_outf("airy_cli: --gccp-answers 需要 JSON 对象字符串\n");
+            cli_print_usage();
+            return 2;
+        }
+        g_cli_gccp_answers = v;
+    } else if (strcmp(a, "--success-criteria") == 0) {
+        if ((v[0] != '[' && v[0] != '{') || v[1] == '\0') {
+            cli_outf("airy_cli: --success-criteria 需要 JSON 数组或对象字符串\n");
+            cli_print_usage();
+            return 2;
+        }
+        g_cli_success_criteria = v;
+    } else {
+        return 0;
+    }
+    (*ip)++;
+    return 1;
+}
+
 /* 带值选项：--timeout <秒>（D-8 四档统一覆盖）、--events ndjson（D-15
  * stdout 只出 NDJSON 帧，其它取值按用法错误拒绝，避免隐式降级）。
  * 返回 0=未命中；1=已消费；2=用法错误。 */
 static int cli_vopt_apply(int argc, char *argv[], int *ip)
 {
     const char *a = argv[*ip];
+    int jr = cli_json_opt(argc, argv, ip);
+    if (jr != 0)
+        return jr;
     if (strcmp(a, "--timeout") == 0) {
         int ms = (*ip + 1 < argc) ? cli_tmo_parse_sec(argv[*ip + 1]) : -1;
         if (ms < 0) {
@@ -330,16 +364,6 @@ static int cli_vopt_apply(int argc, char *argv[], int *ip)
             return 2;
         }
         g_cli_events_mode = 1;
-        (*ip)++;
-        return 1;
-    }
-    if (strcmp(a, "--gccp-answers") == 0) {
-        if (*ip + 1 >= argc || argv[*ip + 1][0] != '{' || argv[*ip + 1][1] == '\0') {
-            cli_outf("airy_cli: --gccp-answers 需要 JSON 对象字符串\n");
-            cli_print_usage();
-            return 2;
-        }
-        g_cli_gccp_answers = argv[*ip + 1];
         (*ip)++;
         return 1;
     }
@@ -423,6 +447,13 @@ static int cli_mode_check(void)
     }
     if (g_cli_gccp_answers && !g_cli_print_mode) {
         cli_outf("airy_cli: %s--gccp-answers%s 仅可用于 %s-p%s 任务模式\n",
+                 cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN),
+                 cli_c(CLR_RESET));
+        cli_print_usage();
+        return 2;
+    }
+    if (g_cli_success_criteria && !g_cli_print_mode) {
+        cli_outf("airy_cli: %s--success-criteria%s 仅可用于 %s-p%s 任务模式\n",
                  cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN),
                  cli_c(CLR_RESET));
         cli_print_usage();

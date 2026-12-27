@@ -86,6 +86,8 @@ int g_cli_events_mode = 0;
 int g_cli_quiet = 0;
 /* 非交互任务模式一次性 GCCP 答案（--gccp-answers JSON，借用 argv 生命周期）。 */
 const char *g_cli_gccp_answers = NULL;
+/* 非交互任务模式成功判据（--success-criteria JSON，借用 argv 生命周期）。 */
+const char *g_cli_success_criteria = NULL;
 
 /* 1.3 推理语言策略：最新一轮语言约束注入物（输入环节 process 填充，
  * 输入/后处理消费；每轮覆盖前释放）。 */

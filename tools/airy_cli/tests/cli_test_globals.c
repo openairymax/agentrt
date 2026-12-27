@@ -26,3 +26,5 @@ int g_cli_quiet = 0;
 int g_cli_legacy_tui = 0;
 /* 残余边界收口：-p 任务模式非交互 GCCP 答案，main.c 同源定义。 */
 const char *g_cli_gccp_answers = NULL;
+/* -p 任务模式非交互成功判据，main.c 同源定义。 */
+const char *g_cli_success_criteria = NULL;

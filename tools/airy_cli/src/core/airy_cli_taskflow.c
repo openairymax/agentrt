@@ -9,8 +9,8 @@
  * GCCP 门禁、计划宣告、工具执行与记忆落账全部在 agent_d 内完成，CLI 只
  * 负责上下文装配、交互确认与结果渲染。交互式（tty 且非 -p/--json）在
  * 收到 needs_intent / needs_criteria 时向用户确认后重提；-p 单次模式不会
- * 自动确认，但可用 --gccp-answers 提交四槽答案完成非交互确认，否则本轮
- * 零工具调用并返回 1。
+ * 自动确认，但可用 --gccp-answers 提交四槽答案、--success-criteria 提交
+ * 成功判据完成非交互确认，否则本轮零工具调用并返回 1。
  */
 
 #include "cli_internal.h"
@@ -204,6 +204,8 @@ static cJSON *task_request(const char *input, const cJSON *messages, int confirm
         cJSON_AddBoolToObject(p, "gccp_confirmed", 1);
     if (g_cli_gccp_answers)
         cJSON_AddStringToObject(p, "gccp_answers", g_cli_gccp_answers);
+    if (g_cli_success_criteria)
+        cJSON_AddStringToObject(p, "success_criteria", g_cli_success_criteria);
     if (criteria) {
         cJSON *copy = cJSON_Duplicate(criteria, 1);
         if (copy)
@@ -331,10 +333,30 @@ static void task_finish(cJSON *res, const char *input, int *failed)
 }
 #endif /* AIRY_HAS_CJSON */
 
+/* 非交互判据形状校验：必须是合法 JSON 数组或 {"criteria":[...]} 对象，
+ * 与 agent_d criteria_ok 的线形态一致；解析失败直接拒绝，不做文本兜底。 */
+static int task_crit_valid(void)
+{
+    if (!g_cli_success_criteria)
+        return 1;
+    cJSON *root = cJSON_Parse(g_cli_success_criteria);
+    int ok = root && (cJSON_IsArray(root) || cJSON_IsObject(root));
+    if (root)
+        cJSON_Delete(root);
+    return ok;
+}
+
 int cli_run_task_pipeline(cli_runtime_ctx_t *rt, const char *input, uint64_t turn_start)
 {
 #ifdef AIRY_HAS_CJSON
     (void)rt;
+
+    if (!task_crit_valid()) {
+        cli_print_line("Super Agent",
+                       "任务提交失败：--success-criteria 不是合法 JSON 数组或对象");
+        cli_print_turn(cli_now_ms() - turn_start, NULL);
+        return 1;
+    }
 
     cJSON *messages = task_build_messages(input);
     cJSON *criteria = NULL;
