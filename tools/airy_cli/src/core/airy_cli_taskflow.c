@@ -191,8 +191,10 @@ static cJSON *task_request(const char *input, const cJSON *messages, int confirm
         return NULL;
     cJSON_AddStringToObject(p, "goal", input ? input : "");
     cJSON_AddStringToObject(p, "prompt", input ? input : "");
-    /* "auto" 交给服务端裁决；客户端不得自行决定 chat/task。 */
-    cJSON_AddStringToObject(p, "mode", "auto");
+    /* 缺省 auto 交给服务端裁决；仅用户显式 /task 时声明 task。 */
+    cJSON_AddStringToObject(p, "mode", g_cli_task_mode ? "task" : "auto");
+    if (g_cli_allow_dangerous)
+        cJSON_AddBoolToObject(p, "allow_dangerous", 1);
     cJSON_AddStringToObject(p, "client", "cli");
     cJSON_AddStringToObject(p, "session_id", cli_session_conv());
     if (messages) {

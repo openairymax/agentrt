@@ -44,6 +44,7 @@ const cli_command_t CLI_COMMANDS[] = {
     {"/metrics", "查询观测指标", "/metrics", CLI_CAT_SYSTEM, 0, cmd_metrics},
     {"/alerts", "查看监控告警", "/alerts", CLI_CAT_SYSTEM, 0, cmd_alerts},
     {"/tasks", "调度状态", "/tasks", CLI_CAT_SYSTEM, 0, cmd_tasks},
+    {"/task", "显式任务模式：/task <目标> 进入 GCCP 任务执行", "/task <目标>", CLI_CAT_SYSTEM, 0, cmd_task},
     {"/info", "系统信息", "/info", CLI_CAT_SYSTEM, 0, cmd_info},
     {"/notify", "发布通知：/notify <topic> <msg>", "/notify <topic> <msg>", CLI_CAT_SECURITY, 1, cmd_notify},
     {"/vault", "凭据保险库：/vault list", "/vault list", CLI_CAT_SECURITY, 1, cmd_vault},
@@ -230,6 +231,8 @@ static void cli_print_usage(void)
            cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--verbose%s              失败时附原始错误 data（默认仅一行归因）\n",
            cli_c(CLR_CYAN), cli_c(CLR_RESET));
+    cli_outf("  %s--allow-dangerous%s      显式放行高危工具审批（D-9，审计留痕）\n",
+           cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--timeout%s <秒>          覆盖客户端等待上限（1..86400，四档统一，"
              "仍受服务端下限钳制）\n", cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("  %s--tui%s                  全屏 TUI 渲染层（agentrt-tui 子进程，退出码回传）\n",
@@ -283,6 +286,7 @@ static const cli_opt_t k_cli_opts[] = {
     { "--legacy-tui", &g_cli_legacy_tui, 0 },
     { "--continue", &g_cli_resume_mode, 0 },
     { "--resume", &g_cli_resume_mode, 0 },
+    { "--allow-dangerous", &g_cli_allow_dangerous, 0 },
     /* 版本自证取运行期身份（airy_build_id）：与 /health、启动横幅同一来源。 */
     { "-V", NULL, 1 },                { "--version", NULL, 1 },
     { "-h", NULL, 2 },                { "--help", NULL, 2 },

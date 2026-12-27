@@ -127,6 +127,10 @@ extern int g_cli_quiet;
 extern const char *g_cli_gccp_answers;
 /* 非交互任务模式成功判据 JSON（--success-criteria，-p 任务模式用）。 */
 extern const char *g_cli_success_criteria;
+/* /task <目标> 显式任务模式：本轮以 mode=task 提交，不交由规则降级 chat。 */
+extern int g_cli_task_mode;
+/* --allow-dangerous：调用方显式接受高危工具风险（透传 task.submit）。 */
+extern int g_cli_allow_dangerous;
 /* C-10（0.1.21）：--verbose 打开失败归因的原始错误 data 输出；默认仅
  * 一行「失败在哪一环」。定义在 main.c，网关错误层只读。 */
 extern int g_cli_verbose;
@@ -327,6 +331,8 @@ void cli_print_plan_list(const airy_task_plan_t *plan);
 void cli_board_line(const char *tag, const char *id, const char *state, double progress);
 
 int cmd_help(const char *arg, void *ctx);
+/* /task 裸命令：仅打印显式任务入口用法，带目标时由主循环转任务回合。 */
+int cmd_task(const char *arg, void *ctx);
 /* S-5 编排管线用户入口（cli_orch.c）：orchestrator 七阶段编排 */
 int cmd_orch(const char *arg, void *ctx);
 

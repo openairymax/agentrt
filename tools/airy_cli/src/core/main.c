@@ -88,6 +88,10 @@ int g_cli_quiet = 0;
 const char *g_cli_gccp_answers = NULL;
 /* 非交互任务模式成功判据（--success-criteria JSON，借用 argv 生命周期）。 */
 const char *g_cli_success_criteria = NULL;
+/* /task <目标> 显式任务入口：仅本轮向 agent_d 声明 mode=task，
+ * 与 TUI /task 对齐；缺省仍由服务端规则裁决。 */
+int g_cli_task_mode = 0;
+int g_cli_allow_dangerous = 0;
 
 /* 1.3 推理语言策略：最新一轮语言约束注入物（输入环节 process 填充，
  * 输入/后处理消费；每轮覆盖前释放）。 */
@@ -207,10 +211,30 @@ static int cli_cmd_done(cli_loop_t *l)
     return l->quit ? CLI_LOOP_EOF : CLI_LOOP_NEXT;
 }
 
+/* /task <目标>：显式任务入口。与 /tasks 精确区分，去掉前缀后作为本轮
+ * 目标交给同一任务管线，并仅本轮声明 mode=task。 */
+static int cli_task_slash(cli_loop_t *l)
+{
+    const char *p;
+
+    if (strncmp(l->input, "/task ", 6) != 0)
+        return 0;
+    p = l->input + 6;
+    while (*p == ' ')
+        p++;
+    if (!*p)
+        return 0;
+    memmove(l->input, p, strlen(p) + 1);
+    g_cli_task_mode = 1;
+    return 1;
+}
+
 /* -p 单次执行面：不解释 quit/exit/'?'——单跑语义下这些词按普通输入处理，
  * 未命中命令表即进入对话回合。 */
 static int cli_batch_cmd(cli_loop_t *l)
 {
+    if (cli_task_slash(l))
+        return CLI_LOOP_TURN;
     if (!cli_dispatch_command(l->input, &l->cmd))
         return CLI_LOOP_TURN;
     return cli_cmd_done(l);
@@ -225,6 +249,8 @@ static int cli_tty_cmd(cli_loop_t *l, size_t len)
         cmd_help(NULL, &l->cmd);
         return CLI_LOOP_NEXT;
     }
+    if (cli_task_slash(l))
+        return CLI_LOOP_TURN;
     if (!cli_dispatch_command(l->input, &l->cmd))
         return CLI_LOOP_TURN;
     return cli_cmd_done(l);
@@ -319,7 +345,11 @@ static int cli_turn(cli_loop_t *l)
 #endif
     /* C-15：所有输入统一提交 task.submit，chat/task 裁决在 agent_d 完成；
      * 入口不做本地分类，也不做蓝图缓存短路（避免绕过门禁与任务账本）。 */
-    return cli_run_task_pipeline(&l->rt, l->input, t0) != 0;
+    {
+        int rc = cli_run_task_pipeline(&l->rt, l->input, t0);
+        g_cli_task_mode = 0;
+        return rc != 0;
+    }
 }
 
 /* 收尾：适配器 → 运行时 → TUI → 告别行 → 释放页头钉扎。 */

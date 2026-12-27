@@ -78,6 +78,15 @@ int cmd_help(const char *arg, void *ctx)
     return 0;
 }
 
+int cmd_task(const char *arg, void *ctx)
+{
+    (void)arg;
+    (void)ctx;
+    cli_outf("  %s/task <目标>%s 以显式任务模式执行；仅输入 %s/tasks%s 查看调度状态。\n",
+             cli_c(CLR_CYAN), cli_c(CLR_RESET), cli_c(CLR_CYAN), cli_c(CLR_RESET));
+    return 0;
+}
+
 int cmd_clear(const char *arg, void *ctx)
 {
     (void)arg;
