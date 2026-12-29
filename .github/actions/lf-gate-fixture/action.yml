@@ -239,7 +239,8 @@ inputs:
     # 112dafea：同步 TUI 帮助面板视觉对齐与 README 更新。
     # d0776362：同步 TUI 状态条/斜杠补全参考渲染契约修复。
     # 201ca66a：主题指纹测试忽略光标闪烁相位，消除 macOS 慢机假红。
-    default: '201ca66a30c15f286ff36963018d6ae515eb5b01'
+    # ca2a7800：SDK 四语言回迁各自 main，并保留 2027 端口与 URL 编码修复。
+    default: 'ca2a780052a660a14c794cb79d90e42a06072fc3'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -812,7 +813,8 @@ inputs:
     # a62681d0：按实测收敛 facade 89878。
     # 2f354a73：续跑 token 记账分支体量台账。
     # 0a521d85：本地等座预算修复的 SLOC 台账。
-    default: '0a521d852831f5ca08541b70f8fdf8c89ea7e141'
+    # 24b97279：登记观测端点、cwd 校验、布尔结果与调度延迟修复的体量台账。
+    default: '24b9727964939a66896c6f05ed8cbf16a3df1313'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
