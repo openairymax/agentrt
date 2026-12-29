@@ -16,6 +16,7 @@
 
 #include <cjson/cJSON.h>
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -82,13 +83,32 @@ static const char *cj_str(const cJSON *o)
     return (o && cJSON_IsString(o)) ? o->valuestring : "";
 }
 
+/* 追加一段格式化文本；截断后返回 cap 作为哨兵，后续追加不再写栈。 */
+static size_t fail_append(char *out, size_t cap, size_t off, const char *fmt, ...)
+{
+    va_list ap;
+    int n;
+
+    if (off >= cap)
+        return cap;
+    va_start(ap, fmt);
+    n = vsnprintf(out + off, cap - off, fmt, ap);
+    va_end(ap);
+    if (n < 0)
+        return off;
+    if ((size_t)n >= cap - off)
+        return cap;
+    return off + (size_t)n;
+}
+
 /* 预算只在确有上限（total>0）时展示：0 表示不设上限。 */
-static int fail_budget(char *out, size_t cap, int off, const cJSON *used, const cJSON *total)
+static size_t fail_budget(char *out, size_t cap, size_t off, const cJSON *used,
+                          const cJSON *total)
 {
     double u = 0, t = 0;
-    if (!cj_num(used, &u) || !cj_num(total, &t) || t <= 0)
+    if (off >= cap || !cj_num(used, &u) || !cj_num(total, &t) || t <= 0)
         return off;
-    return off + snprintf(out + off, cap - (size_t)off, "（预算 %d/%d）", (int)u, (int)t);
+    return fail_append(out, cap, off, "（预算 %d/%d）", (int)u, (int)t);
 }
 
 /* D-10：失败载荷 → 一行原因 + 一行下一步。返回原始 error code 供退出码使用。 */
@@ -100,16 +120,16 @@ static int cli_fail_render(const cJSON *root, char *out, size_t cap)
     const char *act = cj_str(cJSON_GetObjectItem(root, AIRY_RS_K_NEXT_ACTION));
     const char *d = cj_str(cJSON_GetObjectItem(root, AIRY_RS_K_DETAIL));
     int err = cJSON_IsNumber(code) ? (int)code->valuedouble : 0;
-    int off = snprintf(out, cap, "失败原因：%s", cli_fail_reason_name(r));
-    if (off <= 0 || (size_t)off >= cap)
+    size_t off = fail_append(out, cap, 0, "失败原因：%s", cli_fail_reason_name(r));
+    if (off >= cap)
         return err;
     off = fail_budget(out, cap, off, cJSON_GetObjectItem(root, AIRY_RS_K_BUDGET_USED),
                       cJSON_GetObjectItem(root, AIRY_RS_K_BUDGET_TOTAL));
     if (n[0])
-        off += snprintf(out + off, cap - (size_t)off, "；影响节点 %s", n);
+        off = fail_append(out, cap, off, "；影响节点 %s", n);
     if (d[0])
-        off += snprintf(out + off, cap - (size_t)off, "；详情：%s", d);
-    snprintf(out + off, cap - (size_t)off, "；下一步：%s", cli_fail_hint(act, r));
+        off = fail_append(out, cap, off, "；详情：%s", d);
+    fail_append(out, cap, off, "；下一步：%s", cli_fail_hint(act, r));
     return err;
 }
 

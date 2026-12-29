@@ -686,6 +686,18 @@ static void test_fail_line_structured(void)
     int rc = cli_gw_fail_line("{\"reason\":\"future_reason\",\"code\":-1}", fut, sizeof(fut));
     CHECK(rc == -1, "unknown reason keeps code");
     CHECK(strstr(fut, "future_reason") != NULL, "unknown reason passes through verbatim");
+
+    /* 长详情 + 小输出缓冲：截断必须安全收口，不能越界写栈。 */
+    char tiny[48];
+    const char *long_data =
+        "{\"code\":-111,\"reason\":\"provider_error\",\"budget_used\":1,"
+        "\"budget_total\":4,\"affected_node\":\"llm_d\",\"next_action\":\"adjust\","
+        "\"detail\":\"upstream provider returned 401 with a very long diagnostic "
+        "message that exceeds the caller output buffer by a wide margin 0123456789"
+        "012345678901234567890123456789012345678901234567890123456789\"}";
+    rc = cli_gw_fail_line(long_data, tiny, sizeof(tiny));
+    CHECK(rc == -111, "truncated fail keeps daemon code");
+    CHECK(tiny[0] != '\0' && strlen(tiny) < sizeof(tiny), "truncated fail stays bounded");
 }
 
 /* -32603 包装码下的端到端：错误码保真 + 默认一行 + --verbose 附原始 data。 */
