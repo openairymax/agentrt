@@ -98,6 +98,18 @@ function(airy_find_optional_deps)
         endif()
     else()
         set(AIRY_HAS_CJSON FALSE CACHE BOOL "cJSON available" FORCE)
+        set(_airy_cjson_required FALSE)
+        if(CMAKE_BUILD_TYPE MATCHES "Release|RelWithDebInfo|MinSizeRel")
+            set(_airy_cjson_required TRUE)
+        endif()
+        if(WIN32 AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+            set(_airy_cjson_required TRUE)
+        endif()
+        if(_airy_cjson_required)
+            message(FATAL_ERROR
+                "cJSON not found: production/release builds require cJSON; "
+                "install libcjson/vcpkg cjson instead of falling back to stubs")
+        endif()
         message(WARNING "cJSON not found, JSON features may be limited")
     endif()
 
