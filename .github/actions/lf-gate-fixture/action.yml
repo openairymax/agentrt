@@ -816,7 +816,8 @@ inputs:
     # 24b97279：登记观测端点、cwd 校验、布尔结果与调度延迟修复的体量台账。
     # f7a0b33d：登记删除 MSVC cJSON 空桩后的 core 79034→79021 减行。
     # 86d80fce：登记 monit_d 观测 HTTP 收全请求/整包发送修复的 facade +12。
-    default: '86d80fcec4b19bd0f7b44d9880460e0978b72215'
+    # dd11463f：登记 shell_run 缺失工作目录创建修复的 facade +2。
+    default: 'dd11463f91cd789552c477020482773f54cb1af6'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
