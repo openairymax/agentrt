@@ -40,7 +40,10 @@ permissions:
 # 「产物已传一半」或「manifest已推、附件未传」的中间态，而发布段的
 # 各步虽幂等，也需要一个完整跑到终点的 run 来收敛。
 concurrency:
-  group: release-${{ github.ref }}
+  # 每个提交独立成组：tag 在发布排队期间移动后，新提交的发布不再被旧提交
+  # 的失败构建占用组阻塞；旧提交的 publish 仍由 publish-mirror 的 tag 前置
+  # 校验 fail-closed 拒绝，不会误发。
+  group: release-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:

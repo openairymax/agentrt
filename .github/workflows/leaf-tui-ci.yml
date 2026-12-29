@@ -72,7 +72,15 @@ jobs:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
           AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
-        run: cargo test --workspace
+        run: cargo test --workspace -- --skip golden::bench::bench_p95_within_budget
+
+      - name: Frame p95 benchmark (release)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/tui
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+        run: cargo test --workspace --release golden::bench::bench_p95_within_budget
 
   tui-macos:
     concurrency:
@@ -107,4 +115,12 @@ jobs:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
           AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
-        run: cargo test --workspace
+        run: cargo test --workspace -- --skip golden::bench::bench_p95_within_budget
+
+      - name: Frame p95 benchmark (release)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/tui
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
+          AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+        run: cargo test --workspace --release golden::bench::bench_p95_within_budget
