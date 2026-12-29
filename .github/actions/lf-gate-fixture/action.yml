@@ -818,7 +818,8 @@ inputs:
     # 86d80fce：登记 monit_d 观测 HTTP 收全请求/整包发送修复的 facade +12。
     # dd11463f：登记 shell_run 缺失工作目录创建修复的 facade +2。
     # 5b90d502：同步 tool_d 19956 -> 19958 ceiling 登记。
-    default: '5b90d502c6f316ba69f9ede964b1cbc1c424dc40'
+    # b4693a55：登记 shell_cwd_ready 抽取后的 facade +5 与 ceiling 19964。
+    default: 'b4693a55c5cbfe8761924cce65513c1d878c1aa4'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
