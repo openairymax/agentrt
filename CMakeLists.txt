@@ -454,8 +454,9 @@ if(cJSON_FOUND OR CJSON_FOUND)
     set(AIRY_HAS_CJSON TRUE CACHE BOOL "cJSON available")
     airy_print_ok("cJSON found: ${cJSON_VERSION}${CJSON_VERSION}")
 else()
-    set(AIRY_HAS_CJSON FALSE CACHE BOOL "cJSON available")
-    airy_print_warn("cJSON not found, JSON features disabled")
+    message(FATAL_ERROR
+        "cJSON not found: agentrt requires cJSON for protocol serialization; "
+        "install libcjson-dev/libcjson-devel or provide cJSON via vcpkg/pkg-config")
 endif()
 # cJSON 头目录统一纳入全 target 可见 include 路径：find_package/pkg 检测
 # 各自写入不同前缀变量（cJSON_*/CJSON_*），且安装目录不在系统默认搜索
@@ -680,10 +681,8 @@ if(AIRY_HAS_LIBEVENT)
     target_compile_definitions(airy_compile_defs INTERFACE AIRY_HAS_LIBEVENT)
 endif()
 # 检测到的依赖标志同时全局下发（add_compile_definitions），保证未链接
-# airy_compile_defs 的目标与 MSVC /FI 强制预包含（windows_preinclude.h）
-# 的宏视图一致：否则 windows_preinclude.h 的 cJSON 兜底桩在 AIRY_HAS_CJSON
-# 未达时先定义 struct cJSON+旧 API，随后真 <cjson/cJSON.h> 即 C2011
-# 重定义（cupolas 测试 Windows build 实证）。检测点仍单一（上方 find_*）。
+# airy_compile_defs 的目标与依赖检测结果视图一致。
+# 检测点仍单一（上方 find_*），cJSON 缺失在配置期硬失败。
 if(AIRY_HAS_SQLITE3)
     add_compile_definitions(AIRY_HAS_SQLITE3)
 endif()
