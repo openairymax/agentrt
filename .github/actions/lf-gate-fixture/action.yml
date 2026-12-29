@@ -814,7 +814,7 @@ inputs:
     # 2f354a73：续跑 token 记账分支体量台账。
     # 0a521d85：本地等座预算修复的 SLOC 台账。
     # 24b97279：登记观测端点、cwd 校验、布尔结果与调度延迟修复的体量台账。
-    default: '24b9727964939a66896c6f05ed8cbf16a3df1313'
+    default: 'f6a7d887240932f8e8dc98f16422685d33f7bb20'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
