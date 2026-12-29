@@ -239,8 +239,8 @@ inputs:
     # 112dafea：同步 TUI 帮助面板视觉对齐与 README 更新。
     # d0776362：同步 TUI 状态条/斜杠补全参考渲染契约修复。
     # 201ca66a：主题指纹测试忽略光标闪烁相位，消除 macOS 慢机假红。
-    # ca2a7800：SDK 四语言回迁各自 main，并保留 2027 端口与 URL 编码修复。
-    default: 'ca2a780052a660a14c794cb79d90e42a06072fc3'
+    # 06a86933：SDK 四语言回迁 main，含 Python protocol future 导入顺序修复。
+    default: '06a86933db775ad9206ad50c949d42bee495f471'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
