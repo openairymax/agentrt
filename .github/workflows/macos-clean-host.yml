@@ -54,20 +54,17 @@ jobs:
     name: macOS ${{ matrix.arch }} clean-host
     # 自动触发只在发行成功时核验；手工 dispatch 一律执行。
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    concurrency:
-      group: ${{ matrix.bus }}
-      cancel-in-progress: false
+    # 共享 concurrency 组只保留一个 pending，新 job 会取消排队中的旧
+    # job；macOS 干净宿主验证由 hosted pool 队列调度，不跨 run 共用组。
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: arm-64
             runner: macos-15
-            bus: ci-macos-runner-bus
             suffix: macos-arm-64
           - arch: x86-64
             runner: macos-15-intel
-            bus: ci-macos-intel-runner-bus
             suffix: macos-x86-64
     runs-on: ${{ matrix.runner }}
     # 超时护栏：裸机宿主构建+验证（无容器隔离），macOS runner 较慢，

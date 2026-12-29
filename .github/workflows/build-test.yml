@@ -551,16 +551,12 @@ jobs:
 
   # ==================== macOS 跨平台构建门禁 ====================
   macos-build:
-    # hosted runner 争抢治理：macos-15-intel 池跨 workflow（本 job 与
-    # release.yml x86 腿）共享 ci-macos-intel-runner-bus，串行不抢占，
-    # 避免多 workflow 齐发把 mac 配额打满排队；cancel-in-progress:false=
-    # 公平等待（不杀测试中的 job）。池选型依据：macos-latest(arm64) 池
-    # 2026-11-18 连续两轮排队约 15 分钟被取消（未分配 runner），同窗口
-    # intel 池正常出跑（release x86 腿全绿）；x86-64 macOS 为发行一等
-    # 目标，arm 构建覆盖由 release arm 腿保留。
-    concurrency:
-      group: ci-macos-intel-runner-bus
-      cancel-in-progress: false
+    # 不设跨 workflow 的共享 concurrency 组：GitHub 同一组只保留一个
+    # pending，新 job 入组会取消此前 pending 的 job（cancel-in-progress
+    # 只管已运行 job），导致正在排队的 macOS 门禁被 release 构建挤掉、
+    # ci-green 看到 cancelled。macos-15-intel 池由 GitHub 队列自然串行，
+    # job 各自保留证据；x86-64 macOS 为发行一等目标，arm 覆盖由 release
+    # arm 腿保留。
     runs-on: macos-15-intel
     # 超时护栏：无 timeout 时任一测试挂死会让 job 挂到 GitHub 默认 6h 上限，
     # 整轮门禁长期 in_progress、无结论。

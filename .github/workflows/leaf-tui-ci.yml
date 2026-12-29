@@ -83,9 +83,8 @@ jobs:
         run: cargo test --workspace --release golden::bench::bench_p95_within_budget
 
   tui-macos:
-    concurrency:
-      group: ci-macos-tui-intel-bus
-      cancel-in-progress: false
+    # 共享 concurrency 组会取消 pending 的旧 job，macOS 测试由 hosted
+    # macos-15-intel 池队列串行即可，不再跨 run 共用组。
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:

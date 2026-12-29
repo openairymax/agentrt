@@ -413,9 +413,8 @@ jobs:
   # job 原文）。分属不同物理 runner 池，用独立并发组串行不抢占。
   build-macos:
     name: build-macos (${{ matrix.leg }})
-    concurrency:
-      group: ${{ matrix.bus }}
-      cancel-in-progress: false
+    # 不跨 run 共用 concurrency 组：新入组 job 会取消 pending 的旧 job，
+    # 使 macOS 门禁或同批构建证据丢失；由 hosted macos 池队列调度。
     runs-on: ${{ matrix.runner }}
     # 超时护栏：实测单腿最坏 7.8min（2026-12-09 发布 run），brew 冷装与
     # dylib 自含冒烟各留余量；封顶 60min 防 hang 取代默认 360min。
@@ -429,12 +428,10 @@ jobs:
             # runner 即被取消（job 159828090613，labels 仅 macos-14）；
             # 回到已验证可用的 macos-15 arm64 标准池，并发组不变。
             runner: macos-15
-            bus: ci-macos-runner-bus
             variant: arm-64
             suffix: macos-arm-64
           - leg: macos-x86-64
             runner: macos-15-intel
-            bus: ci-macos-intel-runner-bus
             variant: x86-64
             suffix: macos-x86-64
     env:
