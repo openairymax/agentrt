@@ -242,7 +242,8 @@ inputs:
     # 06a86933：SDK 四语言回迁 main，含 Python protocol future 导入顺序修复。
     # 9f7b2a4c：SDK 四语言高层调用对齐 0.1.21 网关 JSON-RPC 契约，移除不存在
     # 的 REST 资源路由；tui gitlink 未变，AF1 双面一致判据不因本前推而变。
-    default: '9f7b2a4c963d425b59be482ccd4f202c9024a9ab'
+    # 7667d442：Rust SDK 叶仓 CI 补齐 run_stream 契约头拉取与 list_tools mock。
+    default: '7667d44222128550ac715064e4dffc995a9f87bb'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
