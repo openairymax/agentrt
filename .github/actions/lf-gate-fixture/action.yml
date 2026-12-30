@@ -1251,7 +1251,7 @@ inputs:
     # memory-l3-l4 腿点名执行的 test_l3_persist/test_l4_retrieve 随之前推。
     # 8d0de5e4：cupolas 授权判定先校验 kind 再过状态门禁，修复未验签态下
     # 未知类别误报 PERMISSION_DENIED 的契约回归；构建输入同步到该修正。
-    default: '8d0de5e479cce72fbb05e5906dbe3f312ade1470'
+    default: '9196d58a571735f7ce6450b91387b5f40a46cc4e'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
