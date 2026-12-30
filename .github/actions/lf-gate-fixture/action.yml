@@ -834,7 +834,9 @@ inputs:
     # （90522 -> 90514）；只收敛账本，判据内容与 06618e25 零差异。
     # 06618e25：登记 0.1.21 三端沙箱/观测探针/调度状态/授权校验账本与写点，
     # 以及 G24 拆件与函数名预算收敛后的 core/facade/cupolas/ceiling 基线。
-    default: '4fff9d85c1e89611905a9e08414da3cb5cf14a6f'
+    # 605eda2e：daemons 6436942a 移除网关健康判定对协议目录的误用后 facade
+    # 实测回落，G42 要求同步下压 pin（90540 -> 90534），判据其余零差异。
+    default: '605eda2e273a082b39de8321c64bc2f529de306b'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
