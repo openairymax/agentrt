@@ -240,7 +240,9 @@ inputs:
     # d0776362：同步 TUI 状态条/斜杠补全参考渲染契约修复。
     # 201ca66a：主题指纹测试忽略光标闪烁相位，消除 macOS 慢机假红。
     # 06a86933：SDK 四语言回迁 main，含 Python protocol future 导入顺序修复。
-    default: '06a86933db775ad9206ad50c949d42bee495f471'
+    # 9f7b2a4c：SDK 四语言高层调用对齐 0.1.21 网关 JSON-RPC 契约，移除不存在
+    # 的 REST 资源路由；tui gitlink 未变，AF1 双面一致判据不因本前推而变。
+    default: '9f7b2a4c963d425b59be482ccd4f202c9024a9ab'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
