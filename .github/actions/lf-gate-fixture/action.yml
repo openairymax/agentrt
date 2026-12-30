@@ -824,7 +824,9 @@ inputs:
     # 5b90d502：同步 tool_d 19956 -> 19958 ceiling 登记。
     # b4693a55：登记 shell_cwd_ready 抽取后的 facade +5 与 ceiling 19964。
     # 978d45ff：登记 monit HTTP handler 拆分后的 facade +10。
-    default: '978d45ffd701e1d97454fa66461348afd211e6f3'
+    # 06618e25：登记 0.1.21 三端沙箱/观测探针/调度状态/授权校验账本与写点，
+    # 以及 G24 拆件与函数名预算收敛后的 core/facade/cupolas/ceiling 基线。
+    default: '06618e2575aa15b772b3c7f633c74d1ddd0a7ea2'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
