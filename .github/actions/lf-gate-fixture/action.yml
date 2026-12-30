@@ -1246,7 +1246,10 @@ inputs:
     # 改用 MoveFileExA 原子替换）；构建输入前推后 memory-l3-l4 腿才编到该修正。
     # 905e657e：memoryrovol 子仓前推至 23c7493（license 存储目录复用前校验
     # 目录归属与非符号链接，拒绝组/其他可写目录）；构建输入同步到该修正。
-    default: '905e657e52e3603d4b4addcf744cd6be900bdd8d'
+    # 8a090b4b：memoryrovol 子仓前推至 3a32aed（L3 图谱 sqlite 快照持久化与
+    # 损坏回落、L4 规则参与检索重排及对应用例）；构建输入同步到该修正，
+    # memory-l3-l4 腿点名执行的 test_l3_persist/test_l4_retrieve 随之前推。
+    default: '8a090b4b97c544ff1223cd7754e6f8e46aecaa8f'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
