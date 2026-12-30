@@ -1251,6 +1251,8 @@ inputs:
     # memory-l3-l4 腿点名执行的 test_l3_persist/test_l4_retrieve 随之前推。
     # 8d0de5e4：cupolas 授权判定先校验 kind 再过状态门禁，修复未验签态下
     # 未知类别误报 PERMISSION_DENIED 的契约回归；构建输入同步到该修正。
+    # 9196d58a：G24 拆出 cupolas_entitlements_export.c 使授权实现回到 500 行
+    # 预算内，授权仲裁与导出/匹配语义不变；构建输入同步到该修正。
     default: '9196d58a571735f7ce6450b91387b5f40a46cc4e'
   legs:
     description: >-
