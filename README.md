@@ -225,10 +225,13 @@ agentrt/
 ├── tests/                # smoke tests and toolchain self-tests
 ├── tools/                # developer tooling (airy_cli, codegen)
 ├── latest/               # rolling release manifests and signing keys
-├── LICENSES/             # additional license texts
-├── CMakeLists.txt        # top-level build entry point
-└── VERSION               # version this tree was released at
+├── LICENSES/             # third-party license texts (e.g. nghttp2 MIT)
+└── CMakeLists.txt        # top-level build entry point
 ```
+
+The version source of truth is `agent-workload/VERSION` at the umbrella root.
+Standalone agentrt checkouts materialize that file in CI from a pinned commit;
+builds and packages no longer keep a repository-root copy.
 
 `dist/` is a local build-and-package staging directory. It is not part of the
 repository.
@@ -323,8 +326,8 @@ airymaxrt update --rollback   # return to the previously installed version
 ```
 
 Each version ships with a GPG-signed manifest in [`latest/`](latest), which is
-what the updater reads. [CHANGELOG.md](CHANGELOG.md) records the release
-history.
+what the updater reads. Release history is published on
+[Releases](https://github.com/openairymax/agentrt/releases).
 
 The current release is **v0.1.21**. Highlights:
 

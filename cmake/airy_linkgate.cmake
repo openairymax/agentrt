@@ -3,7 +3,7 @@
 # 架构约束（0.1.9 方案 §2.2）："认知引擎只对 think_d 暴露服务面"——
 # gateway 系目标禁链 coreloopthree/cognition。本模块把该事实固化为
 # 构建期断言：
-#   - link-whitelist.txt（agentrt 根，单一权威）声明 目标 -> 允许库；
+#   - cmake/link-whitelist.txt（单一权威）声明 目标 -> 允许库；
 #     其路径由本模块以 CMAKE_SOURCE_DIR 单点定义（SSoT），调用点
 #     零路径知识。该文件是本地策略输入、不随仓分发：缺失时告警并整体
 #     停用本门禁（AIRY_LINKGATE_DISABLED），放回文件即恢复 fail-closed
@@ -27,7 +27,7 @@ set(AIRY_LINKGATE_TARGETS "" CACHE INTERNAL "linkgate collected targets")
 # 白名单单一权威源：路径知识仅此一处。CMAKE_SOURCE_DIR = agentrt 根
 # （daemons/gateway 均无独立 project()，只作为子目录配置），与各调用点
 # 嵌入层级无关；历史 7 调用点各自硬编码相对路径（../../、../）在此收敛
-set(AIRY_LINKGATE_WHITELIST "${CMAKE_SOURCE_DIR}/link-whitelist.txt"
+set(AIRY_LINKGATE_WHITELIST "${CMAKE_SOURCE_DIR}/cmake/link-whitelist.txt"
     CACHE INTERNAL "linkgate whitelist SSoT")
 # 普通变量（非 cache）：每轮 configure 重新求值，文件放回后自动恢复判定
 set(AIRY_LINKGATE_DISABLED FALSE)

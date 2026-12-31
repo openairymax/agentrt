@@ -88,7 +88,7 @@ Turns module link relationships into build-time assertions, working with
 `airy_depgraph` (top-level `tools` repository, imported via cross-repo
 `add_subdirectory`):
 
-- The whitelist file is `link-whitelist.txt` at the repository root (single
+- The whitelist file is `cmake/link-whitelist.txt` (single
   source of truth), declaring target → allowed libraries; its path is
   resolved once inside `airy_linkgate.cmake` via `CMAKE_SOURCE_DIR`
   (callers carry no path knowledge). The file is a local policy input and

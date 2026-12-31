@@ -188,9 +188,9 @@ bash <tools 检出>/scripts/git/install.sh .
 安装后该仓的 `commit.template` 指向随钩子分发的模板；`AIRY_COMMIT_GATE=off`
 只能跳过本地钩子，CI 不读取该变量，门禁不可由提交者关闭。
 
-历史提交的问题登记在根目录 `COMMIT-AUDIT.md`，测试债清单登记在
-`TEST-DEBT.md`。两份台账均保存在本地、不随仓分发，可由脚本复算，数字与代码
-必须对得上。
+历史提交审计与测试债台账已迁入闭源工程文档的 `02-desigens/engineering-plans/`
+目录（`04-提交审计台账.md`、`05-测试债台账.md`），不随公开仓分发；复算脚本
+与门禁保持原口径，台账数字与代码必须对得上。
 
 ---
 

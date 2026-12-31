@@ -15,7 +15,7 @@
 
 - [README.md](README.md)（英文）与 [README_zh.md](README_zh.md)（简体中文）
 - [CONTRIBUTING.md](CONTRIBUTING.md)
-- [CHANGELOG.md](CHANGELOG.md)
+- [Releases](https://github.com/openairymax/agentrt/releases)
 
 ## 范围说明
 

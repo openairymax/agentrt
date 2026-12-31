@@ -55,7 +55,7 @@ cmake --build /tmp/airy-build --target airy_cli --parallel $(nproc)
 CMake 目标收集实际链接清单，安装校验阶段执行
 `airy_depgraph --links <白名单> --actual <实际清单>`，任一越权链接
 即以退出码 2 使构建失败（fail-closed）。白名单由仓库根
-`link-whitelist.txt` 单点维护（本地策略输入，不随仓分发；缺失时构建期门禁停用）。
+`cmake/link-whitelist.txt` 单点维护（判据输入随仓分发；缺失时构建期与发布期门禁 fail-closed）。
 详见 `cmake/README.md`。
 
 ## 约束

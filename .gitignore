@@ -16,21 +16,13 @@
 !.github/
 !.github/**
 !ACKNOWLEDGMENTS.md
-!CHANGELOG.md
-# RELEASE_NOTES.d 已退役：发布正文迁至 CHANGELOG.md 对应版本段的
-# release-notes 块（公开发布历史单一事实源），本目录不追踪。
-RELEASE_NOTES.d/
 !CMakeLists.txt
 !CONTRIBUTING.md
-# 本地台账（不随仓分发）：署名归并表、提交勘误、测试债。
+# 本地台账（不随仓分发）：署名归并表。
 .mailmap
-COMMIT-AUDIT.md
-TEST-DEBT.md
-# 门禁判据输入（随仓入库）：层界白名单与公开符号基线是 Gate 24/26 的唯一
-# 判定物，只在本地存在会让 CI 永久 skip。二者只含目标名/符号名与架构规则，
-# 无本地路径与凭据。
-!link-whitelist.txt
-!g1-symbol-baseline.txt
+# 门禁判据输入（随仓入库）：层界白名单在 cmake/link-whitelist.txt、公开符号
+# 基线在 .github/g1-symbol-baseline.txt，二者由目录白名单覆盖；只在本地存在
+# 会让 CI 永久 skip。
 # Doxyfile 已删除（0.1.16 起 INPUT 路径已不存在，配置失效）。
 !LICENSE
 !NOTICE
@@ -52,7 +44,7 @@ TEST-DEBT.md
 # 扫描，选项 1 证伪结论与配减决策依据，随 r24 记账归档）
 !q2-reclaimable-audit.txt
 # ---------------------------------------------------------------------------
-# 管理仓必要工具（CMake/README/CHANGELOG 正式引用，须入库）：
+# 管理仓必要工具（CMake/README 正式引用，须入库）：
 # - tools/codegen: syscall.xml SSoT codegen 生成器（CMake 构建与 CI 防漂移校验依赖）
 # - tools/airy_cli: 交互式产品 CLI（BUILD_CLI 默认 ON，产品层交互策略）
 # ---------------------------------------------------------------------------
@@ -79,7 +71,6 @@ __pycache__/
 # ---------------------------------------------------------------------------
 !packaging/
 !packaging/**
-!VERSION
 !latest/
 !latest/**
 # ---------------------------------------------------------------------------

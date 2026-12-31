@@ -24,4 +24,4 @@
 ## 相关文档
 
 - [CONTRIBUTING.md](CONTRIBUTING.md)
-- [CHANGELOG.md](CHANGELOG.md)
+- [Releases](https://github.com/openairymax/agentrt/releases)

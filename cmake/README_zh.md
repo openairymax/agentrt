@@ -83,7 +83,7 @@ cmake/
 把模块间链接关系固化为构建期断言，与顶层 `tools` 仓的 `airy_depgraph`
 （经跨仓 `add_subdirectory` 引入）配合工作：
 
-- 白名单文件为仓库根 `link-whitelist.txt`（单一权威），声明
+- 白名单文件为 `cmake/link-whitelist.txt`（单一权威），声明
   目标 → 允许链接的库；路径由 `airy_linkgate.cmake` 以
   `CMAKE_SOURCE_DIR` 单点解析（调用点零路径知识）。该文件为本地策略输入、
   不随仓分发：缺失时告警并停用门禁，放回文件后恢复 fail-closed；

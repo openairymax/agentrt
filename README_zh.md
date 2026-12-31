@@ -200,10 +200,12 @@ agentrt/
 ├── tests/                # 冒烟测试与工具链自测
 ├── tools/                # 开发者工具（airy_cli、codegen）
 ├── latest/               # 滚动发布清单与签名密钥
-├── LICENSES/             # 附加许可证全文
-├── CMakeLists.txt        # 顶层构建入口
-└── VERSION               # 本目录树对应的发布版本
+├── LICENSES/             # 第三方许可证全文（如 nghttp2 MIT）
+└── CMakeLists.txt        # 顶层构建入口
 ```
+
+版本真源位于同级伞仓根 `agent-workload/VERSION`；`agentrt` 独立检出时由 CI
+按锁定 pin 物化到 `agent-workload/VERSION`，构建与打包不再在仓库根保留副本。
 
 `dist/` 是本地的构建与打包暂存目录，不随仓库分发。
 
@@ -293,7 +295,7 @@ airymaxrt update --rollback   # 回滚到上一版本
 ```
 
 每个版本都在 [`latest/`](latest) 中提供 GPG 签名的发布清单，更新器读取的正是
-它。更完整的历史记录见 [CHANGELOG.md](CHANGELOG.md)。
+它。更完整的发布历史见 [Releases](https://github.com/openairymax/agentrt/releases)。
 
 当前版本为 **v0.1.21**，要点如下：
 
