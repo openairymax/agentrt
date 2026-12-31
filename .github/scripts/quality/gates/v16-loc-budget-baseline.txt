@@ -1740,7 +1740,10 @@
 # 2026-12-31 B6-09 终态重委托（atoms 0aa89f20）：终态 task id 允许重新委托并移除旧槽，
 #   core 79613 -> 79634（+21）。
 # RATCHET-JUSTIFY: 0aa89f20 +21 allow terminal MAC task id re-delegation
-core=79634
+# 2026-12-31 B6-09 重审轮次回收（atoms db6c83a1）：重审前将上一轮任务置为终态并释放槽，
+#   core 79634 -> 79644（+10）。
+# RATCHET-JUSTIFY: db6c83a1 +10 retire previous review tasks before re-review
+core=79644
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
