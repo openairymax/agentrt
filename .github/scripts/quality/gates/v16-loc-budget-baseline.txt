@@ -2103,7 +2103,11 @@ core=79593
 #   agent_run_ledger/exec_plan 抽取 usage_norm 与令牌对象构建，统一 input/output/total
 #   三键数值并接入 run/task_state 流帧；属 B7-26 真功能增量，测试树不计入。
 # RATCHET-JUSTIFY: B7-26 +24 unified tokens object and run usage assembly
-facade=90558
+# 2026-12-31 加固配减（daemons 9a9555ad/85280aff）：B2-01/B2-05/B4-01/B4-07 的
+#   ready 解析、退出码、截断边界、符号链接围堵增加 18 行后，builtin 参数解析
+#   守卫 17 处归并为 BT_JSON_GUARD（-28），tool_d 豁免行数 19978 -> 19974，
+#   facade 90558 -> 90557（-1）。
+facade=90557
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
