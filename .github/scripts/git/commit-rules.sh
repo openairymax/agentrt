@@ -27,6 +27,7 @@ CR_FIX_HASH_MIN=12
 CR_SUB_RE='^[a-z0-9][a-z0-9._/+-]*: .+'
 CR_FIX_RE='^(fix|hotfix|bugfix)(\([a-z0-9._/-]+\))?: '
 CR_SIGN_RE='^Signed-off-by: ([^<]+) <([^>]+)>[[:space:]]*$'
+CR_CO_RE='^Co-developed-by: ([^<]+) <([^>]+)>[[:space:]]*$'
 CR_FIXES_RE='^Fixes: ([0-9a-fA-F]+)'
 CR_SUBMOD_RE='^Submodule: [^ ]+ [0-9a-f]{7,}\.\.[0-9a-f]{7,}[[:space:]]*$'
 CR_SPLIT_RE='^Split-[A-Za-z-]*:'
@@ -96,13 +97,33 @@ cr_person() {
 }
 
 cr_sign() {
-    local msg="$1" line name mail found=0
+    local msg="$1" line name mail found=0 pending_co=""
     while IFS= read -r line; do
-        case "$line" in Signed-off-by:*) ;; *) continue ;; esac
+        case "$line" in
+            Co-developed-by:*)
+                if printf '%s' "$line" | grep -qE "$CR_CO_RE"; then
+                    pending_co=$(printf '%s' "$line" | sed -E 's/^Co-developed-by: ([^<]+) <([^>]+)>[[:space:]]*$/\2/')
+                else
+                    cr_err "R2 Co-developed-by 格式不合：${line}"
+                fi
+                continue ;;
+            Signed-off-by:*) ;;
+            '') continue ;;
+            *)
+                if [ -n "$pending_co" ]; then
+                    cr_err "R2 Co-developed-by 后未紧跟配对 Signed-off-by"
+                    pending_co=""
+                fi
+                continue ;;
+        esac
         found=$((found + 1))
         if printf '%s' "$line" | grep -qE "$CR_SIGN_RE"; then
             name=$(printf '%s' "$line" | sed -E 's/^Signed-off-by: ([^<]+) <([^>]+)>[[:space:]]*$/\1/' | sed -E 's/[[:space:]]+$//')
             mail=$(printf '%s' "$line" | sed -E 's/^Signed-off-by: ([^<]+) <([^>]+)>[[:space:]]*$/\2/')
+            if [ -n "$pending_co" ] && [ "$mail" != "$pending_co" ]; then
+                cr_err "R2 Co-developed-by 后须紧跟同一提交者 Signed-off-by"
+            fi
+            pending_co=""
             cr_person "$name" "$mail" || true
         else
             cr_err "R2 署名格式不合 '<自然人> <邮箱>'：${line}"
@@ -110,7 +131,24 @@ cr_sign() {
     done <<EOF
 $msg
 EOF
+    [ -z "$pending_co" ] || cr_err "R2 Co-developed-by 后未紧跟配对 Signed-off-by"
     [ "$found" -gt 0 ] || cr_err "R2 缺少 Signed-off-by"
+}
+
+# 落款邮箱按提交类型区分：修复类 lidecheng、功能/工程类 wangliren。
+cr_sign_owner() {
+    local subj="$1" msg="$2" expected kind
+    case "$subj" in
+        'Merge '* | 'Revert "') return 0 ;;
+    esac
+    kind=$(cr_kind "$subj")
+    if [ "$kind" = fix ]; then
+        expected="lidecheng@spharx.cn"
+    else
+        expected="wangliren@spharx.cn"
+    fi
+    printf '%s\n' "$msg" | grep -qE "^Signed-off-by: .* <${expected}>[[:space:]]*$" ||
+        cr_err "R2 ${kind} 类提交落款须为 ${expected}（§4.1）"
 }
 
 cr_fixes() {
@@ -170,6 +208,7 @@ cr_msg() {
     [ -n "$subj" ] || { cr_err "空提交信息"; echo "commit-rules: 1 项违例" >&2; return 1; }
     cr_subj "$subj"
     cr_sign "$msg"
+    cr_sign_owner "$subj" "$msg"
     cr_fixes "$subj" "$msg"
     cr_path "$msg"
     if [ -n "$paths" ] && [ -r "$paths" ]; then
@@ -198,3 +237,25 @@ cr_diff() {
     git diff --raw "$base" "$head" | awk '$2 == "160000" && $1 ~ /^:/ {print "SUBMODULE", $6}' >>"$out"
     return 0
 }
+
+# 自证：合规双类型通过、Co-developed-by 缺配对判红、错类型落款判红。
+cr_selftest() {
+    local tmp rc=0
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/cr-self.XXXXXX") || return 2
+    printf 'ci: add widget\n\nbody\n\nSigned-off-by: Liren Wang <wangliren@spharx.cn>\n' >"$tmp/ok"
+    printf 'fix: repair widget\n\nbody\n\nFixes: 0123456789ab ("broken widget")\nSigned-off-by: Decheng Li <lidecheng@spharx.cn>\n' >"$tmp/fix"
+    printf 'ci: add widget\n\nbody\n\nCo-developed-by: Liren Wang <wangliren@spharx.cn>\nSigned-off-by: Decheng Li <lidecheng@spharx.cn>\n' >"$tmp/co"
+    printf 'ci: add widget\n\nbody\n\nSigned-off-by: Decheng Li <lidecheng@spharx.cn>\n' >"$tmp/wrong"
+    CR_ERRS=0; cr_msg "$tmp/ok" >/dev/null 2>&1 || rc=1
+    CR_ERRS=0; cr_msg "$tmp/fix" >/dev/null 2>&1 || rc=1
+    CR_ERRS=0; if cr_msg "$tmp/co" >/dev/null 2>&1; then rc=1; fi
+    CR_ERRS=0; if cr_msg "$tmp/wrong" >/dev/null 2>&1; then rc=1; fi
+    rm -rf "$tmp"
+    [ "$rc" -eq 0 ] && echo "PASS commit-rules selftest"
+    return "$rc"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
+    cr_selftest
+    exit $?
+fi
