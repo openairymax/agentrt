@@ -1737,7 +1737,10 @@
 # 2026-12-31 B6-09 MAC 任务表回收（atoms 0908029b，含 f69666af）：core 79593 -> 79613（+20）。
 #   重复 task id 显式拒绝，满表压缩回收终态任务并重建 hash；结果收集改为按需增长。
 # RATCHET-JUSTIFY: 0908029b +20 reject duplicate MAC task ids and reclaim full table
-core=79613
+# 2026-12-31 B6-09 终态重委托（atoms 0aa89f20）：终态 task id 允许重新委托并移除旧槽，
+#   core 79613 -> 79634（+21）。
+# RATCHET-JUSTIFY: 0aa89f20 +21 allow terminal MAC task id re-delegation
+core=79634
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
