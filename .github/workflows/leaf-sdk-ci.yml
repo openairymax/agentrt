@@ -7,6 +7,7 @@ name: Leaf SDK CI
 #
 # 作业分组：同语言/同工具链的检查合并为一个失败域，避免为每个子仓重复
 # 初始化数据集；组内任一子仓失败即整作业判红，不吞失败。
+# ecosystem-rust 独立取 ecosystem 钉定快照并跑 airymax_agents_rs 工作区单测。
 on:
   push:
     branches: [main]
