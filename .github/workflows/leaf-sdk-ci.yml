@@ -189,8 +189,6 @@ jobs:
           ls Dockerfile* >/dev/null 2>&1 \
             || { echo "::error::sdk-docker has no Dockerfile"; exit 1; }
           ls -1 Dockerfile*
-          [ -f docker-compose.yml ] \
-            || { echo "::error::sdk-docker docker-compose.yml missing"; exit 1; }
           echo '[OK] sdk-docker definitions present'
 
       - name: Orchestration reference path check

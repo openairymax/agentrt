@@ -20,7 +20,8 @@
   5. 禁止 secrets: inherit（段间按需显式传递，继承等于把写权扩散到
      每一段）；
   6. 带检查语义的作业不得用 if 按 event_name 排除 pull_request（否则
-     检查空转，PR 绕过门禁）。
+     检查空转，PR 绕过门禁）；
+  7. 编排校验不得用 test -f / [ -f ] 存在性弱检查冒充（须走解析校验）。
 
 用法: check-workflow-policy.py [workflows-dir]
       check-workflow-policy.py --selftest
@@ -30,6 +31,7 @@
 import contextlib
 import io
 import pathlib
+import re
 import sys
 import tempfile
 
@@ -42,6 +44,7 @@ STAGE_ONLY = {"workflow_call"}
 # 整份文件在推送期 parse 失败。actionlint 的 syntax-check 判同一条，两处
 # 都保留：门禁在 actionlint 缺席时仍能独立给出红因。
 CALL_KEYS = {"name", "uses", "with", "secrets", "needs", "if", "permissions"}
+WEAK_COMPOSE = re.compile(r"(?:test\s+-f|\[\s+-f)\s+\S*compose\S*\.ya?ml")
 
 
 def fail(msg):
@@ -109,6 +112,19 @@ def inherits_secrets(node):
     return False
 
 
+def run_scripts(node, out):
+    """递归收集所有 run: 脚本正文，用于判 workflow 是否存在弱检查。"""
+    if isinstance(node, dict):
+        for key, val in node.items():
+            if key == "run" and isinstance(val, str):
+                out.append(val)
+            else:
+                run_scripts(val, out)
+    elif isinstance(node, list):
+        for item in node:
+            run_scripts(item, out)
+
+
 def check_file(path, problems):
     doc = load(path)
     name = path.name
@@ -144,6 +160,13 @@ def check_file(path, problems):
             problems.append(f"{name}: uses 引用未固定版本（{value}）")
     if inherits_secrets(doc.get("jobs")):
         problems.append(f"{name}: 禁止 secrets: inherit（段间按需显式传递）")
+    scripts = []
+    run_scripts(doc.get("jobs"), scripts)
+    for body in scripts:
+        if WEAK_COMPOSE.search(body):
+            problems.append(
+                f"{name}: 编排弱检查 test -f compose 不得存在，须调用解析校验")
+            break
     return len(doc["jobs"])
 
 
@@ -206,6 +229,10 @@ CASES = [
                "jobs:\n  validate:\n    if: github.event_name == 'schedule'\n"
                "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
                "    steps:\n      - run: \"true\"\n", "不得用 if 按 event_name 排除 pull_request"),
+    ("p7.yml", "permissions:\n  contents: read\nconcurrency:\n  group: probe\n"
+               "jobs:\n  orchestrate:\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+               "    steps:\n      - run: test -f docker-compose.yml\n",
+     "编排弱检查"),
 ]
 
 
@@ -254,7 +281,7 @@ def selftest():
         if rc != 2:
             print(f"FAIL workflow-policy selftest 坏 YAML 未判 rc=2（rc={rc}）", file=sys.stderr)
             return 1
-    print("PASS workflow-policy selftest 六判据逐条判红 / 合规与 workflow_call 放行 / 坏语法 rc=2")
+    print("PASS workflow-policy selftest 七判据逐条判红 / 合规与 workflow_call 放行 / 坏语法 rc=2")
     return 0
 
 
