@@ -1731,7 +1731,10 @@
 #   新增 gccp_goal_store.c（JSON 信封、原子写、启动恢复与损坏隔离）并接入 think engine
 #   启动与 GRAD 成功/失败收口；属 B7-25 真功能增量，不抵扣其他账。
 # RATCHET-JUSTIFY: B7-25 +371 gccp goal persistence store and lifecycle wiring
-core=79590
+# 2026-12-31 B7-25 复杂度收敛（atoms 5bdb72fc）：抽出 GRAD 目标存档/归档
+#   辅助函数后 core 79590 -> 79593（+3）；仅结构重排，总行数增加 3 行。
+# RATCHET-JUSTIFY: B7-25 +3 extract GRAD goal persistence helpers to clear complexity WARN
+core=79593
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
