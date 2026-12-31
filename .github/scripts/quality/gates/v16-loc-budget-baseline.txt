@@ -1727,8 +1727,11 @@
 # seatbelt 装配按函数身份计为新 WARN，拆出作业对象/进程启动与规则构建
 # helper 后新增 WARN 清零；物理行落点为 helper 边界与状态整理，属结构
 # 收敛必要开销，core 79206 -> 79219（+13）。
-# RATCHET-JUSTIFY: bef09555 +13 split win job/launch and mac profile helpers to clear new complexity WARN
-core=79219
+# 2026-12-31 B7-25 GCCP 长期目标持久化（atoms 1ddaa6f8/f93fe264）：core 79219 -> 79590（+371）。
+#   新增 gccp_goal_store.c（JSON 信封、原子写、启动恢复与损坏隔离）并接入 think engine
+#   启动与 GRAD 成功/失败收口；属 B7-25 真功能增量，不抵扣其他账。
+# RATCHET-JUSTIFY: B7-25 +371 gccp goal persistence store and lifecycle wiring
+core=79590
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
@@ -2093,7 +2096,11 @@ core=79219
 # 2026-12-30 网关健康判定根因修复（daemons 6436942a，-6）：协议注册表是能力目录，
 #   其惰性出站适配器连接态不能代表网关所挂载传输；healthcheck 改为核对传输配置与
 #   已绑定后端存活，删除目录探测段落，facade 90540 -> 90534（-6）。
-facade=90534
+# 2026-12-31 B7-26 tokens 契约统一（daemons bf75fb3e）：facade 90534 -> 90558（+24）。
+#   agent_run_ledger/exec_plan 抽取 usage_norm 与令牌对象构建，统一 input/output/total
+#   三键数值并接入 run/task_state 流帧；属 B7-26 真功能增量，测试树不计入。
+# RATCHET-JUSTIFY: B7-26 +24 unified tokens object and run usage assembly
+facade=90558
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、

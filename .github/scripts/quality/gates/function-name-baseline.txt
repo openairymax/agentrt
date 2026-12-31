@@ -1265,7 +1265,6 @@ frame_parser_take_frame
 free_pricing_rules
 free_provider_configs
 fs_confine_check_prefix
-fs_confine_realpath
 fs_confine_workspace
 fs_write_parents
 gate_attach_bridge
@@ -2338,10 +2337,6 @@ plan_ent_from_arr
 plan_entry_derive
 plan_post_append
 plan_strarr_clone
-platform_expand_home
-platform_get_appdata
-platform_get_programdata
-platform_resolve_path
 plugin_discovery_destroy
 plugin_discovery_free_results
 plugin_discovery_init
