@@ -105,6 +105,9 @@ jobs:
             bash .github/scripts/verify/secret-scan.sh --tree .
           fi
 
+      - name: Commit rules selftest
+        run: bash .github/scripts/git/commit-rules.sh --selftest
+
       - name: Test debt (R6) and ledger
         env:
           G48_REPO: ${{ github.workspace }}
