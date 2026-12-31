@@ -570,6 +570,7 @@ jobs:
         run: |
           python3 .github/scripts/checks/test-liveness-check.py --selftest
           python3 .github/scripts/checks/test-liveness-check.py .
+          python3 .github/scripts/verify/card-receipt.py --selftest
 
       # 跨平台变量定界：`$name` 紧跟中文标点时，macOS bash 3.2 会把后续字节
       # 并进变量名（set -u 下直接中止）、PowerShell 会把 CJK 当变量名的一部分。
