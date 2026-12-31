@@ -360,7 +360,38 @@ else
 fi
 
 ###############################################################################
-# 结果汇总（A/B/C/E 零容忍；D 棘轮基线）
+# F. 底层反向构建包含（commons 不得编译/包含 atoms 源码）
+###############################################################################
+section "F. Lower-layer reverse build references"
+
+EXEMPT_FILE="$SCRIPT_DIR/layer-reverse-exemptions.txt"
+F_HITS=0
+REV="$(grep -rnE '\.\./atoms/|atoms/corekern' \
+    --include='CMakeLists.txt' --include='*.cmake' --include='*.c' --include='*.h' \
+    "$AGENTRT/commons" 2>/dev/null \
+    | grep -vE '/(tests|third_party|\.git|build)/' \
+    | grep -vE ':[0-9]+:[[:space:]]*(//|/\*|\*|#)' || true)"
+while IFS= read -r hit; do
+    [ -n "$hit" ] || continue
+    rel="${hit#"$AGENTRT"/}"
+    path="${rel%%:*}"
+    rest="${rel#*:}"
+    body="${rest#*:}"
+    key="$(printf '%s' "$body" | grep -oE '\.\./atoms/[^" )]+' | head -n1 || true)"
+    [ -n "$key" ] || key="$(printf '%s' "$body" | grep -oE 'atoms/corekern[^" )]*' | head -n1 || true)"
+    if [ -f "$EXEMPT_FILE" ] && grep -Fq "${path}|${key}|" "$EXEMPT_FILE"; then
+        log_warn "F. 已登记反向构建豁免：${path} -> ${key}（见 layer-reverse-exemptions.txt）"
+        continue
+    fi
+    log_err "F. commons 反向构建/包含 atoms 源码：${rel}（未登记）"
+    F_HITS=$((F_HITS + 1)); note_hard
+done <<< "$REV"
+if [ "$F_HITS" -eq 0 ]; then
+    log_ok "F. commons 零未登记 atoms 反向构建引用"
+fi
+
+###############################################################################
+# 结果汇总（A/B/C/E/F 零容忍；D 棘轮基线）
 ###############################################################################
 TOTAL=$((HARD + D_VIOL))
 section "Layer boundary gate summary"

@@ -1,0 +1,4 @@
+# B12-14 反向构建豁免登记（格式: <相对 agentrt 路径>|<引用值>|<理由>）
+# 仅允许精确匹配；无登记项一律由 layer-check.sh F 段判红。
+commons/CMakeLists.txt|../atoms/corekern/src/time/clock.c|0.1.21 SSoT clock 单源过渡期：commons 直接编译 corekern clock.c 以解除静态库链接顺序反向边；待下版将时基原语迁入 commons 后撤销
+commons/CMakeLists.txt|../atoms/corekern/include|同上：仅提供 clock.c 编译所需的 airy_time.h/kern_error.h 私有包含路径，不扩散到消费方
