@@ -63,7 +63,7 @@ EOF
     exit 10
 }
 
-FAULTS=(schema unknown netbreak deny restart)
+FAULTS=(schema unknown netbreak deny restart bindfail)
 INSTS=(firefox tencent-meeting)
 SEL=()
 if [ "$PROFILE" = ci ]; then
@@ -77,6 +77,7 @@ fi
 script_of() { # script_of <case>：安装基线走 case_install.sh，其余走 case_faults.sh
     case "$1" in
         firefox | tencent-meeting) echo case_install.sh ;;
+        bindfail) echo case_bindfail.sh ;;
         *) echo case_faults.sh ;;
     esac
 }
