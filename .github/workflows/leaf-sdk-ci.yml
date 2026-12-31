@@ -202,3 +202,35 @@ jobs:
           python3 .github/scripts/quality/gates/orchestration-ref-check.py \
             --workload-root "$RUNNER_TEMP/leaf/snap/agent-workload" \
             --baseline .github/scripts/quality/gates/orchestration-ref-baseline.txt
+
+  ecosystem-rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Prepare pinned leaf dataset (ecosystem)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" ecosystem
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: License and cargo test (ecosystem Rust agents)
+        working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem/agents/airymax_agents_rs
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/airy-rust-build
+        run: |
+          [ -f LICENSE ] || { echo "::error::ecosystem LICENSE missing"; exit 1; }
+          log="$RUNNER_TEMP/cargo-ecosystem-rust.log"
+          if ! cargo test --workspace > "$log" 2>&1; then
+            tail -120 "$log" || true
+            while IFS= read -r line; do
+              echo "::error title=cargo-ecosystem-rust::${line}"
+            done < <(grep -E '^(error(\[|:)|failures:|---- )' "$log" | head -30)
+            exit 1
+          fi
+          tail -20 "$log"
