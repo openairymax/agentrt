@@ -2126,7 +2126,10 @@ core=79593
 #   防止 worker 解锁后记录被释放；测试不计入账三，新增字段与回收逻辑
 #   使 facade 90602 -> 90645（+43）。
 # RATCHET-JUSTIFY: 64c8a61d +43 reclaim terminal scheduler task slots
-facade=90645
+# 2026-12-31 B6-12 channel 帧长与连接保护：frame_errors 字段、帧上限夹紧、
+#   socket backlog 配置化与 ping 锁外连接使 facade 90645 -> 90667（+22）。
+# RATCHET-JUSTIFY: f987f1e3 +22 bound channel frame size and ping lock scope
+facade=90667
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
