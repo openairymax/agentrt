@@ -32,6 +32,34 @@ env:
 
 jobs:
 
+  # SBOM 属发布制品装配段（R29：单流水线 ≤5 作业）；release 聚合同 commit
+  # 全部制品时依赖本作业，避免与构建段的五作业上限冲突。
+  sbom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Generate SPDX 2.3 SBOM
+        run: |
+          set -euo pipefail
+          ver="${VERSION#v}"
+          python3 .github/scripts/release/generate-sbom.py \
+            --version "${ver}" --repo . --out sbom.spdx.json
+          test -s sbom.spdx.json
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: agentrt-${{ env.VERSION }}-sbom
+          path: sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 90
+
   # 汇聚门禁平台制品 → 聚合为 release-dist 附件：既作为下方 publish job 的
   # 发布源，也作为审计/紧急 fallback 归档留存（release 附件 90 天）。
   # cosign+GPG+manifest+atomgit 上传统一由 _tools/scripts/ci/release/
@@ -40,6 +68,7 @@ jobs:
   # 上传超时由脚本 --max-time 3600 + 3 并发 + 上传完整性校验兜底，聚合
   # dist 附件兼作审计/紧急 fallback。
   release:
+    needs: [sbom]
     # 发布门禁：同 commit 门禁全绿（ci-green）+ Linux x86-64 / x86-32 /
     # arm-64 / arm-32 / riscv-64 + macOS arm-64 / x86-64 + Windows
     # x86-64 / x86-32 九平台全绿后才聚合。riscv-64 自 0.1.20 起转为门禁腿

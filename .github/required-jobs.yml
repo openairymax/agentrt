@@ -71,12 +71,12 @@ workflows:
     - cognition-tests
   release-build.yml:
     - ci-green
-    - sbom
     - build-linux
     - build-macos
     - build-windows-x86-64
     - build-windows-x86-32
   release-package.yml:
+    - sbom
     - release
     - e2e-clean-room
     - finalize-dist

@@ -67,32 +67,6 @@ jobs:
   # 五条 Linux 腿合并为一个矩阵作业（R26/R29：单流水线 ≤5 作业）。
   # 每条腿的容器镜像/平台/脚本以矩阵值原样传入，构建、finalize 与打包
   # 语义与拆分前逐字一致；矩阵值中的 script 即原 job 的容器脚本体。
-  sbom:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
-          submodules: false
-
-      - name: Generate SPDX 2.3 SBOM
-        run: |
-          set -euo pipefail
-          ver="${VERSION#v}"
-          python3 .github/scripts/release/generate-sbom.py \
-            --version "${ver}" --repo . --out sbom.spdx.json
-          test -s sbom.spdx.json
-
-      - name: Upload SBOM
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: agentrt-${{ env.VERSION }}-sbom
-          path: sbom.spdx.json
-          if-no-files-found: error
-          retention-days: 90
-
   build-linux:
     name: build-linux (${{ matrix.leg }})
     runs-on: ${{ matrix.runner }}
