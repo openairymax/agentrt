@@ -7,7 +7,7 @@ name: Quality Gates
 # 数据集 tools/scripts 兼容位，不递归 clone 伞仓子模块图。
 #
 # 门禁清单不在本文件复制：编排器与全部门禁的权威定义在
-# .github/scripts/ci/quality/gates/quality-gate.sh。此处曾手抄一份门数写死的
+# .github/scripts/quality/gates/quality-gate.sh。此处曾手抄一份门数写死的
 # 编号—名称对照表，门禁增补只落在编排器侧，副本随即失真——step 名与实际
 # 门数不符，判红时连「红在哪一门」都要回编排器反查。故本文件只按路径
 # 引用编排器，不复述门数与门名。
@@ -88,7 +88,7 @@ jobs:
       - name: Init submodules (agentrt leaves)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       # Gate 1（编译）所需的 C 工具链与依赖库；Gate 6（圈复杂度）需 lizard。
       # Gate 3（安全扫描）外部工具（trivy/gitleaks/cppcheck）缺失时按 skip 处理，
@@ -98,7 +98,7 @@ jobs:
       #   pytest-asyncio（skills 的异步用例）；一律显式安装——依赖缺失时
       #   Gate 46 fail-closed 判红，不做 skip。
       - name: Install gate dependencies
-        run: bash .github/scripts/install-gate-deps.sh
+        run: bash .github/scripts/bootstrap/install-gate-deps.sh
 
       # 组装门禁数据集，对齐 quality-gate.sh 的 PROJECT_ROOT 布局契约：
       #   tools   ← GitHub 镜像（门禁脚本与校验器宿主）
@@ -119,11 +119,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/airymaxpin"
           # 反例自证先行：解析器的全部价值在「指针不全即拒绝」，正向路径
           # 每次运行都会被走到，反向路径只有注入才看得见。
-          bash .github/scripts/resolve-input-pins.sh selftest
+          bash .github/scripts/dataset/resolve-input-pins.sh selftest
           git clone -q --filter=blob:none --no-checkout \
             https://github.com/openairymax/airymaxhub.git "$hub" \
             || { echo "::error::umbrella unavailable, gate inputs unpinnable"; exit 1; }
-          bash .github/scripts/resolve-input-pins.sh \
+          bash .github/scripts/dataset/resolve-input-pins.sh \
             "$hub" "$RUNNER_TEMP/airy-pins.tsv"
           # 快照出处与被解析出的六条指针同等重要：要重放同一批取料，必须
           # 回到同一条伞仓提交；只凭 pin 表分不出「同一批指针、不同出处」
@@ -141,10 +141,10 @@ jobs:
           # 取料来源自证先行：双源（权威端 / 同名镜像）切换与「两端皆缺必须
           # 判红」只在注入下可见。run 49201127347 因 docs 3eab390 在 atomgit
           # 侧取不到而停线，同一 sha 在镜像侧始终可达——来源不该决定结论。
-          bash .github/scripts/apply-input-pins.sh selftest
+          bash .github/scripts/dataset/apply-input-pins.sh selftest
           # 装配序列单点实现（chain-gate 共用）：六条指针物化、
           # docs/sdk/ecosystem/products 嵌套展开与「缺席即红」全在该脚本内。
-          bash .github/scripts/assemble-gate-dataset.sh \
+          bash .github/scripts/dataset/assemble-gate-dataset.sh \
             "$RUNNER_TEMP/airy-pins.tsv" "$UMB"
           # agentrt 由触发者工作区代表本次提交：快照不带 agentrt 行（本工作流
           # 不传 --with-agentrt），故此处接入不会被装配脚本覆盖；先清占位目录
@@ -152,7 +152,7 @@ jobs:
           rm -rf "$UMB/agent-workload/agentrt"
           ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
           # 门禁真源在本仓 .github/scripts，覆盖到数据集兼容位后再运行编排器。
-          bash "$GITHUB_WORKSPACE/.github/scripts/sync-ci-tools.sh" \
+          bash "$GITHUB_WORKSPACE/.github/scripts/dataset/sync-ci-tools.sh" \
             "$UMB/tools" "$GITHUB_WORKSPACE/.github/scripts"
 
       - name: Run quality gates (tools orchestrator)
@@ -226,7 +226,7 @@ jobs:
             # 解析器内部，改名时两处不会同时发现。取不到即按「无漂移」
             # 返回，由调用点保持判红原样呈现。
             git -C "$hubdir" fetch -q --depth 1 origin HEAD 2>/dev/null || return 0
-            bash .github/scripts/resolve-input-pins.sh \
+            bash .github/scripts/dataset/resolve-input-pins.sh \
               "$hubdir" "$next" FETCH_HEAD >/dev/null 2>&1 || {
               printf 'umbrella-unresolvable '
               return 0
@@ -242,7 +242,7 @@ jobs:
           refresh_drift() {
             local next="$RUNNER_TEMP/airy-pins.next.tsv" rel
             [ -s "$next" ] || return 1
-            bash .github/scripts/apply-input-pins.sh "$next" "$UMB" || return 1
+            bash .github/scripts/dataset/apply-input-pins.sh "$next" "$UMB" || return 1
             cp "$next" "$pins"
             # 出处随快照一起前进：否则判红侧看到的 umbrella 仍是首轮那条，
             # 与 pin 表（已刷新）分属两批，重放取料会回到错误批次。
@@ -267,7 +267,7 @@ jobs:
             rm -rf "$UMB/agent-workload/agentrt"
             ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
             # 重取可能换掉 tools 快照；门禁脚本仍以本仓 .github 为唯一真源。
-            bash "$GITHUB_WORKSPACE/.github/scripts/sync-ci-tools.sh" \
+            bash "$GITHUB_WORKSPACE/.github/scripts/dataset/sync-ci-tools.sh" \
               "$UMB/tools" "$GITHUB_WORKSPACE/.github/scripts" || return 1
             printf '# refresh: umbrella snapshot advanced\n'
           }
@@ -303,7 +303,7 @@ jobs:
           # 里只有一门 FAILED），annotation 与 JSON/markdown 必须同源。
           # 回显统一剥 ANSI 颜色码：annotation 与视图都不渲染转义序列。
           if [ $rc -ne 0 ]; then
-            python3 .github/scripts/gate-report.py \
+            python3 .github/scripts/reports/gate-report.py \
               --log /tmp/quality-gate.log --annotate
             echo "::error::quality gates FAILED rc=$rc"
           fi
@@ -318,7 +318,7 @@ jobs:
       - name: Degraded gates allowlist
         if: always()
         run: |
-          python3 .github/scripts/check-degraded-gates.py \
+          python3 .github/scripts/checks/check-degraded-gates.py \
             /tmp/quality-gate.log .github/degraded-gates.txt
 
       # 成功 run 的完整门禁日志不归档（artifact 仅 failure/cancelled 上传），
@@ -335,7 +335,7 @@ jobs:
         run: |
           [ -f /tmp/quality-gate.log ] || exit 0
           report="${RUNNER_TEMP}/quality-gate-report.json"
-          python3 .github/scripts/gate-report.py \
+          python3 .github/scripts/reports/gate-report.py \
             --log /tmp/quality-gate.log \
             --markdown "$GITHUB_STEP_SUMMARY" \
             --json "$report"
@@ -361,7 +361,7 @@ jobs:
           # 第三参为 artifact 名：issue 正文里必须能指回随 run 归档的完整
           # 日志，否则一周后回看只剩一条已消失的 /tmp 路径。
           [ -f /tmp/quality-gate.log ] && \
-            bash .github/scripts/ci-debug-dump.sh "quality gates" \
+            bash .github/scripts/reports/ci-debug-dump.sh "quality gates" \
               "/tmp/quality-gate.log" "quality-gate-logs" || true
 
       # artifact 兜底：ci-debug issue 依赖 GH_TOKEN 与 issue 可写，
@@ -410,7 +410,7 @@ jobs:
       - name: Init submodules (agentrt leaves)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       - name: Fetch cross-repo gate fixtures (sdk + tools + products)
         uses: ./.github/actions/lf-gate-fixture
@@ -421,14 +421,14 @@ jobs:
       # 依赖 runner 预装属环境侥幸（三腿统一显式契约）
       - name: Install gate deps
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends python3 python3-yaml
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends python3 python3-yaml
 
       # S30-P1-10：gateway/deploy/k8s 清单此前「仅清单、未验证」。以固定
       # 版本 + 校验和的 kubeconform 严格模式在合入前否决非法清单；未知 CRD
       # 放行但汇总计数照实输出。与 release gates 分步，判红时归因清晰。
       - name: Validate Kubernetes manifests (kubeconform strict)
-        run: bash .github/scripts/check-k8s-manifests.sh
+        run: bash .github/scripts/checks/check-k8s-manifests.sh
 
       # 判据是 137 条断言，判红时视图只显示「exit code 1」，红在哪一条
       # 无从取证。与 quality-gate 腿同口径：完整输出先落盘，断言名与汇总
@@ -460,7 +460,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           [ -f /tmp/release-gates.log ] && \
-            bash .github/scripts/ci-debug-dump.sh "release gates" \
+            bash .github/scripts/reports/ci-debug-dump.sh "release gates" \
               "/tmp/release-gates.log" "release-gate-logs" || true
 
       # artifact 兜底：无需凭据即可从 run 页面取到断言级完整输出。
@@ -519,8 +519,8 @@ jobs:
       # release 拓扑闸门解析 YAML；依赖显式声明，不吃 runner 预装。
       - name: Install yaml
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends python3 python3-yaml
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends python3 python3-yaml
 
       # CI/发布脚本真源已集中本仓 .github/scripts：语法面必须随本仓每次
       # 推送判定，不能等发布腿才暴露 shell/python 语法错误。
@@ -536,10 +536,10 @@ jobs:
           exit $rc
 
       - name: Installer version drift
-        run: bash .github/scripts/check-version-drift.sh
+        run: bash .github/scripts/checks/check-version-drift.sh
 
       - name: Release topology
-        run: python3 .github/scripts/check-release-topology.py
+        run: python3 .github/scripts/checks/check-release-topology.py
 
       # 跨文件纪律（超时/并发/引用固定/凭据不整包继承）没有单文件 lint
       # 承担，人工记忆必然漂移：release.yml 三个复用作业曾经就没有外层
@@ -548,50 +548,58 @@ jobs:
       # 「判据仍有效」输出完全相同，无法区分。
       - name: Workflow policy
         run: |
-          python3 .github/scripts/check-workflow-policy.py --selftest
-          python3 .github/scripts/check-workflow-policy.py
+          python3 .github/scripts/checks/check-workflow-policy.py --selftest
+          python3 .github/scripts/checks/check-workflow-policy.py
 
       # 门禁的价值 = 还在跑 × 仍然判。删掉/改名一个作业不会让 YAML 失效，
       # 推送照样绿，消失的门禁不留痕迹——清单闸门把「必须存在的作业」变成
       # 每次推送都核对的静态事实。
       - name: Required job inventory
-        run: python3 .github/scripts/check-job-inventory.py
+        run: python3 .github/scripts/checks/check-job-inventory.py
 
       # 跨平台变量定界：`$name` 紧跟中文标点时，macOS bash 3.2 会把后续字节
       # 并进变量名（set -u 下直接中止）、PowerShell 会把 CJK 当变量名的一部分。
       # 两种都只在非开发平台上暴露，故由闸门逐字节扫描；先自检闸门本身。
       - name: Shell variable delimiting
         run: |
-          python3 .github/scripts/check-sh-var-brace.py --selftest
-          python3 .github/scripts/check-sh-var-brace.py
+          python3 .github/scripts/checks/check-sh-var-brace.py --selftest
+          python3 .github/scripts/checks/check-sh-var-brace.py
 
       # 门禁调用面：workflow 里引用的门禁脚本必须存在；带 selftest 的脚本
       # 必须真被以 selftest 调用过。缺席表现为「少一行」而不是报错，人工
       # 评审看不见，故用判据兜住。先跑自检：判据自身失效时不得放行。
       - name: Gate invocation surface
         run: |
-          python3 .github/scripts/check-gate-invocation.py --selftest
-          python3 .github/scripts/check-gate-invocation.py
+          python3 .github/scripts/checks/check-gate-invocation.py --selftest
+          python3 .github/scripts/checks/check-gate-invocation.py
+
+      # 控制面目录结构：脚本必须按职责分层、action 必须有清单且被引用、
+      # 所有脚本/action 引用必须可达、.github 仅 README 为 Markdown。
+      # 结构散落会让门禁调用面与审计视图长期失真，故作为常驻静态闸门。
+      - name: CI control-plane layout
+        run: |
+          python3 .github/scripts/checks/check-ci-layout.py --selftest
+          python3 .github/scripts/checks/check-ci-layout.py
 
       # lf-gate-fixture 的三个兄弟仓 pin 与伞仓 gitlink 的一致性：pin 落后
       # （伞仓已前推、pin 未跟）判红，pin 领先（指针链前推在途）放行并留
       # 警告。先跑七例自检，防判据自身被删空。
       - name: Fixture pin consistency
         run: |
-          bash .github/scripts/check-fixture-pins.sh --selftest
-          bash .github/scripts/check-fixture-pins.sh .
+          bash .github/scripts/checks/check-fixture-pins.sh --selftest
+          bash .github/scripts/checks/check-fixture-pins.sh .
 
       # 降级白名单判据自身也要先自检：合规树与「判据被删空」在输出上无法
       # 区分，故用四组反例（未登记 / 已登记 / 无降级 / 日志缺席）各注入一次。
       - name: Degraded gates allowlist selftest
-        run: python3 .github/scripts/check-degraded-gates.py --selftest
+        run: python3 .github/scripts/checks/check-degraded-gates.py --selftest
 
       # 门禁日志解析器的自证：annotation、stage summary 与归档 JSON 共用这一份
       # 判据，它错一次就是三处同时说谎（早期 grep 版即把漂移复跑前的结论与
       # 复跑后的 artifact 混为一谈）。反例覆盖 ANSI 剥离、同名门取末轮、
       # 判红优先排序、声明计数与日志缺席的退出码。
       - name: Gate report selftest
-        run: python3 .github/scripts/gate-report.py --selftest
+        run: python3 .github/scripts/reports/gate-report.py --selftest
 
   # ==================== 记忆 L3/L4 集成验证（商业件） ====================
   # MemoryRovol 的 L3 知识图谱与 L4 模式挖掘在 agentrt 侧没有生产调用面，
@@ -614,7 +622,7 @@ jobs:
       - name: Init submodules (agentrt leaves)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       # products 按 fixture 锁定 SHA 物化，memoryrovol 的 gitlink 随该快照
       # 解析——pin 与发行装配同源，禁止在 workflow 内复制第二个 SHA。
@@ -665,20 +673,20 @@ jobs:
           git clone -q --filter=blob:none --no-checkout \
             https://github.com/openairymax/airymaxhub.git "$hub" \
             || { echo "::error::umbrella unavailable, tools pin unresolvable"; exit 1; }
-          bash .github/scripts/resolve-input-pins.sh "$hub" "$pins"
+          bash .github/scripts/dataset/resolve-input-pins.sh "$hub" "$pins"
           awk -F'\t' '$1 == "tools"' "$pins" \
             > "$RUNNER_TEMP/airy-tools-pin.tsv"
-          bash .github/scripts/apply-input-pins.sh \
+          bash .github/scripts/dataset/apply-input-pins.sh \
             "$RUNNER_TEMP/airy-tools-pin.tsv" "$RUNNER_TEMP/airy-gatesnap"
-          bash .github/scripts/sync-ci-tools.sh \
+          bash .github/scripts/dataset/sync-ci-tools.sh \
             "$RUNNER_TEMP/airy-gatesnap/tools" "$GITHUB_WORKSPACE/.github/scripts"
           bash "$RUNNER_TEMP/airy-gatesnap/tools/scripts/ci/quality/gates/file-length-check.sh" \
             --root "products/memoryrovol=$GITHUB_WORKSPACE/agent-workload/memoryrovol"
 
       - name: Install build dependencies
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 
@@ -737,7 +745,7 @@ jobs:
       - name: Init submodules (agentrt leaves)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       - name: Fetch products snapshot (lf-gate-fixture pin)
         uses: ./.github/actions/lf-gate-fixture
@@ -772,8 +780,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 
@@ -841,7 +849,7 @@ jobs:
       - name: Init submodules (agentrt leaves)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       - name: Fetch products snapshot (lf-gate-fixture pin)
         uses: ./.github/actions/lf-gate-fixture
@@ -851,8 +859,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends \
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 

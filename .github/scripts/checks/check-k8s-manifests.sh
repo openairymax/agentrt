@@ -18,7 +18,7 @@ set -uo pipefail
 
 KC_VER="0.8.0"
 KC_SHA="9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 MAN="${ROOT}/gateway/deploy/k8s"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

@@ -245,7 +245,7 @@ pkg_runtime_libs_cross() {
             cp -f "$archdir/$n" "$out/lib/" 2>/dev/null || true
             expand "$archdir/$n"
         else
-            echo "warn: sysroot 缺依赖 $n（$archdir）"
+            echo "warn: sysroot 缺依赖 ${n}（${archdir}）"
         fi
     done
     echo "交叉运行时库收集完成: $(ls "$out/lib" 2>/dev/null | wc -l) 个（含递归传递依赖）"

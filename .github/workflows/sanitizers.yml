@@ -93,8 +93,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends \
             build-essential cmake ninja-build \
             libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
             libssl-dev zlib1g-dev libzstd-dev \
@@ -133,7 +133,7 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/ci-debug-dump.sh "sanitizer configure" "/tmp/sanitizer-configure.log"
+        run: bash .github/scripts/reports/ci-debug-dump.sh "sanitizer configure" "/tmp/sanitizer-configure.log"
 
       - name: Build (sanitizer instrumented subset)
         run: |
@@ -155,7 +155,7 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/ci-debug-dump.sh "sanitizer build" "/tmp/sanitizer-build.log"
+        run: bash .github/scripts/reports/ci-debug-dump.sh "sanitizer build" "/tmp/sanitizer-build.log"
 
       # sanitizer 对构建环境负载敏感（栈使用检测 + 泄漏追踪），单测超时护栏
       # 放宽到 300s；不做自动 rerun（内存问题不是瞬态 flaky，rerun 只会掩盖）。
@@ -166,7 +166,7 @@ jobs:
           set +e
           bash scripts/gate_home_isolate.sh run --leg tests \
             --verdict-dir "${RUNNER_TEMP}/airy-gate-a4-san" -- \
-            bash .github/scripts/run-ctest.sh --tag sanitizer --timeout 300 \
+            bash .github/scripts/pipeline/run-ctest.sh --tag sanitizer --timeout 300 \
               --regex '${{ env.SANITIZER_CTEST_RE }}' --log /tmp/sanitizer-ctest.log
           rc=$?
           if [ $rc -eq 0 ]; then
@@ -186,4 +186,4 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/ci-debug-dump.sh "sanitizer ctest" "/tmp/sanitizer-ctest.log"
+        run: bash .github/scripts/reports/ci-debug-dump.sh "sanitizer ctest" "/tmp/sanitizer-ctest.log"

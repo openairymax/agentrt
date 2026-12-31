@@ -30,7 +30,7 @@ skip() { SKIP=$((SKIP+1)); echo "  [SKIP] $1：$2"; }
 fail() { FAIL=$((FAIL+1)); echo "  [FAIL] $1：$2"; }
 
 if [ ! -d "$SRC" ]; then
-    echo "b6: 源码面不存在: $SRC（用 --source 指定 agentrt 根）" >&2
+    echo "b6: 源码面不存在: ${SRC}（用 --source 指定 agentrt 根）" >&2
     exit 2
 fi
 if [ ! -x "$CLI" ]; then
@@ -78,7 +78,7 @@ for row in "${ITEMS[@]}"; do
         fail "$name" "代码面出现实现痕迹（应不做）：
 $out"
     else
-        pass "$name（$why 零命中）"
+        pass "${name}（$why 零命中）"
     fi
 done
 
@@ -92,9 +92,9 @@ for row in "${ITEMS[@]}"; do
     if [ "$rc" -eq 0 ]; then
         fail "$name" "$flag 被静默接受（越界选项必须 fail-closed）"
     elif grep -q '不认识参数' "$CLI_OUT"; then
-        pass "$name（$flag 被拒 rc=$rc）"
+        pass "${name}（$flag 被拒 rc=${rc}）"
     else
-        fail "$name" "$flag 拒绝但未说明未知参数（rc=$rc）：
+        fail "$name" "$flag 拒绝但未说明未知参数（rc=${rc}）：
 $(head -2 "$CLI_OUT")"
     fi
 done
@@ -114,7 +114,7 @@ case "$GPU_JSON" in
                 pass "回退到 CPU（verdict=r3，backend 未声称加速后端）" ;;
         esac ;;
     "")
-        fail "回退到 CPU" "gpu --json 无输出（rc=$rc）" ;;
+        fail "回退到 CPU" "gpu --json 无输出（rc=${rc}）" ;;
     *)
         # 有加速器的主机：回退演练需 GPU 机与运行态，本档不判，具名 SKIP
         skip "回退到 CPU" "本机含加速器，需 gate:runtime 档实机演练（${GPU_JSON:0:120}）" ;;

@@ -60,13 +60,13 @@ jobs:
       - name: Assert local audit scripts (own .github SSoT)
         run: |
           set -euo pipefail
-          test -f .github/scripts/ci/quality/gates/g47-commit-audit.sh
+          test -f .github/scripts/quality/gates/g47-commit-audit.sh
           test -f .github/scripts/git/commit-rules.sh
 
       - name: Audit new commits (R1~R9)
         env:
           AIRY_COMMIT_REPO: ${{ github.workspace }}
-        run: bash .github/scripts/ci/quality/gates/g47-commit-audit.sh
+        run: bash .github/scripts/quality/gates/g47-commit-audit.sh
 
       # R6 反查要读基线侧各子模块 gitlink 指向的头文件：gitlink 是独立仓，
       # 主仓检出不含其内容，未初始化时基线不可读、新增符号无法判定（以环境
@@ -75,7 +75,7 @@ jobs:
       - name: Init submodules (baseline reads)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       # 基线侧 gitlink 可能已不在子仓默认分支的可达历史里：子仓谱系重写后
       # 旧 pin 成为悬挂对象，全量克隆同样取不到，R6 便以「基线不可读」判红
@@ -96,4 +96,4 @@ jobs:
       - name: Test debt (R6) and ledger
         env:
           G48_REPO: ${{ github.workspace }}
-        run: bash .github/scripts/ci/quality/gates/g48-test-debt.sh
+        run: bash .github/scripts/quality/gates/g48-test-debt.sh

@@ -43,7 +43,7 @@ jobs:
       - name: Prepare pinned leaf dataset (sdk-python)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk-python
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk-python
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -71,7 +71,7 @@ jobs:
       - name: Prepare pinned leaf dataset (sdk + agentrt)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -123,7 +123,7 @@ jobs:
       - name: Prepare pinned leaf dataset (sdk)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
 
       - uses: actions/setup-go@v5
         with:
@@ -147,7 +147,7 @@ jobs:
       - name: Prepare pinned leaf dataset (sdk)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
 
       - uses: actions/setup-node@v4
         with:
@@ -179,7 +179,7 @@ jobs:
       - name: Prepare pinned leaf dataset (sdk)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk
 
       - name: License and docker definition presence
         # 不强行跑容器测试；至少校验 LICENSE、Dockerfile.* 与 compose 定义存在。

@@ -27,21 +27,35 @@ AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动
 
 门禁与发布共用同一套构建与打包逻辑，避免“两条线各写一份而漂移”。
 
-所有 CI、质量门禁与发布脚本的唯一真源在 `.github/scripts/`（`ci/` 与 `git/`）。
-工作流按快照物化 `tools` 时，通过 `.github/scripts/sync-ci-tools.sh` 将脚本同步到
-兼容位 `tools/scripts/{ci,git}`，不在大伞仓 tools 仓维护第二份副本。
+所有 CI、质量门禁与发布脚本的唯一真源在 `.github/scripts/` 的分层目录中。
+工作流按快照物化 `tools` 时，通过 `.github/scripts/dataset/sync-ci-tools.sh` 将
+`quality/release/verify/pipeline/git` 同步到兼容位 `tools/scripts/{ci,git}`，
+不在大伞仓 tools 仓维护第二份副本。
 
 ## 目录结构
 
 ```
 .github/
 ├── workflows/              # 流水线编排：触发条件 × 任务拓扑
-├── actions/                # 可复用的复合动作（门禁与发布共用）
-├── scripts/                # 流水线脚本唯一真源（ci/ 质量与发布门禁、git/ 提交规则）
+├── actions/                # 可复用的复合动作（一目录一 action.yml，门禁与发布共用）
+├── scripts/                # 流水线脚本唯一真源（按职责分层，根目录零散落文件）
+│   ├── bootstrap/          # 宿主依赖与工具链准备（apt、macOS/gate 依赖）
+│   ├── dataset/            # 输入 pin、子模块、数据集装配与 tools 兼容位同步
+│   ├── checks/             # 工作流策略、门禁调用面、控制面结构等静态检查
+│   ├── reports/            # 失败日志回传与门禁报告
+│   ├── quality/            # quality-gate 编排、标准映射、策略规则、门禁与基线
+│   ├── release/            # 发布构建、打包、干净环境核验、发布与镜像同步
+│   ├── verify/             # SSoT 与契约/安全验证
+│   ├── pipeline/           # 通用 CI build/deploy/test 执行器
+│   └── git/                # 提交规则与本地钩子
 ├── docker/                 # 交叉编译工具链镜像（钉版，qemu 腿使用）
 ├── g1-symbol-baseline.txt  # 公开符号基线（Gate 26 判据输入，SSoT）
 └── README.md               # 本目录唯一的模块说明文档
 ```
+
+`.github/scripts` 根目录不得散落脚本，新增脚本必须归入上述职责目录；
+`check-ci-layout.py` 在 Quality Gates 的 ci-consistency 作业中强制校验目录
+分层、action 清单与引用可达性、脚本路径存在性以及 `.github` 文档边界。
 
 本目录除 `.github/README.md` 外不存放散落说明文档；门禁判据输入（
 `g1-symbol-baseline.txt` 与本目录下的 `degraded-gates.txt` /
@@ -53,11 +67,11 @@ AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动
 
 - **版本真源**：`agent-workload/VERSION`（伞仓根）。本地伞仓构建经
   `../VERSION` 解析；agentrt 独立检出时由 `lf-gate-fixture` 的
-  `agent_workload_sha` pin 触发 `scripts/materialize-version.sh` 物化
+  `agent_workload_sha` pin 触发 `dataset/materialize-version.sh` 物化
   `agent-workload/VERSION`，缺失 fail-closed。
 - **发布正文**：不再维护仓库根 `CHANGELOG.md`。发布 tag 须为 annotated tag，
   注释正文携带 `## 概述` / `## 说明` / `## 其他` 三段；发布链由
-  `scripts/extract-release-notes.sh` 从 tag 注释抽取，已发布版本回退
+  `release/extract-release-notes.sh` 从 tag 注释抽取，已发布版本回退
   `latest/manifest.stable.json` 的 `releases.<version>.notes`。
 
 ### 自动化一览

@@ -44,7 +44,7 @@ retry_cmd() {
         attempt=$((attempt + 1))
     done
     
-    log_error "命令最终失败（已重试$MAX_RETRIES次）: $cmd"
+    log_error "命令最终失败（已重试${MAX_RETRIES}次）: $cmd"
     return 1
 }
 
@@ -208,7 +208,7 @@ main() {
         log_info "========================================="
     else
         log_error "========================================="
-        log_error "依赖安装存在问题（退出码: $EXIT_CODE）"
+        log_error "依赖安装存在问题（退出码: ${EXIT_CODE}）"
         log_info "========================================="
     fi
     

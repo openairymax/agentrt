@@ -16,7 +16,7 @@ items:
     proof: gate44
     thresholds:
     - FILE_MAX_LINES
-    baseline: .github/scripts/ci/quality/gates/g24-file-length-baseline.txt
+    baseline: .github/scripts/quality/gates/g24-file-length-baseline.txt
     standards_docs:
     - 10-coding-style/README.md
     - 10-coding-style/coding_conventions.md
@@ -27,7 +27,7 @@ items:
     mode: ratchet
     owner: quality
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/function-name-baseline.txt
+    baseline: .github/scripts/quality/gates/function-name-baseline.txt
     standards_docs:
     - 01-coding-standards.md
     - 10-coding-style/coding_conventions.md
@@ -40,7 +40,7 @@ items:
     thresholds:
     - STD_FN_MAX_LINES
     - STD_FN_MAX_LOCALS
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
   A4:
@@ -49,7 +49,7 @@ items:
     mode: ratchet
     owner: quality
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/complexity-baseline.txt
+    baseline: .github/scripts/quality/gates/complexity-baseline.txt
     standards_docs:
     - 01-coding-standards.md
     - 10-coding-style/coding_conventions.md
@@ -59,7 +59,7 @@ items:
     mode: ratchet
     owner: quality
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/g26-clone-baseline.txt
+    baseline: .github/scripts/quality/gates/g26-clone-baseline.txt
     standards_docs:
     - 01-coding-standards.md
     - 10-coding-style/coding_conventions.md
@@ -69,7 +69,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 12-license-policy.md
   A7:
@@ -86,7 +86,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 10-coding-style/coding_conventions.md
     - 10-coding-style/C_Cpp_coding_style.md
@@ -105,7 +105,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
     - 09-ssot-registry.md
@@ -118,7 +118,7 @@ items:
     thresholds:
     - STD_FN_NAME_MAX
     - STD_FN_ACTION_MAX
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
     - 10-coding-style/C_Cpp_coding_style.md
@@ -132,7 +132,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
   A13:
@@ -141,7 +141,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
   A14:
@@ -150,7 +150,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
   A15:
@@ -167,7 +167,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
   A17:
@@ -176,7 +176,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
     - 90-terminology.md
@@ -186,7 +186,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
   A19:
@@ -195,7 +195,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 01-coding-standards.md
   A20:
@@ -317,7 +317,7 @@ items:
     mode: ratchet
     owner: quality
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/port-coord-baseline.txt
+    baseline: .github/scripts/quality/gates/port-coord-baseline.txt
     standards_docs:
     - 10-coding-style/scripting_coding_style.md
     - 30-runtime-interfaces/runtime_interfaces.md
@@ -327,7 +327,7 @@ items:
     mode: ratchet
     owner: quality
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/port-coord-baseline.txt
+    baseline: .github/scripts/quality/gates/port-coord-baseline.txt
     standards_docs:
     - 30-runtime-interfaces/runtime_interfaces.md
     - 40-integration/integration.md
@@ -337,7 +337,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 09-ssot-registry.md
     - 120-cross-project-code-sharing.md
@@ -437,7 +437,7 @@ items:
     mode: ratchet
     owner: quality
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/g26-clone-baseline.txt
+    baseline: .github/scripts/quality/gates/g26-clone-baseline.txt
     standards_docs:
     - 120-cross-project-code-sharing.md
   B24:
@@ -578,7 +578,7 @@ items:
     mode: ratchet
     owner: quality
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs:
     - 09-ssot-registry.md
     - 05-development-process.md
@@ -603,7 +603,7 @@ items:
     mode: ratchet
     owner: runtime
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/g24-file-length-baseline.txt
+    baseline: .github/scripts/quality/gates/g24-file-length-baseline.txt
     standards_docs: []
   J3:
     title: 函数名≤15字节
@@ -611,7 +611,7 @@ items:
     mode: ratchet
     owner: runtime
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/function-name-baseline.txt
+    baseline: .github/scripts/quality/gates/function-name-baseline.txt
     standards_docs: []
   J4:
     title: 复杂度与重复率棘轮
@@ -619,7 +619,7 @@ items:
     mode: ratchet
     owner: runtime
     proof: gate44
-    baseline: .github/scripts/ci/quality/gates/complexity-baseline.txt
+    baseline: .github/scripts/quality/gates/complexity-baseline.txt
     standards_docs: []
   J5:
     title: 文件头规范
@@ -627,7 +627,7 @@ items:
     mode: ratchet
     owner: runtime
     proof: selftest
-    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    baseline: .github/scripts/quality/standards-policy-baseline.json
     standards_docs: []
   J6:
     title: 需求来源评审
@@ -750,7 +750,7 @@ items:
     standards_docs: []
   J20:
     title: 告警到期转阻断
-    gate: script:.github/scripts/ci/quality/standards-coverage-check.py
+    gate: script:.github/scripts/quality/standards-coverage-check.py
     mode: block
     owner: quality
     proof: selftest

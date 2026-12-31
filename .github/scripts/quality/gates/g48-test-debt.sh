@@ -15,7 +15,11 @@ set -uo pipefail
 export LC_ALL=C
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT="${G48_ROOT:-$(cd "${SCRIPT_DIR}/../../../../.." && pwd)}"
+if [ -f "${SCRIPT_DIR}/../../git/commit-rules.sh" ]; then
+    ROOT="${G48_ROOT:-$(cd "${SCRIPT_DIR}/../../../.." && pwd)}"
+else
+    ROOT="${G48_ROOT:-$(cd "${SCRIPT_DIR}/../../../../.." && pwd)}"
+fi
 REPO="${G48_REPO:-${ROOT}/agent-workload/agentrt}"
 PY="${SCRIPT_DIR}/../src/test_debt.py"
 

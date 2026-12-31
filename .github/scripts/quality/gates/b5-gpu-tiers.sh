@@ -55,9 +55,9 @@ L0=PASS
 case "$VERDICT" in r1|r2|r3) ;; *) L0=FAIL ;; esac
 [ "$DEVICES" -ge 0 ] 2>/dev/null || L0=FAIL
 if [ "$L0" = PASS ]; then
-    pass "L0 抽象/探测/降级（verdict=$VERDICT devices=$DEVICES）"
+    pass "L0 抽象/探测/降级（verdict=$VERDICT devices=${DEVICES}）"
 else
-    fail "L0 抽象/探测/降级" "gpu 快照不合法（verdict=$VERDICT）"
+    fail "L0 抽象/探测/降级" "gpu 快照不合法（verdict=${VERDICT}）"
 fi
 
 # ── L1：GPU 后端可完成单次对话（B-2 判据）────────────────────────────────

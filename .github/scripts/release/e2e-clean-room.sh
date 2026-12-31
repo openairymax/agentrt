@@ -83,7 +83,7 @@ for t in gcc cc clang python3 pip3 cargo cmake make git curl; do
     if command -v "$t" >/dev/null 2>&1; then DIRTY="$DIRTY $t"; fi
 done
 if [ -n "$DIRTY" ]; then
-    fail "容器非洁净（存在开发工具链:$DIRTY），等价干净机判定失效"
+    fail "容器非洁净（存在开发工具链:${DIRTY}），等价干净机判定失效"
 fi
 info "洁净通过：无开发工具链"
 
@@ -165,7 +165,7 @@ if [ -n "$PREV" ] && [ -f "$PREV" ]; then
             || fail "U9: airymaxrt update --file 升级失败"
         CUR="$(sed -n 's/^AIRY_VERSION=//p' "$AH/config/install.env" 2>/dev/null | tr -d '"')"
         [ "$(norm "$CUR")" = "$(norm "$NEW_VER")" ] \
-            || fail "U9: 升级版本断言失败（期望 $NEW_VER，实得 $CUR）"
+            || fail "U9: 升级版本断言失败（期望 ${NEW_VER}，实得 ${CUR}）"
         [ -f "$AH/config/user-marker.cfg" ] || fail "U9: 升级后用户配置丢失（config 兼容性失败）"
         [ -f "$AH/data/u9-user-data.txt" ] || fail "U9: 升级后用户数据丢失"
         for _cfg in "$AH"/config/agentrt.yaml "$AH"/config/model.yaml \
@@ -204,7 +204,7 @@ if [ -n "$PREV" ] && [ -f "$PREV" ]; then
         bash "$_FULL" update --rollback || fail "U9: update --rollback 失败"
         CUR="$(sed -n 's/^AIRY_VERSION=//p' "$AH/config/install.env" 2>/dev/null | tr -d '"')"
         [ "$(norm "$CUR")" = "$(norm "$PREV_VER")" ] \
-            || fail "U9: 回滚版本断言失败（期望 $PREV_VER，实得 $CUR）"
+            || fail "U9: 回滚版本断言失败（期望 ${PREV_VER}，实得 ${CUR}）"
         [ -f "$AH/config/user-marker.cfg" ] || fail "U9: 回滚后用户配置丢失"
         [ -f "$AH/data/u9-user-data.txt" ] || fail "U9: 回滚后用户数据丢失"
         for _cfg in "$AH"/config/agentrt.yaml "$AH"/config/model.yaml \
@@ -321,12 +321,12 @@ JOB_ID="$(printf '%s' "$EXEC" \
 [ -n "$JOB_ID" ] || fail "R17: execute_tool 未回带 job_id（作业台账未建）"
 JOBF="$AH/data/agentrt/jobs/$JOB_ID.json"
 [ -f "$JOBF" ] || fail "R17: 作业台账未落盘: $JOBF"
-grep -q 'fs_list' "$JOBF" || fail "R17: 台账未记录 tool_id（$JOBF）"
+grep -q 'fs_list' "$JOBF" || fail "R17: 台账未记录 tool_id（${JOBF}）"
 AUD="$AH/data/agentrt/logs/daemon_audit.log"
 [ -f "$AUD" ] || fail "R17: 审计日志未落盘: $AUD"
 grep 'operation=tool_execute' "$AUD" | grep -q 'resource=fs_list' \
-    || fail "R17: 审计缺 tool_execute/fs_list 记录（$AUD）"
-info "工具链路通过: fs_list job_id=$JOB_ID（台账+审计双面落盘）"
+    || fail "R17: 审计缺 tool_execute/fs_list 记录（${AUD}）"
+info "工具链路通过: fs_list job_id=${JOB_ID}（台账+审计双面落盘）"
 
 # 4b-3 run_stream：CLI 事件出口 → gateway /api/v1/agent/run/stream →
 # agent_d task_submit_stream。断言帧头 schema==1、payload 键在（信封为
@@ -389,8 +389,8 @@ while IFS= read -r L; do
 done <<EOF
 $(grep '^  {"path":' "$MF")
 EOF
-[ "$CNT" -ge 20 ] || fail "A-2: 清单条目过少（$CNT），未覆盖安装面"
-info "清单逐件校验通过: $REL，$CNT 件"
+[ "$CNT" -ge 20 ] || fail "A-2: 清单条目过少（${CNT}），未覆盖安装面"
+info "清单逐件校验通过: ${REL}，$CNT 件"
 
 DATAF="$AH/data/e2e-keep.txt"
 mkdir -p "$AH/data" && echo keep > "$DATAF"

@@ -44,7 +44,7 @@ jobs:
       - name: Prepare pinned leaf dataset (sdk + agentrt)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -96,7 +96,7 @@ jobs:
       - name: Prepare pinned leaf dataset (sdk + agentrt)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" sdk agentrt
 
       - uses: dtolnay/rust-toolchain@stable
 

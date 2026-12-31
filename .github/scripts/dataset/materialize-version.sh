@@ -10,7 +10,7 @@
 # agent-workload/VERSION，保持与钉定快照同源。缺失即 fail-closed。
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$root"
 
 for cand in "${AIRY_RT_VERSION_FILE:-}" "$root/../VERSION" "$root/agent-workload/VERSION" "$root/VERSION"; do

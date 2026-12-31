@@ -15,9 +15,9 @@
 # 避免匿名 404（与伞仓方案一致，见原 init-submodules.sh）。
 #
 # 用法（保持伞仓 workflow 的调用形式不变，脚本内部按参数重映射）：
-#   bash .github/scripts/init-submodules.sh agent-workload
+#   bash .github/scripts/dataset/init-submodules.sh agent-workload
 #        → 仅初始化 6 个叶子子模块（build-test / codegen-check 用）。
-#   bash .github/scripts/init-submodules.sh agent-workload tools
+#   bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 #        → 初始化叶子 + 补齐 release 打包所需的 sibling 数据到历史相对路径：
 #          tools/（发布/签名脚本、bootstrap、config 模板）、
 #          agent-workload/{sdk,ecosystem,products}（TUI 源、Python 运行时、
@@ -255,7 +255,7 @@ if [ "$want_layout" = true ]; then
   # CI 真源在本仓 .github/scripts；发布/装配腿仍按 _tools/scripts/{ci,git}
   # 兼容位取脚本。每次物化后覆盖同步，避免消费到 tools 仓旧副本。
   if [ -d _tools ]; then
-    bash "$PWD/.github/scripts/sync-ci-tools.sh" "$PWD/_tools" "$PWD/.github/scripts" || rc=1
+    bash "$PWD/.github/scripts/dataset/sync-ci-tools.sh" "$PWD/_tools" "$PWD/.github/scripts" || rc=1
   fi
   mkdir -p agent-workload
   clone_sibling ecosystem agent-workload/ecosystem || rc=1
@@ -274,7 +274,7 @@ if [ "$want_layout" = true ]; then
   done
 fi
 
-bash .github/scripts/materialize-version.sh || rc=1
+bash .github/scripts/dataset/materialize-version.sh || rc=1
 
 echo "--- submodule status ---"
 git submodule status --recursive | sed 's/^/  /' | head -80

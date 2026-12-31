@@ -50,10 +50,10 @@ jobs:
       - name: Prepare vendor credentials
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh netrc-only
+        run: bash .github/scripts/dataset/init-submodules.sh netrc-only
 
       - name: Install gate dependencies
-        run: bash .github/scripts/install-gate-deps.sh
+        run: bash .github/scripts/bootstrap/install-gate-deps.sh
 
       - name: Resolve pointer-chain snapshot
         env:
@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           hub="$RUNNER_TEMP/airymaxpin/airymaxhub"
           mkdir -p "$RUNNER_TEMP/airymaxpin"
-          bash .github/scripts/resolve-input-pins.sh selftest
+          bash .github/scripts/dataset/resolve-input-pins.sh selftest
           git clone -q --filter=blob:none --no-checkout \
             https://github.com/openairymax/airymaxhub.git "$hub" \
             || { echo "::error::umbrella unavailable, the declared batch is unpinnable"; exit 1; }
@@ -76,7 +76,7 @@ jobs:
           fi
           # 七行快照：agentrt 也在其中。少一行即等于「判的批次」与「声明的
           # 批次」不是同一个组合（解析器对缺 gitlink 一律拒绝产出）。
-          bash .github/scripts/resolve-input-pins.sh --with-agentrt \
+          bash .github/scripts/dataset/resolve-input-pins.sh --with-agentrt \
             "$hub" "$RUNNER_TEMP/airy-pins.tsv" ${rev:+"$rev"}
           if [ -n "$rev" ]; then
             printf '%s\n' "$rev" > "$RUNNER_TEMP/airy-hub.rev"
@@ -94,8 +94,8 @@ jobs:
           set -euo pipefail
           UMB="$RUNNER_TEMP/airymaxhub"
           # 取料来源自证：同一 sha 在一端可达、另一端滞后，结论不能因此改变。
-          bash .github/scripts/apply-input-pins.sh selftest
-          bash .github/scripts/assemble-gate-dataset.sh \
+          bash .github/scripts/dataset/apply-input-pins.sh selftest
+          bash .github/scripts/dataset/assemble-gate-dataset.sh \
             "$RUNNER_TEMP/airy-pins.tsv" "$UMB"
           # 钉定快照里的 agentrt 也要展开叶子仓：Gate 1 编译与十余门直接读
           # atoms/commons/daemons/... 的源码；空树会让整批以「文件不存在」
@@ -120,8 +120,8 @@ jobs:
       - name: Check fixture pins against declared batch
         run: |
           set -euo pipefail
-          bash .github/scripts/check-fixture-pins.sh --selftest
-          bash .github/scripts/check-fixture-pins.sh \
+          bash .github/scripts/checks/check-fixture-pins.sh --selftest
+          bash .github/scripts/checks/check-fixture-pins.sh \
             "$RUNNER_TEMP/airymaxhub/agent-workload/agentrt" \
             --pins-tsv "$RUNNER_TEMP/airy-pins.tsv"
 
@@ -132,7 +132,7 @@ jobs:
           set -euo pipefail
           UMB="$RUNNER_TEMP/airymaxhub"
           # 门禁真源是钉定 agentrt 自己的 .github/scripts，覆盖到数据集兼容位。
-          bash "$UMB/agent-workload/agentrt/.github/scripts/sync-ci-tools.sh" \
+          bash "$UMB/agent-workload/agentrt/.github/scripts/dataset/sync-ci-tools.sh" \
             "$UMB/tools" "$UMB/agent-workload/agentrt/.github/scripts"
           set +e
           log=/tmp/chain-gate.log
@@ -152,7 +152,7 @@ jobs:
           rc=$?
           printf '# exit code: %s\n' "$rc" >> "$log"
           if [ $rc -ne 0 ]; then
-            python3 .github/scripts/gate-report.py --log "$log" --annotate
+            python3 .github/scripts/reports/gate-report.py --log "$log" --annotate
             echo "::error::chain gates FAILED rc=$rc"
           fi
           grep -vE 'libselinux\.so\.1: no version information' "$log" \
@@ -164,7 +164,7 @@ jobs:
         run: |
           [ -f /tmp/chain-gate.log ] || exit 0
           report="${RUNNER_TEMP}/chain-gate-report.json"
-          python3 .github/scripts/gate-report.py \
+          python3 .github/scripts/reports/gate-report.py \
             --log /tmp/chain-gate.log \
             --markdown "$GITHUB_STEP_SUMMARY" \
             --json "$report"

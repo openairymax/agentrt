@@ -44,7 +44,7 @@ jobs:
       - name: Assert gate workflows green at this commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash .github/scripts/assert-ci-green.sh "$GITHUB_SHA"
+        run: bash .github/scripts/checks/assert-ci-green.sh "$GITHUB_SHA"
 
       # 子模块指针先于装配验证可达性：release 检出按 gitlink 精确取 SHA，
       # 未推送的指针只会以 checkout "not our ref" 的形式暴露，日志中无编译
@@ -56,7 +56,7 @@ jobs:
       - name: Assert submodule pins are published
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/check-submodule-pins.sh
+        run: bash .github/scripts/checks/check-submodule-pins.sh
 
   # Linux x86-64：container ubuntu:20.04 保证 glibc 2.31 基线（覆盖
   # Ubuntu 20.04+/Debian 11+/Pi OS Bullseye+）。平台命名规范：
@@ -102,13 +102,13 @@ jobs:
               cmake --install "$BUILD_DIR"
               # Rust TUI（SSoT：build-tui.sh 收敛 header 注入 + cargo 缺失兜底；
               # x86-64 为门禁产品腿，TUI 属 REQUIRED_SUBTREE，fail-hard）
-              AIRY_TUI_FAIL_HARD=1 bash /src/.github/scripts/build-tui.sh agent-workload/sdk/tui "$STAGE_DIR/bin"
+              AIRY_TUI_FAIL_HARD=1 bash /src/.github/scripts/release/build-tui.sh agent-workload/sdk/tui "$STAGE_DIR/bin"
               # Python 运行时依赖（完全体包 lib/，fail-closed：子树缺失即腿失败，
               # 发布预检仅作兜底）
-              bash /src/.github/scripts/copy-python-runtime.sh "$STAGE_DIR" \
+              bash /src/.github/scripts/release/copy-python-runtime.sh "$STAGE_DIR" \
                 || { echo "::error::python 运行时五子树拷贝失败（lib/ 完整性必需）"; exit 1; }
               # 完全体 finalize：容器内收集运行时 .so + fail-closed 校验
-              bash /src/.github/scripts/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
+              bash /src/.github/scripts/release/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
           # D-18 RISC-V 口径裁决（0.1.21 P1-11 结项）：保留「硬门禁 + 发制品」，
           # 不改为 canary。理由三条：① 本腿是零 QEMU 依赖的确定性交叉构建，
           # 末尾 qemu-user 冒烟对最终 ELF 做可执行验证，失败必为真回归；
@@ -136,7 +136,7 @@ jobs:
               # 端口全 IP 连接超时（riscv64 与 x86-32 两腿各 rc=100）。脚本
               # 按 azure（runner 所在云的全镜像）→ 官方 archive 顺序探活，
               # 两者皆不可达才判红；镜像只换主机名，pocket 口径不变。
-              bash /src/.github/scripts/apt-mirror-focal.sh --install \
+              bash /src/.github/scripts/bootstrap/apt-mirror-focal.sh --install \
                 build-essential make perl curl ca-certificates xz-utils file \
                 python3 python3-pip pkg-config git \
                 gcc-riscv64-linux-gnu g++-riscv64-linux-gnu qemu-user-static
@@ -193,13 +193,13 @@ jobs:
               cp -f /tmp/tui-target-riscv/riscv64gc-unknown-linux-gnu/release/agentrt-tui "$STAGE_DIR/bin/" \
                 || { echo "::error::[riscv-64] TUI 产物缺失"; exit 1; }
               # Python 运行时依赖（完全体包 lib/，fail-closed）
-              bash /src/.github/scripts/copy-python-runtime.sh "$STAGE_DIR" \
+              bash /src/.github/scripts/release/copy-python-runtime.sh "$STAGE_DIR" \
                 || { echo "::error::python 运行时五子树拷贝失败（lib/ 完整性必需）"; exit 1; }
               # 完全体 finalize：readelf + sysroot 走交叉收集（宿主 ldd 无法分析
               # 异架构 ELF；系统核心库由目标机提供，不入包）。
               READELF=/usr/bin/riscv64-linux-gnu-readelf
               [ -x "$READELF" ] || READELF="$TC/root/usr/bin/riscv64-linux-gnu-readelf"
-              bash /src/.github/scripts/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools \
+              bash /src/.github/scripts/release/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools \
                 "$READELF" "$TC/sysroot"
               # qemu-user 冒烟：产物必须可执行。-L 指向 overlay 根——riscv64
               # 目标 ELF 的 PT_INTERP 是 /lib/ld-linux-riscv64-lp64d.so.1，而
@@ -228,7 +228,7 @@ jobs:
             tui_platform: 'linux/amd64'
             tui_cross: |
               set -euo pipefail
-              bash /src/.github/scripts/apt-mirror-focal.sh --install gcc-multilib
+              bash /src/.github/scripts/bootstrap/apt-mirror-focal.sh --install gcc-multilib
               curl --proto =https --tlsv1.2 -sSf --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal
               export PATH="$HOME/.cargo/bin:$PATH"
               rustup target add i686-unknown-linux-gnu
@@ -259,11 +259,11 @@ jobs:
               cmake --build "$BUILD_DIR" -j"${AIRY_JOBS:-$(nproc)}"
               cmake --install "$BUILD_DIR"
               # Python 运行时依赖（完全体包 lib/，fail-closed）
-              bash /src/.github/scripts/copy-python-runtime.sh "$STAGE_DIR" \
+              bash /src/.github/scripts/release/copy-python-runtime.sh "$STAGE_DIR" \
                 || { echo "::error::python 运行时五子树拷贝失败（lib/ 完整性必需）"; exit 1; }
               # 完全体 finalize：容器内收集运行时 .so + fail-closed 校验（host
               # 无 /usr/local 自编译库，收集必 not found；.collected 不入包）
-              bash /src/.github/scripts/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
+              bash /src/.github/scripts/release/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
           - leg: arm-32
             runner: ubuntu-24.04-arm
             image: ghcr.io/openairymax/agentrt-qemu-toolchain:arm32-20260906-1@sha256:2a661a6c33f69e00e2210e12ce185f82355218427fecfcf2ba2e75e8163d6477
@@ -283,7 +283,7 @@ jobs:
               # /usr/arm-linux-gnueabihf/include）缺席时，gcc 的 stdint.h
               # fallback 宿主头会令含 C 代码的 crate（如 ring）编译 fatal，
               # arm-32 包 TUI 静默缺失。显式补 cross C 库头。
-              bash /src/.github/scripts/apt-mirror-focal.sh --install \
+              bash /src/.github/scripts/bootstrap/apt-mirror-focal.sh --install \
                 gcc-arm-linux-gnueabihf libc6-dev-armhf-cross
               curl --proto =https --tlsv1.2 -sSf --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal
               export PATH="$HOME/.cargo/bin:$PATH"
@@ -311,11 +311,11 @@ jobs:
               cmake --build "$BUILD_DIR" -j"${AIRY_JOBS:-$(nproc)}"
               cmake --install "$BUILD_DIR"
               # Python 运行时依赖（完全体包 lib/，fail-closed）
-              bash /src/.github/scripts/copy-python-runtime.sh "$STAGE_DIR" \
+              bash /src/.github/scripts/release/copy-python-runtime.sh "$STAGE_DIR" \
                 || { echo "::error::python 运行时五子树拷贝失败（lib/ 完整性必需）"; exit 1; }
               # 完全体 finalize：容器内收集运行时 .so + fail-closed 校验（host
               # 无 /usr/local 自编译库，收集必 not found；.collected 不入包）
-              bash /src/.github/scripts/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
+              bash /src/.github/scripts/release/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
           - leg: arm-64
             runner: ubuntu-24.04-arm
             image: ghcr.io/openairymax/agentrt-qemu-toolchain:arm64-20260906-1@sha256:598a269f97744d81d80c67ffd7516f7f79ad33b8bc904346a56a5c31d3dbc146
@@ -354,11 +354,11 @@ jobs:
               cp -f /tmp/tui-target/release/agentrt-tui "$STAGE_DIR/bin/" \
                 || { echo "::error::[arm-64] TUI 产物缺失"; exit 1; }
               # Python 运行时依赖（完全体包 lib/，fail-closed）
-              bash /src/.github/scripts/copy-python-runtime.sh "$STAGE_DIR" \
+              bash /src/.github/scripts/release/copy-python-runtime.sh "$STAGE_DIR" \
                 || { echo "::error::python 运行时五子树拷贝失败（lib/ 完整性必需）"; exit 1; }
               # 完全体 finalize：容器内收集运行时 .so + fail-closed 校验（host
               # 无 /usr/local 自编译库，收集必 not found；.collected 不入包）
-              bash /src/.github/scripts/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
+              bash /src/.github/scripts/release/finalize-linux-libs.sh "$STAGE_DIR" /src/_tools
     env:
       AIRY_JOBS: ${{ matrix.airy_jobs }}
     steps:
@@ -371,7 +371,7 @@ jobs:
       - name: Init submodules (agent-workload, tools)
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh agent-workload tools
+        run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 
       # 32 位腿的 TUI 交叉构建（64 位腿为空矩阵值，本步跳过）
       - name: Build TUI (cross in toolchain container)
@@ -448,7 +448,7 @@ jobs:
       - name: Init submodules (agent-workload, tools)
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh agent-workload tools
+        run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 
       # 与 build-test.yml 共用同一缓存 key 与安装前缀（跨 workflow 共享，
       # 谁先冷跑谁填充；脚本哈希一改两边同时失效）。
@@ -456,13 +456,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/airy-macos-deps
-          key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/install-macos-deps.sh') }}
+          key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/bootstrap/install-macos-deps.sh') }}
 
       - name: Install build dependencies
         run: |
           # 与 build-test.yml 同源：base keg 断言 + 产品依赖自编译锁版本，
           # 只在 install-macos-deps.sh 内声明一次。
-          bash .github/scripts/install-macos-deps.sh
+          bash .github/scripts/bootstrap/install-macos-deps.sh
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
 
       - name: Configure
@@ -494,10 +494,10 @@ jobs:
       - name: Build TUI + copy Python runtime
         run: |
           # TUI 构建收敛共享脚本（airymax header 注入 + cargo + 部署，见
-          # .github/scripts/build-tui.sh；macOS 为门禁产品腿，fail-hard）
-          AIRY_TUI_FAIL_HARD=1 bash .github/scripts/build-tui.sh agent-workload/sdk/tui "${{ env.STAGE_DIR }}/bin"
+          # .github/scripts/release/build-tui.sh；macOS 为门禁产品腿，fail-hard）
+          AIRY_TUI_FAIL_HARD=1 bash .github/scripts/release/build-tui.sh agent-workload/sdk/tui "${{ env.STAGE_DIR }}/bin"
           # Python 运行时依赖（完全体包 lib/，fail-closed）
-          bash .github/scripts/copy-python-runtime.sh "${{ env.STAGE_DIR }}" \
+          bash .github/scripts/release/copy-python-runtime.sh "${{ env.STAGE_DIR }}" \
             || { echo "::error::python 运行时五子树拷贝失败（lib/ 完整性必需）"; exit 1; }
 
       # macOS dylib 自包含：otool -L 递归收集非系统 dylib 入 lib/，
@@ -561,7 +561,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh agent-workload tools
+        run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 
       # vcpkg 二进制缓存恢复（键与 build-test 同源：由 vcpkg ABI 输入生成，
       # 镜像滚动即换键重建；release 前缀隔离消费面，port 清单差异由
@@ -746,7 +746,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh agent-workload tools
+        run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 
       # vcpkg 二进制缓存与 x64 腿分离（triplet 不同，产物不互通）
       - name: Restore vcpkg binary cache

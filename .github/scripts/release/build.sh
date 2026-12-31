@@ -74,7 +74,7 @@ DIST_DIR="${AIRY_DIST_OUT:-${AIRY_WORKSPACE}/developbuild/agentrt/dist}"
 DIST_REAL="$(realpath -m "$DIST_DIR")"
 case "$DIST_REAL/" in
     "$UMBRELLA"/*)
-        echo "[FAIL] 产物台位于源码区（$DIST_REAL），违反铁律 4.7（BAN-33）。请用 AIRY_DIST_OUT 指向源码区外目录。" >&2
+        echo "[FAIL] 产物台位于源码区（${DIST_REAL}），违反铁律 4.7（BAN-33）。请用 AIRY_DIST_OUT 指向源码区外目录。" >&2
         exit 1 ;;
 esac
 JOBS="${AIRY_BUILD_JOBS:-$(nproc 2>/dev/null || echo 4)}"

@@ -79,7 +79,7 @@ case "$HOST_OS/$HOST_ARCH" in
 esac
 for p in $NINE; do
     if [ "$p" = "$NATIVE" ]; then
-        pass "九平台构建 $p（本机原生，依赖面已判）"
+        pass "九平台构建 ${p}（本机原生，依赖面已判）"
     else
         skip "九平台构建 $p" "本机 ${HOST_OS}/${HOST_ARCH} 无该平台构建腿，由 release.yml 对应腿承担"
     fi

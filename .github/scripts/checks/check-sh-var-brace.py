@@ -22,7 +22,7 @@ import re
 import sys
 
 NAME = re.compile(rb"\$([A-Za-z_][A-Za-z0-9_]*)")
-GLOBS = ("scripts/*.sh", "scripts/*.ps1", ".github/scripts/*.sh")
+GLOBS = ("scripts/**/*.sh", "scripts/**/*.ps1", ".github/scripts/**/*.sh")
 
 BAD = b'echo "\xe8\x85\xbf$home\xef\xbc\x89"\n'
 GOOD = b'echo "\xe8\x85\xbf${home}\xef\xbc\x89"\n'

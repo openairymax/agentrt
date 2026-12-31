@@ -17,9 +17,15 @@ set -uo pipefail
 export LC_ALL=C
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT="${G47_ROOT:-$(cd "${SCRIPT_DIR}/../../../../.." && pwd)}"
-RULES="${G47_RULES:-${SCRIPT_DIR}/../../../git/commit-rules.sh}"
-SURVEY="${G47_SURVEY:-${SCRIPT_DIR}/../../../git/commit-survey.sh}"
+if [ -f "${SCRIPT_DIR}/../../git/commit-rules.sh" ]; then
+    ROOT="${G47_ROOT:-$(cd "${SCRIPT_DIR}/../../../.." && pwd)}"
+    GIT_DIR="${SCRIPT_DIR}/../../git"
+else
+    ROOT="${G47_ROOT:-$(cd "${SCRIPT_DIR}/../../../../.." && pwd)}"
+    GIT_DIR="${SCRIPT_DIR}/../../../git"
+fi
+RULES="${G47_RULES:-${GIT_DIR}/commit-rules.sh}"
+SURVEY="${G47_SURVEY:-${GIT_DIR}/commit-survey.sh}"
 REPO="${AIRY_COMMIT_REPO:-${ROOT}/agent-workload/agentrt}"
 BASE="${AIRY_COMMIT_BASE:-}"
 

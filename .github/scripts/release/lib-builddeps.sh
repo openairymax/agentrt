@@ -98,7 +98,7 @@ if [ -n "$CROSS_TRIPLE" ]; then
     # .pc 放在 lib/<triple>/pkgconfig，DIR 形态会退化为裸 -L 猜测。裸形态
     # 走 pkg-config，由上面的 PKG_CONFIG_LIBDIR 精确指向 sysroot。
     OSSL_CFG="--with-openssl"
-    echo "[builddeps] 交叉模式 $CROSS_TRIPLE：prefix=$PREFIX libdir=lib/$CROSS_TRIPLE"
+    echo "[builddeps] 交叉模式 ${CROSS_TRIPLE}：prefix=$PREFIX libdir=lib/$CROSS_TRIPLE"
 else
     PREFIX="/usr/local"
     DEPS_LIBDIR="$PREFIX/lib"

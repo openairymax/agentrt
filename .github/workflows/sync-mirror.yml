@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 30
     steps:
       # 不检出子模块：子模块镜像仓由本工作流创建/更新，检出即循环
-      # 依赖；子模块数据源为 atomgit，见 .github/scripts/sync-mirror.sh。
+      # 依赖；子模块数据源为 atomgit，见 .github/scripts/release/sync-mirror.sh。
       # persist-credentials:false：本步之后所有网络操作走 URL 内嵌
       # PAT / 匿名 HTTPS，不需要保留凭据。
       - name: Checkout (no submodules)
@@ -56,4 +56,4 @@ jobs:
         # （atoms/commons/daemons/gateway/heapstore/protocols）及 sibling 数据仓
         # （含 §254a 迁出的 products/cupolas）从 atomgit(SSoT) 同步到
         # GitHub / Gitee 镜像。
-        run: bash .github/scripts/sync-mirror.sh
+        run: bash .github/scripts/release/sync-mirror.sh

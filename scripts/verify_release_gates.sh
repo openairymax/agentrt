@@ -1861,7 +1861,7 @@ case "$(sdk_ready; echo $?)" in
 esac
 
 _mch="$ROOT/.github/workflows/macos-clean-host.yml"
-_mchk="$ROOT/.github/scripts/verify-macos-clean-host.sh"
+_mchk="$ROOT/.github/scripts/release/verify-macos-clean-host.sh"
 if [ -f "$_mch" ] && [ -f "$_mchk" ] \
     && grep -Eq 'macos-(latest|15)' "$_mch" \
     && grep -qF 'macos-15-intel' "$_mch" \

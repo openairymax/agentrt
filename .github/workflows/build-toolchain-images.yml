@@ -111,7 +111,7 @@ jobs:
         if: steps.filter.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh tools
+        run: bash .github/scripts/dataset/init-submodules.sh tools
 
       # 镜像 tag：手动指定 → 用之（钉版）；push/留空 → auto-<run_number>。
       - name: Resolve image tag

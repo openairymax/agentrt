@@ -3,7 +3,7 @@
 #
 # Windows 专属用例名单（用例注册面契约的例外面）
 #
-# 契约见 .github/scripts/check-test-parity.sh：windows 的用例集合必须是
+# 契约见 .github/scripts/checks/check-test-parity.sh：windows 的用例集合必须是
 # linux 的子集。此文件只放「Windows 有、POSIX 没有且合理」的用例——即
 # 验证 Windows 独有语义的那几例。放进来的每一条都要能被解释，否则应当
 # 改的是测试本身而不是名单：名单是例外登记，不是放行通道。

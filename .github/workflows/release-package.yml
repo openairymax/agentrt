@@ -73,7 +73,7 @@ jobs:
       - name: Init submodules (agent-workload, tools)
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh agent-workload tools
+        run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -146,10 +146,10 @@ jobs:
           VERSION="${{ env.VERSION }}"
           IS_RC=0; case "$VERSION" in *-rc*) IS_RC=1 ;; esac
           NOTES_FILE="dist/notes.txt"
-          bash .github/scripts/extract-release-notes.sh "$VERSION" tag "$NOTES_FILE"
+          bash .github/scripts/release/extract-release-notes.sh "$VERSION" tag "$NOTES_FILE"
           # 结构判定（三段 / 段行数 / 总行数）只在这里实现一次：
           # 发布预检与发布期的本步共用同一脚本。
-          bash .github/scripts/check-release-notes.sh "$NOTES_FILE"
+          bash .github/scripts/checks/check-release-notes.sh "$NOTES_FILE"
           if [ "$IS_RC" = 1 ] && ! grep -q '候选版本' dist/notes.txt; then
             echo "候选版本（RC）：仅供测试与预览，生产部署请等待正式版。" >> dist/notes.txt
           fi
@@ -215,7 +215,7 @@ jobs:
       - name: Init submodules (tools)
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh tools
+        run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Download release-dist
         uses: actions/download-artifact@v4
@@ -359,12 +359,12 @@ jobs:
       - name: Init submodules (tools)
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh tools
+        run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Install gpg + cosign
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y -qq --no-install-recommends gnupg
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y -qq --no-install-recommends gnupg
           # cosign 钉版 v2.6.5（与发布台一致，SSoT）：latest（≥2.7）已强制
           # --new-bundle-format，废弃 --output-signature，会导致
           # "must specify --bundle" 发布失败。

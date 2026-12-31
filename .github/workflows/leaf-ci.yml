@@ -13,7 +13,7 @@ name: Leaf CI
 #                          Build & Test 结论（定时/dispatch 面）
 #
 # 取料不跟叶仓 tip：统一按伞仓（airymaxhub）gitlink 链解析出的钉定快照
-# （.github/scripts/leaf-dataset.sh 复用 resolve-input-pins.sh /
+# （.github/scripts/dataset/leaf-dataset.sh 复用 resolve-input-pins.sh /
 # apply-input-pins.sh），与 quality-gate 同一份指针权威。
 #
 # 触发面注记：叶仓已无自身流水线，其新提交经镜像同步与伞仓指针推进后才
@@ -52,7 +52,7 @@ jobs:
       - name: Prepare pinned leaf dataset (ecosystem)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" ecosystem
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" ecosystem
 
       - name: Compile all modules (syntax gate)
         working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem
@@ -136,7 +136,7 @@ jobs:
       - name: Prepare pinned leaf dataset (ecosystem + sdk-python)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" ecosystem sdk-python
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" ecosystem sdk-python
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -184,7 +184,7 @@ jobs:
       - name: Prepare pinned leaf dataset (products)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" products
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" products
 
       - name: Modules must be non-empty (fail-closed)
         # memoryrovol 为 atomgit-only 模块（未镜像到 GitHub），pin 定的树里
@@ -232,7 +232,7 @@ jobs:
       - name: Prepare pinned leaf dataset (products)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/leaf-dataset.sh "$RUNNER_TEMP/leaf" products
+        run: bash .github/scripts/dataset/leaf-dataset.sh "$RUNNER_TEMP/leaf" products
 
       - name: License check (MemoryRovol — SPHARX Commercial EULA)
         # memoryrovol 是 atomgit-only 叶仓，不随 GitHub 镜像物化；按 products
@@ -323,7 +323,7 @@ jobs:
 
           export AIRY_COMMIT_REPO="$daemons_dir"
           if [ -n "$base" ]; then export AIRY_COMMIT_BASE="$base"; fi
-          bash "$GITHUB_WORKSPACE/.github/scripts/ci/quality/gates/g47-commit-audit.sh"
+          bash "$GITHUB_WORKSPACE/.github/scripts/quality/gates/g47-commit-audit.sh"
 
       - name: Assert pin and umbrella verdict (schedule / dispatch)
         # 单一判据：agentrt main 的 daemons gitlink 等于 daemons main 头，

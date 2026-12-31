@@ -70,12 +70,12 @@ jobs:
       # check-version-drift.sh（第二参数即 release-tag），与安装器兜底校验同源。
       - name: Assert tag matches VERSION
         if: startsWith(github.ref, 'refs/tags/v')
-        run: bash .github/scripts/check-version-drift.sh . "${VERSION}"
+        run: bash .github/scripts/checks/check-version-drift.sh . "${VERSION}"
 
       - name: Assert release notes contract
         run: |
-          bash .github/scripts/extract-release-notes.sh "${VERSION}" tag dist/notes.txt
-          bash .github/scripts/check-release-notes.sh dist/notes.txt
+          bash .github/scripts/release/extract-release-notes.sh "${VERSION}" tag dist/notes.txt
+          bash .github/scripts/checks/check-release-notes.sh dist/notes.txt
 
   build:
     needs: [preflight]

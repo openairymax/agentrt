@@ -246,7 +246,7 @@ def check_pub(name, jobs):
 
 def main():
     arg = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    here = pathlib.Path(__file__).resolve().parents[1] / "workflows"
+    here = pathlib.Path(__file__).resolve().parents[2] / "workflows"
     wfdir = (arg.parent if arg and arg.is_file() else arg) if arg else here
 
     docs, alljobs = {}, {}

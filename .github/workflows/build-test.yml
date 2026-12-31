@@ -78,8 +78,8 @@ jobs:
       # ModuleNotFoundError），三腿统一显式契约
       - name: Install build dependencies
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends \
             build-essential cmake ninja-build gcovr \
             libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
             libssl-dev zlib1g-dev libzstd-dev \
@@ -128,8 +128,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
-          [ -f /tmp/linux-configure.log ] && bash .github/scripts/ci-debug-dump.sh "linux configure" "/tmp/linux-configure.log" "linux-build-logs" || true
-          [ -f /tmp/linux-build.log ] && bash .github/scripts/ci-debug-dump.sh "linux build" "/tmp/linux-build.log" "linux-build-logs" || true
+          [ -f /tmp/linux-configure.log ] && bash .github/scripts/reports/ci-debug-dump.sh "linux configure" "/tmp/linux-configure.log" "linux-build-logs" || true
+          [ -f /tmp/linux-build.log ] && bash .github/scripts/reports/ci-debug-dump.sh "linux build" "/tmp/linux-build.log" "linux-build-logs" || true
 
       - name: Upload build logs artifact
         if: failure()
@@ -157,7 +157,7 @@ jobs:
       # 瞬态 flaky 仍按一次 rerun-failed 吸收，但重试整体搬进沙箱内（见
       # scripts/run-isolated-legs.sh 的 leg 子命令）：快照窗口覆盖首轮与
       # rerun 两轮，污染无论发生在哪一轮都判红，用例层 flaky 仍放行。
-      # ctest 调用与失败取证只走 .github/scripts/run-ctest.sh（三平台同源）。
+      # ctest 调用与失败取证只走 .github/scripts/pipeline/run-ctest.sh（三平台同源）。
       - name: Run tests under HOME isolation (tests + tools legs, auto-retry once)
         # 两腿执行与放行规则收进 scripts/run-isolated-legs.sh，macOS 腿共用同一份
         # 实现（此前只有 linux 腿跑隔离判据，macOS 只跑裸 ctest）。
@@ -268,8 +268,8 @@ jobs:
           # 版本漂移判据是发行身份的守门人：判据退化为「永远 rc=0」时，安装器
           # 兜底版本落后 VERSION 也不会有人知道，单文件安装会静默装回旧版。
           # 自证先注入三种漂移形态，再跑真实树。
-          bash .github/scripts/check-version-drift.sh --selftest
-          bash .github/scripts/check-version-drift.sh
+          bash .github/scripts/checks/check-version-drift.sh --selftest
+          bash .github/scripts/checks/check-version-drift.sh
           # 测试可失败门禁（D-06）：main 恒 0 退出的测试单元会把断言失败记成绿。
           # 先注入五种形态（只打印判红、计数退出/闭包致命/SKIP/bench 放行、
           # 基线登记放行），再跑真实树——只跑真实树时「判据被删空」与「判据有效」
@@ -304,9 +304,9 @@ jobs:
               return 0
             fi
             [ -f "$log" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title" "$log" "linux-ctest-logs" || true
+              bash .github/scripts/reports/ci-debug-dump.sh "$title" "$log" "linux-ctest-logs" || true
             [ -f "$rlog" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" "linux-ctest-logs" || true
+              bash .github/scripts/reports/ci-debug-dump.sh "$title rerun" "$rlog" "linux-ctest-logs" || true
           }
           dump_leg tests "linux ctest"
           dump_leg tools "linux ctest tools leg"
@@ -430,7 +430,7 @@ jobs:
             echo "no changed C sources"
             exit 0
           fi
-          echo "$CHANGED" | xargs python3 .github/scripts/changed-file-coverage.py "$XML" || true
+          echo "$CHANGED" | xargs python3 .github/scripts/checks/changed-file-coverage.py "$XML" || true
 
   # ============ canary 可拔插反向构建（V7 双向矩阵） ============
   # 判据（0.1.20 §V7，r23）：「关掉就编不过的件不是件，是耦合」。上面的
@@ -470,8 +470,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo bash .github/scripts/apt-update.sh
-          sudo bash .github/scripts/apt-install.sh -y --no-install-recommends \
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends \
             build-essential cmake ninja-build \
             libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
             libssl-dev zlib1g-dev libzstd-dev \
@@ -594,7 +594,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/airy-macos-deps
-          key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/install-macos-deps.sh') }}
+          key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/bootstrap/install-macos-deps.sh') }}
 
       # PyYAML 显式声明：门禁 AI1 组解析 CI YAML 硬依赖（macOS #355
       # 实证 ModuleNotFoundError）；brew python 为 externally-managed，
@@ -602,7 +602,7 @@ jobs:
       # 联网（幂等，不因镜像已预装而每次重装）
       - name: Install build dependencies (macOS)
         run: |
-          bash .github/scripts/install-macos-deps.sh
+          bash .github/scripts/bootstrap/install-macos-deps.sh
           python3 -c 'import yaml' 2>/dev/null \
             || python3 -m pip install --break-system-packages pyyaml
 
@@ -648,8 +648,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
-          [ -f /tmp/macos-configure.log ] && bash .github/scripts/ci-debug-dump.sh "macos configure" "/tmp/macos-configure.log" "macos-build-logs" || true
-          [ -f /tmp/macos-build.log ] && bash .github/scripts/ci-debug-dump.sh "macos build" "/tmp/macos-build.log" "macos-build-logs" || true
+          [ -f /tmp/macos-configure.log ] && bash .github/scripts/reports/ci-debug-dump.sh "macos configure" "/tmp/macos-configure.log" "macos-build-logs" || true
+          [ -f /tmp/macos-build.log ] && bash .github/scripts/reports/ci-debug-dump.sh "macos build" "/tmp/macos-build.log" "macos-build-logs" || true
 
       - name: Upload build logs artifact
         if: failure()
@@ -701,9 +701,9 @@ jobs:
               return 0
             fi
             [ -f "$log" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title" "$log" "macos-ctest-logs" || true
+              bash .github/scripts/reports/ci-debug-dump.sh "$title" "$log" "macos-ctest-logs" || true
             [ -f "$rlog" ] &&
-              bash .github/scripts/ci-debug-dump.sh "$title rerun" "$rlog" "macos-ctest-logs" || true
+              bash .github/scripts/reports/ci-debug-dump.sh "$title rerun" "$rlog" "macos-ctest-logs" || true
           }
           dump_leg tests "macos ctest"
           dump_leg tools "macos ctest tools leg"
@@ -841,7 +841,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/ci-debug-dump.sh "windows build" "$RUNNER_TEMP/build.log" "windows-ctest-logs"
+        run: bash .github/scripts/reports/ci-debug-dump.sh "windows build" "$RUNNER_TEMP/build.log" "windows-ctest-logs"
 
       # 构建期 vcpkg applocal 已在根 CMakeLists 关闭（每目标 POST_BUILD 在
       # 共享输出目录并发改写同名 DLL → MSB3075 "Access is denied."）。测试
@@ -866,7 +866,7 @@ jobs:
           {
             bash scripts/gate_home_isolate.sh selftest --verdict-dir "${VDIR}"
             bash scripts/gate_home_isolate.sh run --leg tests --verdict-dir "${VDIR}" -- \
-              bash .github/scripts/run-ctest.sh --tag windows --config Release --log "${LOG}"
+              bash .github/scripts/pipeline/run-ctest.sh --tag windows --config Release --log "${LOG}"
           } 2>&1 | tee "$(cygpath -u "${RUNNER_TEMP}")/ctest-step.log"
 
       # A-5 在 Windows 上补判据：输出泵本轮起两端同源（首个字节才建 .out），
@@ -966,7 +966,7 @@ jobs:
           "triage done $(Get-Date -Format o)" | Add-Content $log
           # 无论是否拿到栈都整段落 ci-debug issue（无栈也有排查说明）；
           # exit 0 保证该步骤不额外报红。
-          bash .github/scripts/ci-debug-dump.sh "windows ctest triage" $log "windows-ctest-logs"
+          bash .github/scripts/reports/ci-debug-dump.sh "windows ctest triage" $log "windows-ctest-logs"
           exit 0
       # 构建失败时没有测试二进制，--rerun-failed 会退化成跑全量再用 240s
       # 单测超时逐个拖死，把 job 顶到 90 分钟护栏才收场（实测一次）。判据
@@ -986,11 +986,11 @@ jobs:
           if (-not (Test-Path $failLog)) {
             "no LastTestsFailed.log under ${{ env.BUILD_DIR }}/Testing/Temporary — 无失败清单，跳过 rerun" |
               Tee-Object -FilePath $rerunLog
-            bash .github/scripts/ci-debug-dump.sh "windows ctest rerun skipped" $rerunLog "windows-ctest-logs"
+            bash .github/scripts/reports/ci-debug-dump.sh "windows ctest rerun skipped" $rerunLog "windows-ctest-logs"
             exit 0
           }
           ctest --test-dir ${{ env.BUILD_DIR }} -C Release --output-on-failure --rerun-failed --timeout 240 2>&1 | Tee-Object -FilePath $rerunLog
-          bash .github/scripts/ci-debug-dump.sh "windows ctest rerun" $rerunLog "windows-ctest-logs"
+          bash .github/scripts/reports/ci-debug-dump.sh "windows ctest rerun" $rerunLog "windows-ctest-logs"
 
       # 与 linux/macos 腿同口径，日志直传 artifact 作为免凭据兜底取证
       # （windows 日志在 RUNNER_TEMP 而非 /tmp）。build.log 必须在内：ci-debug
@@ -1135,11 +1135,11 @@ jobs:
       # 先证判据本身：正则不吃 CRLF、集合比较写反时，真实数据仍会给出
       # 一个「结论」，只有反例能把它变成红因。
       - name: Gate selftest
-        run: bash .github/scripts/check-test-parity.sh --selftest
+        run: bash .github/scripts/checks/check-test-parity.sh --selftest
 
       - name: Compare registration surface
         run: >-
-          bash .github/scripts/check-test-parity.sh
+          bash .github/scripts/checks/check-test-parity.sh
           "${{ runner.temp }}/inv"
           .github/test-parity-allowlist.txt
           .github/test-parity-variants.txt

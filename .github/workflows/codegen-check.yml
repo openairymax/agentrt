@@ -55,7 +55,7 @@ jobs:
       - name: Init submodules (agentrt leaves)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       # syscall.xml（SSoT）与生成产物 syscall_ids.h / syscall_table_gen.h
       # 一致性校验。生成器仅依赖 python3 标准库，无需编译环境即可运行。
@@ -91,7 +91,7 @@ jobs:
       - name: Init submodules (agentrt leaves)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh
+        run: bash .github/scripts/dataset/init-submodules.sh
 
       - name: Materialize cupolas shell from the products pin
         run: |
@@ -104,10 +104,10 @@ jobs:
           git clone -q --filter=blob:none --no-checkout \
             https://github.com/openairymax/airymaxhub.git "$hub" \
             || { echo "::error::umbrella unavailable, cupolas pin unresolvable"; exit 1; }
-          bash .github/scripts/resolve-input-pins.sh "$hub" "$RUNNER_TEMP/airy-pins.tsv"
+          bash .github/scripts/dataset/resolve-input-pins.sh "$hub" "$RUNNER_TEMP/airy-pins.tsv"
           awk -F'\t' '$1 == "agent-workload/products"' "$RUNNER_TEMP/airy-pins.tsv" \
             > "$RUNNER_TEMP/airy-products-pin.tsv"
-          bash .github/scripts/apply-input-pins.sh \
+          bash .github/scripts/dataset/apply-input-pins.sh \
             "$RUNNER_TEMP/airy-products-pin.tsv" "$RUNNER_TEMP/airy-gatesnap"
           mkdir -p "$RUNNER_TEMP/cupolas-host"
           ln -sfn "$RUNNER_TEMP/airy-gatesnap/agent-workload/products/cupolas" \
@@ -167,7 +167,7 @@ jobs:
           git -C "$RUNNER_TEMP/airymaxhub" submodule update --init --recursive -- \
             docs tools agent-workload
           # 校验脚本真源在本仓 .github/scripts，覆盖到装配兼容位。
-          bash .github/scripts/sync-ci-tools.sh \
+          bash .github/scripts/dataset/sync-ci-tools.sh \
             "$RUNNER_TEMP/airymaxhub/tools" "$GITHUB_WORKSPACE/.github/scripts"
 
       - name: Run validate-ssot (umbrella SSoT registry)

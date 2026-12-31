@@ -89,7 +89,7 @@ jobs:
           RUN_TAG: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
-          bash .github/scripts/materialize-version.sh
+          bash .github/scripts/dataset/materialize-version.sh
           if [ -n "${INPUT_VERSION}" ]; then
             VERSION="${INPUT_VERSION}"
           elif [ "${EVENT_NAME}" = "workflow_run" ] && printf '%s' "${RUN_TAG}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([a-z0-9]+)?$'; then
@@ -120,7 +120,7 @@ jobs:
         # 离线 --from-file 路径跳过安装器自举，核验对象固定为本树
         # scripts/install.sh，不依赖环境变量旁路。
         run: |
-          bash .github/scripts/verify-macos-clean-host.sh \
+          bash .github/scripts/release/verify-macos-clean-host.sh \
             "$PWD/scripts/install.sh" \
             "$PWD/agentrt-${VERSION}-${SUFFIX}.tar.gz" \
             "$PWD/latest/airymaxrt"

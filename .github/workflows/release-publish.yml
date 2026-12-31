@@ -65,7 +65,7 @@ jobs:
       - name: Init submodules (tools)
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh tools
+        run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Download publish-dist
         uses: actions/download-artifact@v4
@@ -152,7 +152,7 @@ jobs:
       - name: Init submodules (tools)
         env:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/init-submodules.sh tools
+        run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Download publish-dist
         uses: actions/download-artifact@v4
@@ -180,7 +180,7 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        run: bash .github/scripts/ci-debug-dump.sh publish-atomgit /tmp/publish-atomgit.log || true
+        run: bash .github/scripts/reports/ci-debug-dump.sh publish-atomgit /tmp/publish-atomgit.log || true
 
       - name: Upload publish-atomgit log artifact
         if: failure()

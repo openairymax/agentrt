@@ -110,7 +110,7 @@ jobs:
           submodules: false
 
       - name: Init submodules (tools)
-        run: bash .github/scripts/init-submodules.sh tools
+        run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Download release-dist artifact
         # tag 触发的 release run 其 head_branch 即 tag 名；找不到（工件过期/
@@ -232,7 +232,7 @@ jobs:
           submodules: false
 
       - name: Init submodules (tools)
-        run: bash .github/scripts/init-submodules.sh tools
+        run: bash .github/scripts/dataset/init-submodules.sh tools
 
       # 分片不做 atomgit 全量回填引导：四片各拉一遍全量既慢又无意义，
       # 故此处 fail-closed（与主 job 的 FETCH_MISSING 兜底语义不同）。

@@ -29,4 +29,4 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.gh_token }}
-      run: bash .github/scripts/init-submodules.sh ${{ inputs.groups }}
+      run: bash .github/scripts/dataset/init-submodules.sh ${{ inputs.groups }}

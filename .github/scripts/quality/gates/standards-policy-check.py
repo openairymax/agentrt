@@ -128,9 +128,15 @@ def selftest() -> int:
     return 0
 
 
+def default_repo_root() -> Path:
+    if QUALITY_DIR.parent.name == "scripts":
+        return QUALITY_DIR.parents[4]
+    return QUALITY_DIR.parents[3]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--repo-root", default=str(QUALITY_DIR.parents[3]))
+    ap.add_argument("--repo-root", default=str(default_repo_root()))
     ap.add_argument("--baseline", default=str(QUALITY_DIR / "standards-policy-baseline.json"))
     ap.add_argument("--update-baseline", action="store_true")
     ap.add_argument("--list-checks", action="store_true")

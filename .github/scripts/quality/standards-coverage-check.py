@@ -34,14 +34,21 @@ GATE_RE = re.compile(
 )
 
 
+def layout_roots():
+    """识别物理真源布局与 tools 兼容位布局，返回 (umbrella, tools, base)。"""
+    if QUALITY_DIR.parent.name == "scripts":
+        umbrella = QUALITY_DIR.parents[4]
+        return umbrella, umbrella / "tools", QUALITY_DIR.parents[1]
+    tools = QUALITY_DIR.parents[2]
+    return QUALITY_DIR.parents[3], tools, tools
+
+
 class Ctx:
     def __init__(self, root: Path, tools_dir: Path | None = None):
         self.root = root.resolve()
         self.quality_dir = QUALITY_DIR
-        self.tools_dir = (tools_dir or self.quality_dir.parents[2]).resolve()
-        # Physical layout: <agentrt>/.github/scripts/ci/quality -> parents[2] is .github.
-        # Dataset layout: <umbrella>/tools/scripts/ci/quality -> parents[2] is tools.
-        self.base_root = self.quality_dir.parents[2]
+        _, default_tools, self.base_root = layout_roots()
+        self.tools_dir = (tools_dir or default_tools).resolve()
         rt = self.root / "agent-workload/agentrt"
         self.agentrt = rt if (rt / ".github").is_dir() else self.root
         self.gate_text = (self.quality_dir / "gates/quality-gate.sh").read_text(encoding="utf-8")
@@ -214,7 +221,7 @@ def selftest():
     class Fake:
         def resolve_file(self, r): return Path("/nonexistent")
         def gatefunc_ok(self, n): return n == "gate_file_length"
-        def script_ok(self, r): return r == ".github/scripts/ci/quality/standards-coverage-check.py"
+        def script_ok(self, r): return r == ".github/scripts/quality/standards-coverage-check.py"
         def check_ok(self, c): return c == "spdx"
         def workflow_ok(self, r): return (r == "commit-audit.yml#commit-audit", "bad workflow")
         thresholds = {"FN_MAX": "1"}
@@ -272,7 +279,7 @@ def find_docs_root(root: Path, explicit: str | None):
         return p if p.is_dir() else None
     candidates = [
         root / "docs/docs-workload/50-engineering-standards",
-        QUALITY_DIR.parents[5] / "docs/docs-workload/50-engineering-standards",
+        layout_roots()[0] / "docs/docs-workload/50-engineering-standards",
     ]
     for p in candidates:
         if p.is_dir():
@@ -282,7 +289,7 @@ def find_docs_root(root: Path, explicit: str | None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--repo-root", default=str(QUALITY_DIR.parents[5]))
+    ap.add_argument("--repo-root", default=str(layout_roots()[0]))
     ap.add_argument("--tools-dir", default=None)
     ap.add_argument("--registry", default=str(QUALITY_DIR / "standards-to-gates.yml"))
     ap.add_argument("--standards-docs", default=None)

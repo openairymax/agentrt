@@ -8,7 +8,7 @@
 # 收敛后：workflow 只声明「跑哪条腿」，参数语义只在本文件定义；调用点
 #   唯一，判据（含 flaky 一次性放行）可被单一处审计。
 #
-# 用法：bash .github/scripts/run-ctest.sh [选项] [-- <ctest 追加参数>]
+# 用法：bash .github/scripts/pipeline/run-ctest.sh [选项] [-- <ctest 追加参数>]
 #   --build-dir DIR  构建目录（默认 $BUILD_DIR，否则 ../build）
 #   --log FILE       首轮日志（默认 $RUNNER_TEMP/ctest.log）
 #   --timeout SEC    单用例超时（默认 240）

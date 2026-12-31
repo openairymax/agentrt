@@ -839,7 +839,8 @@ inputs:
     # 以及 G24 拆件与函数名预算收敛后的 core/facade/cupolas/ceiling 基线。
     # 605eda2e：daemons 6436942a 移除网关健康判定对协议目录的误用后 facade
     # 实测回落，G42 要求同步下压 pin（90540 -> 90534），判据其余零差异。
-    default: '605eda2e273a082b39de8321c64bc2f529de306b'
+    # 33485ebb：tools 移除已迁移到 agentrt 的 CI/门禁脚本后同步伞仓 gitlink pin。
+    default: '33485ebb9e69114a586e3d5d3e659246089e81b8'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -1336,7 +1337,7 @@ runs:
         git -C _tools sparse-checkout set scripts/ops/templates scripts/ops/bin airy_depgraph
         # CI/发布脚本真源在本仓 .github/scripts，按兼容位覆盖到 _tools。
         _rt="$(cd "${{ github.action_path }}/../../.." && pwd)"
-        bash "$_rt/.github/scripts/sync-ci-tools.sh" "$PWD/_tools" "$_rt/.github/scripts"
+        bash "$_rt/.github/scripts/dataset/sync-ci-tools.sh" "$PWD/_tools" "$_rt/.github/scripts"
         test -f _tools/scripts/ops/templates/permission_rules.yaml
         test -f _tools/scripts/ci/release/publish-release.sh
         test -f _tools/scripts/ci/release/lib-package.sh
@@ -1374,4 +1375,4 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.gh_token }}
-      run: bash .github/scripts/materialize-version.sh
+      run: bash .github/scripts/dataset/materialize-version.sh

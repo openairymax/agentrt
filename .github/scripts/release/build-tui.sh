@@ -5,8 +5,8 @@
 # agentrt-tui（Rust TUI）共享构建入口，release.yml 各腿复用。
 #
 # 用法（在 agentrt checkout 根执行）：
-#   bash .github/scripts/build-tui.sh <tui_src_dir> <out_bin_dir>
-#     例：bash .github/scripts/build-tui.sh agent-workload/sdk/tui "$STAGE_DIR/bin"
+#   bash .github/scripts/release/build-tui.sh <tui_src_dir> <out_bin_dir>
+#     例：bash .github/scripts/release/build-tui.sh agent-workload/sdk/tui "$STAGE_DIR/bin"
 #
 # 契约：
 #   - tui 经共享协议客户端 agentrt-rs 通信，wire 常量由 agentrt-rs 的
@@ -31,7 +31,7 @@ _fail() {
 SRC="${1:?tui 源码目录}"
 OUT="${2:?目标 bin 目录}"
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 if [ -z "${AIRY_RT_VERSION_FILE:-}" ] || [ ! -f "$AIRY_RT_VERSION_FILE" ]; then
     AIRY_RT_VERSION_FILE=""
