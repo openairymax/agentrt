@@ -2107,11 +2107,10 @@ core=79593
 #   ready 解析、退出码、截断边界、符号链接围堵增加 18 行后，builtin 参数解析
 #   守卫 17 处归并为 BT_JSON_GUARD（-28），tool_d 豁免行数 19978 -> 19974，
 #   facade 90558 -> 90557（-1）。
-# 2026-12-31 B6-15 spawn 失败清理（daemons 7177cbb9）：两处 pipe 失败分支
-#   补 AIRY_FREE(py_env)，父进程 envp 不再随失败路径泄漏，facade 90557
-#   -> 90560（+3）。
-# RATCHET-JUSTIFY: 7177cbb9 +3 free envp on spawn pipe failure paths
-facade=90560
+# 2026-12-31 B6-15 spawn 失败清理（daemons 7177cbb9 + 2229ffdd）：初版在
+#   两处 pipe 失败分支补 AIRY_FREE(py_env)（+3），终版把 envp 构造移到
+#   pipe 成功之后、fork 之前，泄漏由构造消除，facade 仍为 90557。
+facade=90557
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
