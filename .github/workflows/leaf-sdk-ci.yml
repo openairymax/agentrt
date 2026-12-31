@@ -224,6 +224,7 @@ jobs:
         working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/ecosystem/agents/airymax_agents_rs
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airy-rust-build
+          AIRY_LLM_ALLOW_MOCK: "1"
         run: |
           [ -f ../../LICENSE ] || { echo "::error::ecosystem LICENSE missing"; exit 1; }
           log="$RUNNER_TEMP/cargo-ecosystem-rust.log"
