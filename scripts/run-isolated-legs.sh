@@ -31,7 +31,7 @@
 set -u
 
 GATE="scripts/gate_home_isolate.sh"
-RUN=".github/scripts/run-ctest.sh"
+RUN=".github/scripts/pipeline/run-ctest.sh"
 SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 
 # 日志名沿用既有取证步骤的约定（Dump ctest logs 按 tests/tools 分文件读）。
