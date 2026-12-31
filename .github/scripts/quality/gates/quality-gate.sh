@@ -243,7 +243,7 @@ gate_compile() {
 gate_ban() {
     section "Gate 2: BAN Rule Scan"
 
-    local ban_script="${SCRIPT_DIR}/../../verify/security/forbidden_functions.sh"
+    local ban_script="${SCRIPT_DIR}/ban-rule-check.sh"
     if [ -x "$ban_script" ]; then
         log_info "Running BAN rule scan..."
         if bash "$ban_script" 2>&1 | gate_view | tail -10; then
@@ -283,6 +283,18 @@ gate_ban() {
     else
         log_ok "BAN-193: No unguarded dangerous function patterns found"
         check_gate "BAN-193" 0
+    fi
+
+    local assert_script="${SCRIPT_DIR}/static-assert-check.sh"
+    if [ -f "$assert_script" ]; then
+        if bash "$assert_script" "$AGENTRT_SRC" 2>&1 | gate_view | tail -5; then
+            check_gate "StaticAssert" 0
+        else
+            check_gate "StaticAssert" 1
+        fi
+    else
+        log_err "static assert check script absent"
+        check_gate "StaticAssert" 1
     fi
 }
 
