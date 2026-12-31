@@ -535,6 +535,13 @@ jobs:
             || { echo "::error::python compileall failed under .github/scripts"; rc=1; }
           exit $rc
 
+      # 独立检出只有 agentrt 树，版本 SSoT 位于 agent-workload；按 fixture pin
+      # 物化 VERSION 后再做安装器兜底版本漂移判定，与发布/打包腿同源。
+      - name: Materialize VERSION SSoT
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: bash .github/scripts/dataset/materialize-version.sh
+
       - name: Installer version drift
         run: bash .github/scripts/checks/check-version-drift.sh
 
