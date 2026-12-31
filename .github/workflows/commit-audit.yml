@@ -93,6 +93,17 @@ jobs:
               git -C "$path" fetch -q --depth 1 origin "$sha"
             done
 
+      - name: Install gitleaks (pinned)
+        run: bash .github/scripts/bootstrap/install-gitleaks.sh
+
+      - name: Secret scan (new commits)
+        run: |
+          if [ -n "${AIRY_COMMIT_BASE:-}" ]; then
+            bash .github/scripts/verify/secret-scan.sh --range "${AIRY_COMMIT_BASE}..HEAD"
+          else
+            bash .github/scripts/verify/secret-scan.sh --tree .
+          fi
+
       - name: Test debt (R6) and ledger
         env:
           G48_REPO: ${{ github.workspace }}

@@ -87,7 +87,7 @@ def selftest() -> int:
             "agent-workload/agentrt/daemons/demo/src/a.c": '#include "x.h"\n#include "x.h"\n'
         },
         "secrets": {
-            "agent-workload/agentrt/daemons/demo/src/a.c": 'const char *k = "AKIAABCDEFGHIJKLMNOP";\n'
+            "agent-workload/agentrt/daemons/demo/src/a.c": 'const char *k = "AKIAABCDEFGHIJKLMNOP";\n'  # gitleaks:allow
         },
         "doc-links": {"agent-workload/agentrt/README.md": "[x](missing.md)\n"},
         "orchestration": {

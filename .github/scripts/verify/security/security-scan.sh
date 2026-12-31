@@ -7,7 +7,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # 伞仓 airymaxhub 根：verify/security 上跳 5 级（问题 5：曾按扁平布局多跳一级）
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
-AGENTRT_ROOT="$PROJECT_ROOT/agent-workload/agentrt"
+AGENTRT_ROOT="${AIRY_AGENTRT_ROOT:-$PROJECT_ROOT/agent-workload/agentrt}"
 # 铁律 4.7：扫描制品落源码区外（对齐 release.sh 先例），CI_ARTIFACT_DIR 可覆盖
 ARTIFACTS_DIR="${CI_ARTIFACT_DIR:-$(dirname "$PROJECT_ROOT")/works-engineering/airymaxrt-build/ci-artifacts}/security-scan"
 
@@ -183,28 +183,15 @@ check_docker_scan() {
 check_secret_leak() {
     section "Check 4: Secret Leak Detection"
 
-    if check_tool gitleaks; then
-        log_info "Running gitleaks detect..."
-        cd "$PROJECT_ROOT"
-        if gitleaks detect --no-git --source . --verbose 2>&1 | tail -10; then
-            pass "Secret leak (gitleaks): No secrets found"
-        else
-            local gitleaks_exit=$?
-            if [ $gitleaks_exit -eq 1 ]; then
-                fail "Secret leak (gitleaks): Secrets found in codebase"
-            else
-                warn "Secret leak (gitleaks): Completed with warnings"
-            fi
-        fi
-    elif check_tool trufflehog; then
-        log_info "Running trufflehog filesystem scan..."
-        if trufflehog filesystem "$PROJECT_ROOT" --no-verification 2>&1 | tail -10; then
-            pass "Secret leak (trufflehog): No secrets found"
-        else
-            fail "Secret leak (trufflehog): Secrets found in codebase"
-        fi
+    local scanner="$SCRIPT_DIR/../secret-scan.sh"
+    if [ ! -x "$scanner" ]; then
+        fail "Secret leak: scanner missing (${scanner})"
+        return
+    fi
+    if bash "$scanner" --tree "${AGENTRT_ROOT}" 2>&1 | tail -10; then
+        pass "Secret leak (gitleaks): No secrets found"
     else
-        skip "Secret leak: neither gitleaks nor trufflehog installed"
+        fail "Secret leak (gitleaks): Secrets found or scanner error"
     fi
 }
 

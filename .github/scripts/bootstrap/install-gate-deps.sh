@@ -5,9 +5,9 @@
 # 门禁依赖的唯一安装实现（quality-gate 与 chain-gate 共用）
 #
 # Gate 1（编译）所需的 C 工具链与依赖库；Gate 6（圈复杂度）需 lizard。
-# Gate 3（安全扫描）外部工具（trivy/gitleaks）缺失时按 skip 处理；
-# cppcheck 是静态分析硬依赖，缺失时 check-quality.sh 直接判环境错误（exit 2），
-# 故在此随门禁环境安装。
+# Gate 3（安全扫描）：gitleaks 与 cppcheck 是硬依赖，缺失时门禁判红
+# （secret-scan.sh / check-quality.sh 均 exit 2），故在此随门禁环境安装；
+# trivy 仍为可选外部工具。
 # Gate 46（生态四模块契约）在 runner 侧执行 ecosystem 四守卫，硬依赖
 #   PyYAML（prompts 注册表）、pytest（markets/skills）、aiohttp 与
 #   pytest-asyncio（skills 的异步用例）；一律显式安装——依赖缺失时
@@ -28,3 +28,4 @@ sudo apt-get install -y --no-install-recommends \
     python3 python3-pip python3-yaml python3-pytest \
     python3-pytest-asyncio python3-aiohttp cppcheck
 python3 -m pip install --quiet 'lizard==1.23.0'
+bash "$here/install-gitleaks.sh"

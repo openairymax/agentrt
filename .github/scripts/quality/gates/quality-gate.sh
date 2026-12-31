@@ -301,7 +301,7 @@ gate_security() {
     local sec_script="${SCRIPT_DIR}/../../verify/security/security-scan.sh"
     if [ -x "$sec_script" ]; then
         log_info "Running security scan..."
-        if bash "$sec_script" "$@" 2>&1 | gate_view | tail -20; then
+        if AIRY_AGENTRT_ROOT="$AGENTRT_SRC" bash "$sec_script" "$@" 2>&1 | gate_view | tail -20; then
             check_gate "Security" 0
         else
             local sec_exit=$?

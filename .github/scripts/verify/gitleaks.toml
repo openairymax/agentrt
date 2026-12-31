@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2025-2026 SPHARX Ltd.
+# SPDX-License-Identifier: AGPL-3.0-or-later OR Apache-2.0
+# 密钥扫描白名单：仅允许测试夹具目录 tests/fixtures/** 存放假密钥。
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Only test fixtures may contain fake credentials"
+paths = [
+  '''(^|/)tests/fixtures/.*''',
+]
