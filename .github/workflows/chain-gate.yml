@@ -19,6 +19,19 @@ name: Chain Gate
 # 复跑——复跑在这里只会掩盖「这一批本来就不成立」。
 
 on:
+  pull_request:
+    paths:
+      - '.gitmodules'
+      - 'atoms'
+      - 'commons'
+      - 'daemons'
+      - 'gateway'
+      - 'protocols'
+      - 'heapstore'
+      - 'commons/include/airymax/**'
+      - '.github/scripts/dataset/**'
+      - '.github/scripts/quality/**'
+      - '.github/scripts/checks/**'
   repository_dispatch:
     types: [chain-gate]
   workflow_dispatch:

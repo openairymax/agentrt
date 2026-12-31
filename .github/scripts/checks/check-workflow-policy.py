@@ -18,7 +18,9 @@
   4. 外部 uses: 必须带 @ 且不得指向浮动分支（main/master/latest/HEAD），
      否则上游一改动就在无评审的情况下进入发行物；
   5. 禁止 secrets: inherit（段间按需显式传递，继承等于把写权扩散到
-     每一段）。
+     每一段）；
+  6. 带检查语义的作业不得用 if 按 event_name 排除 pull_request（否则
+     检查空转，PR 绕过门禁）。
 
 用法: check-workflow-policy.py [workflows-dir]
       check-workflow-policy.py --selftest
@@ -34,6 +36,7 @@ import tempfile
 import yaml
 
 FLOATING = {"main", "master", "latest", "head"}
+CHECK_TOKENS = ("check", "validate", "verify", "lint", "audit", "scan", "gate", "policy")
 STAGE_ONLY = {"workflow_call"}
 # GitHub 对「调用可复用工作流」的作业只解析这几个键；任何多余键都会让
 # 整份文件在推送期 parse 失败。actionlint 的 syntax-check 判同一条，两处
@@ -128,6 +131,12 @@ def check_file(path, problems):
         timeout = job.get("timeout-minutes")
         if not isinstance(timeout, int) or timeout <= 0:
             problems.append(f"{name}: 作业 {job_id} 缺少正整数 timeout-minutes")
+        cond = job.get("if")
+        if isinstance(cond, str) and "github.event_name" in cond:
+            ident = f"{job_id} {job.get('name', '')}".lower()
+            if any(tok in ident for tok in CHECK_TOKENS) and "pull_request" not in cond:
+                problems.append(
+                    f"{name}: 检查作业 {job_id} 不得用 if 按 event_name 排除 pull_request")
     refs = []
     uses_refs(doc.get("jobs"), refs)
     for value in refs:
@@ -193,6 +202,10 @@ CASES = [
     ("p4.yml", BASE_JOB + "      - uses: actions/checkout@main\n", "未固定版本"),
     ("p5.yml", BASE_JOB + "      - run: \"true\"\n    secrets: inherit\n",
      "secrets: inherit"),
+    ("p6.yml", "permissions:\n  contents: read\nconcurrency:\n  group: probe\n"
+               "jobs:\n  validate:\n    if: github.event_name == 'schedule'\n"
+               "    runs-on: ubuntu-latest\n    timeout-minutes: 10\n"
+               "    steps:\n      - run: \"true\"\n", "不得用 if 按 event_name 排除 pull_request"),
 ]
 
 
@@ -241,7 +254,7 @@ def selftest():
         if rc != 2:
             print(f"FAIL workflow-policy selftest 坏 YAML 未判 rc=2（rc={rc}）", file=sys.stderr)
             return 1
-    print("PASS workflow-policy selftest 五判据逐条判红 / 合规与 workflow_call 放行 / 坏语法 rc=2")
+    print("PASS workflow-policy selftest 六判据逐条判红 / 合规与 workflow_call 放行 / 坏语法 rc=2")
     return 0
 
 

@@ -136,7 +136,6 @@ jobs:
   # registry 与校验脚本位于伞仓数据（docs / tools / agent-workload），
   # 故本 job 克隆伞仓 GitHub 镜像到临时区并初始化子模块后运行校验。
   ssot-registry-validate:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
