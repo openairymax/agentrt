@@ -3,6 +3,11 @@
 # Copyright (c) 2026 SPHARX. All Rights Reserved.
 
 cmake_minimum_required(VERSION 3.20)
+# Windows 崩溃 triage（cdb）依赖 PDB：CMP0141 OLD 会忽略
+# CMAKE_MSVC_DEBUG_INFORMATION_FORMAT，Release 目标不产符号，栈只剩偏移。
+if(POLICY CMP0141)
+    cmake_policy(SET CMP0141 NEW)
+endif()
 # 版本 SSoT：project() 版本号从伞仓根 VERSION 文件注入（与 gateway/commons/CLI
 # 一致）。本地伞仓布局为 ../VERSION，CI 独立检出的物化布局为
 # agent-workload/VERSION；两者皆缺失时直接 FATAL_ERROR（DT-13 大声失败），
@@ -363,8 +368,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInf
     endif()
 elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
     if(MSVC)
-        add_compile_options(/O2 /Ob2 /Oi /Ot /GL)  # 优化选项
-        add_link_options(/LTCG)  # 链接时代码生成
+        add_compile_options(/O2 /Ob2 /Oi /Ot /GL /Zi)  # 优化选项 + PDB 诊断符号
+        add_link_options(/LTCG /DEBUG)  # 链接时代码生成 + 生成 PDB
     else()
         # -ffat-lto-objects: 让 LTO 对象同时包含 GIMPLE 字节码和机器代码。
         # 这样链接器扫描静态库时可用传统符号表解析，避免 LTO 符号摘要导致的
