@@ -32,8 +32,8 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 FIX_DIR="$SCRIPT_DIR/cli-golden-twelve"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
-VERSION_FILE="${PROJECT_ROOT}/agent-workload/VERSION"
-[ -f "$VERSION_FILE" ] || VERSION_FILE="${PROJECT_ROOT}/agent-workload/agentrt/VERSION"
+source "${SCRIPT_DIR}/lib/version-sso.sh"
+VERSION_FILE="$(vss_path "${PROJECT_ROOT}/agent-workload/agentrt" "$PROJECT_ROOT")"
 BIN="${1:-${AIRY_CLI_BIN:-}}"
 OFFLINE_URL="http://127.0.0.1:1"
 
