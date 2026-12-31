@@ -11,12 +11,15 @@ actionlint 仍通过、推送仍绿——消失的门禁不留痕迹。本闸门
   3. 文件内的作业必须在清单登记（多 = 新门禁未登记，判据无人复核）；
   4. 磁盘上的工作流文件必须登记（新工作流绕不过清单）。
 只比集合，不比顺序：执行顺序由 needs 图表达，属于拓扑闸门的事。
+同时核对工作流与复合 action 引用的外部 action：必须钉到 40 位 commit
+SHA 并带版本注释，防止 tag 被移动后构建内容漂移。
 
 用法: check-job-inventory.py [inventory] [workflows-dir]
 退出: 0 通过 / 1 漂移 / 2 读取或解析错误
 """
 
 import pathlib
+import re
 import sys
 
 import yaml
@@ -42,6 +45,33 @@ def jobs_of(path):
         fail(f"{path.name} 缺少 jobs")
         sys.exit(2)
     return set(jobs)
+
+
+USES_RE = re.compile(r"^(\s*(?:-\s+)?uses:\s+)(\S+)(.*)$")
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def check_action_pins(files):
+    problems = []
+    for path in files:
+        for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            match = USES_RE.match(raw)
+            if not match:
+                continue
+            ref, tail = match.group(2), match.group(3)
+            if ref.startswith("./") or ref.startswith("docker://"):
+                continue
+            if "@" not in ref:
+                problems.append(f"{path.name}:{lineno} action 缺少 @ref: {ref}")
+                continue
+            _, rev = ref.rsplit("@", 1)
+            if not SHA_RE.match(rev):
+                problems.append(
+                    f"{path.name}:{lineno} action 未钉 40 位 SHA: {ref}")
+            if not re.search(r"#\s*\S+", tail):
+                problems.append(
+                    f"{path.name}:{lineno} action 缺少版本注释: {ref}")
+    return problems
 
 
 def main(argv):
@@ -73,6 +103,12 @@ def main(argv):
             problems.append(f"{name}: 清单要求的作业 {job} 不在文件内（被删或改名？）")
         for job in sorted(actual - set(required)):
             problems.append(f"{name}: 作业 {job} 未登记（新门禁须登记并说明判据）")
+
+    pin_files = sorted(root.glob("*.yml")) + sorted(root.glob("*.yaml"))
+    actions_dir = root.parent / "actions"
+    if actions_dir.is_dir():
+        pin_files += sorted(actions_dir.glob("*/action.yml"))
+    problems.extend(check_action_pins(pin_files))
 
     if problems:
         for item in problems:

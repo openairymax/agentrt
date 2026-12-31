@@ -71,6 +71,7 @@ workflows:
     - cognition-tests
   release-build.yml:
     - ci-green
+    - sbom
     - build-linux
     - build-macos
     - build-windows-x86-64

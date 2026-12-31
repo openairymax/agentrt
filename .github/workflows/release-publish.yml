@@ -57,7 +57,7 @@ jobs:
       GITEE_TOKEN: ${{ secrets.GT_TOKEN }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 1
           submodules: false
@@ -68,7 +68,7 @@ jobs:
         run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Download publish-dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: agentrt-${{ env.VERSION }}-publish-dist
           path: dist
@@ -144,7 +144,7 @@ jobs:
       AIRY_INSTALLER_PS1_SRC: ${{ github.workspace }}/scripts/install.ps1
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
           submodules: false
@@ -155,7 +155,7 @@ jobs:
         run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Download publish-dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: agentrt-${{ env.VERSION }}-publish-dist
           path: dist
@@ -184,7 +184,7 @@ jobs:
 
       - name: Upload publish-atomgit log artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: publish-atomgit-logs
           path: /tmp/publish-atomgit.log
@@ -209,12 +209,12 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           registry-url: https://registry.npmjs.org

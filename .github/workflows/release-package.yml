@@ -62,7 +62,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
           submodules: false
@@ -76,7 +76,7 @@ jobs:
         run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
@@ -167,6 +167,9 @@ jobs:
       #   _tools/scripts/ci/release/publish-release.sh "<ver>" <dist_dir>
       - name: Aggregate dist for atomgit publish (hand-off)
         run: |
+          test -s dist/sbom.spdx.json || {
+            echo "::error::dist 缺 SBOM（sbom.spdx.json 缺失或为空）"; exit 1
+          }
           ls -la dist/
           test -n "$(ls dist/*.tar.gz 2>/dev/null)" || {
             echo "::error::dist 无 tar.gz 制品，无法发布交接"; exit 1
@@ -182,7 +185,7 @@ jobs:
           echo "发布交接包就绪: $(ls dist | wc -l) 个文件"
 
       - name: Upload release-dist (for audit / emergency fallback)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: agentrt-${{ env.VERSION }}-release-dist
           path: dist/*
@@ -206,7 +209,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 1
           submodules: false
@@ -218,7 +221,7 @@ jobs:
         run: bash .github/scripts/dataset/init-submodules.sh tools
 
       - name: Download release-dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: agentrt-${{ env.VERSION }}-release-dist
           path: dist
@@ -351,7 +354,7 @@ jobs:
       AIRY_INSTALLER_PS1_SRC: ${{ github.workspace }}/scripts/install.ps1
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
           submodules: false
@@ -375,7 +378,7 @@ jobs:
           cosign version | grep -i gitversion
 
       - name: Download release-dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: agentrt-${{ env.VERSION }}-release-dist
           path: dist
@@ -395,7 +398,7 @@ jobs:
             bash _tools/scripts/ci/release/publish-release.sh "${{ env.VERSION }}" dist
 
       - name: Upload publish-dist (canonical signed set for all mirrors)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: agentrt-${{ env.VERSION }}-publish-dist
           path: dist/*

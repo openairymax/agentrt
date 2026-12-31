@@ -56,7 +56,7 @@ jobs:
       # 只作脚本宿主：判据来自 tools 快照，被判对象来自七条指针。叶子仓不必
       # 展开（不编译本工作树），故仅落凭据。
       - name: Checkout (script host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 1
 
@@ -185,7 +185,7 @@ jobs:
 
       - name: Upload chain verdict
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: chain-gate-report
           path: |
@@ -197,7 +197,7 @@ jobs:
 
       - name: Upload chain log
         if: always() && (failure() || cancelled())
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: chain-gate-logs
           path: |

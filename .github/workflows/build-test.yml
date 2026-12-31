@@ -58,7 +58,7 @@ jobs:
       # 首步（本地 composite 在 job 初始化阶段解析、早于任何 step，无法
       # 在内部自举 checkout）。
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           # 取两个提交：覆盖率报告需要 HEAD~1 才能列出本 push 改动文件。
@@ -133,7 +133,7 @@ jobs:
 
       - name: Upload build logs artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-build-logs
           path: |
@@ -231,7 +231,7 @@ jobs:
 
       - name: Upload L-8 evidence artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: l8-evidence
           path: ${{ runner.temp }}/airy-l8
@@ -315,7 +315,7 @@ jobs:
       # artifact 无需凭据即可从 run 页面下载，作为兜底取证通道。
       - name: Upload ctest logs artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-ctest-logs
           path: |
@@ -331,7 +331,7 @@ jobs:
       # 是绿腿也要判的契约输入，故无条件上传、由 parity 作业跨平台比对。
       - name: Upload ctest inventory artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ctest-inventory-linux
           path: |
@@ -405,7 +405,7 @@ jobs:
       # （此前 coverage.xml 随 runner 销毁，回执只能引用日志里的总数）。
       - name: Upload coverage artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-coverage
           path: coverage.xml
@@ -448,7 +448,7 @@ jobs:
       BUILD_DIR: ../build-canary-off
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -538,7 +538,7 @@ jobs:
 
       - name: Upload logs artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: linux-canary-off-logs
           path: |
@@ -568,7 +568,7 @@ jobs:
       # 同 linux job：checkout 独立远程首步 + lf-init-deps 定向检出
       # （本地 composite 无法在内部自举 checkout）。
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -591,7 +591,7 @@ jobs:
       # key 含脚本哈希——版本/参数一改即失效；恢复后脚本按产物存在性
       # 跳过自编译（实测冷跑 137s，其中 mhd 64s + lws 54s）。
       - name: Restore macOS deps cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/airy-macos-deps
           key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/bootstrap/install-macos-deps.sh') }}
@@ -653,7 +653,7 @@ jobs:
 
       - name: Upload build logs artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos-build-logs
           path: |
@@ -711,7 +711,7 @@ jobs:
       # 与 linux 腿同口径，日志直传 artifact 作为免凭据兜底取证。
       - name: Upload ctest logs artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos-ctest-logs
           path: |
@@ -724,7 +724,7 @@ jobs:
 
       - name: Upload ctest inventory artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ctest-inventory-macos
           path: |
@@ -756,7 +756,7 @@ jobs:
       # 同 linux job：checkout 独立远程首步 + lf-init-deps 定向检出
       # （本地 composite 无法在内部自举 checkout）。
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -997,7 +997,7 @@ jobs:
       # issue 只落尾部截断窗口，真实报错若落在窗口之外，就只能靠全量日志。
       - name: Upload ctest logs artifact
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-ctest-logs
           path: |
@@ -1011,7 +1011,7 @@ jobs:
 
       - name: Upload ctest inventory artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ctest-inventory-windows
           path: ${{ runner.temp }}/ctest.log.inventory
@@ -1122,12 +1122,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: false
 
       - name: Download ctest inventories
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: ctest-inventory-*
           path: ${{ runner.temp }}/inv

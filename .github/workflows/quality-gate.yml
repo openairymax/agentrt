@@ -69,7 +69,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout (agentrt host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -346,7 +346,7 @@ jobs:
       # 「只在出事时开始记录」，无法回答「上周这门是不是也在红」。
       - name: Upload gate report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: quality-gate-report
           path: ${{ runner.temp }}/quality-gate-report.json
@@ -373,7 +373,7 @@ jobs:
       # 否则「有红但被取消」这一路径又会退回无据可查。
       - name: Upload gate log artifact
         if: always() && (failure() || cancelled())
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: quality-gate-logs
           path: |
@@ -399,7 +399,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout (agentrt host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -466,7 +466,7 @@ jobs:
       # artifact 兜底：无需凭据即可从 run 页面取到断言级完整输出。
       - name: Upload release gate log artifact
         if: always() && (failure() || cancelled())
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-gate-logs
           path: /tmp/release-gates.log
@@ -483,7 +483,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout (agentrt host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -511,7 +511,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout (agentrt host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -619,7 +619,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout (agentrt host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -744,7 +744,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout (agentrt host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -848,7 +848,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout (agentrt host, minimal)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1

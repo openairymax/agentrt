@@ -37,7 +37,7 @@ jobs:
       actions: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
 
@@ -67,6 +67,32 @@ jobs:
   # 五条 Linux 腿合并为一个矩阵作业（R26/R29：单流水线 ≤5 作业）。
   # 每条腿的容器镜像/平台/脚本以矩阵值原样传入，构建、finalize 与打包
   # 语义与拆分前逐字一致；矩阵值中的 script 即原 job 的容器脚本体。
+  sbom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Generate SPDX 2.3 SBOM
+        run: |
+          set -euo pipefail
+          ver="${VERSION#v}"
+          python3 .github/scripts/release/generate-sbom.py \
+            --version "${ver}" --repo . --out sbom.spdx.json
+          test -s sbom.spdx.json
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: agentrt-${{ env.VERSION }}-sbom
+          path: sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 90
+
   build-linux:
     name: build-linux (${{ matrix.leg }})
     runs-on: ${{ matrix.runner }}
@@ -363,7 +389,7 @@ jobs:
       AIRY_JOBS: ${{ matrix.airy_jobs }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -387,7 +413,7 @@ jobs:
       # 缺注册时 docker 直接 exec format error（0.1.21 重发实证）。
       - name: Enable arm32 emulation
         if: matrix.leg == 'arm-32'
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
         with:
           platforms: arm
 
@@ -440,7 +466,7 @@ jobs:
       STAGE_DIR: stage
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -453,7 +479,7 @@ jobs:
       # 与 build-test.yml 共用同一缓存 key 与安装前缀（跨 workflow 共享，
       # 谁先冷跑谁填充；脚本哈希一改两边同时失效）。
       - name: Restore macOS deps cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/airy-macos-deps
           key: macos-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/bootstrap/install-macos-deps.sh') }}
@@ -552,7 +578,7 @@ jobs:
       STAGE_DIR: stage
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -705,7 +731,7 @@ jobs:
           "artifact_name=$artifact" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ env.artifact_name }}
           path: ${{ env.artifact_name }}.*
@@ -737,7 +763,7 @@ jobs:
       STAGE_DIR: stage
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
           fetch-depth: 1
@@ -884,7 +910,7 @@ jobs:
           "artifact_name=$artifact" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ env.artifact_name }}
           path: ${{ env.artifact_name }}.*
