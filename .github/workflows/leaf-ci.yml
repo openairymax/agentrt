@@ -321,11 +321,9 @@ jobs:
             fi
           fi
 
-          git clone -q --depth 1 https://github.com/openairymax/tools.git \
-            "$RUNNER_TEMP/airy-tools"
           export AIRY_COMMIT_REPO="$daemons_dir"
           if [ -n "$base" ]; then export AIRY_COMMIT_BASE="$base"; fi
-          bash "$RUNNER_TEMP/airy-tools/scripts/ci/quality/gates/g47-commit-audit.sh"
+          bash "$GITHUB_WORKSPACE/.github/scripts/ci/quality/gates/g47-commit-audit.sh"
 
       - name: Assert pin and umbrella verdict (schedule / dispatch)
         # 单一判据：agentrt main 的 daemons gitlink 等于 daemons main 头，

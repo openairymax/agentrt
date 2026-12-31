@@ -27,13 +27,17 @@ AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动
 
 门禁与发布共用同一套构建与打包逻辑，避免“两条线各写一份而漂移”。
 
+所有 CI、质量门禁与发布脚本的唯一真源在 `.github/scripts/`（`ci/` 与 `git/`）。
+工作流按快照物化 `tools` 时，通过 `.github/scripts/sync-ci-tools.sh` 将脚本同步到
+兼容位 `tools/scripts/{ci,git}`，不在大伞仓 tools 仓维护第二份副本。
+
 ## 目录结构
 
 ```
 .github/
 ├── workflows/              # 流水线编排：触发条件 × 任务拓扑
 ├── actions/                # 可复用的复合动作（门禁与发布共用）
-├── scripts/                # 流水线引用的长逻辑脚本
+├── scripts/                # 流水线脚本唯一真源（ci/ 质量与发布门禁、git/ 提交规则）
 ├── docker/                 # 交叉编译工具链镜像（钉版，qemu 腿使用）
 ├── g1-symbol-baseline.txt  # 公开符号基线（Gate 26 判据输入，SSoT）
 └── README.md               # 本目录唯一的模块说明文档

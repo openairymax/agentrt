@@ -150,6 +150,9 @@ jobs:
           # 再软链，避免取料留下的空目录把工作区挡在外面。
           rm -rf "$UMB/agent-workload/agentrt"
           ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
+          # 门禁真源在本仓 .github/scripts，覆盖到数据集兼容位后再运行编排器。
+          bash "$GITHUB_WORKSPACE/.github/scripts/sync-ci-tools.sh" \
+            "$UMB/tools" "$GITHUB_WORKSPACE/.github/scripts"
 
       - name: Run quality gates (tools orchestrator)
         env:
@@ -262,6 +265,9 @@ jobs:
             # 必须按同一装配口径重接，否则漂移重试反而把树打空。
             rm -rf "$UMB/agent-workload/agentrt"
             ln -s "$GITHUB_WORKSPACE" "$UMB/agent-workload/agentrt"
+            # 重取可能换掉 tools 快照；门禁脚本仍以本仓 .github 为唯一真源。
+            bash "$GITHUB_WORKSPACE/.github/scripts/sync-ci-tools.sh" \
+              "$UMB/tools" "$GITHUB_WORKSPACE/.github/scripts" || return 1
             printf '# refresh: umbrella snapshot advanced\n'
           }
           attempt=0
@@ -515,6 +521,19 @@ jobs:
           sudo bash .github/scripts/apt-update.sh
           sudo bash .github/scripts/apt-install.sh -y --no-install-recommends python3 python3-yaml
 
+      # CI/发布脚本真源已集中本仓 .github/scripts：语法面必须随本仓每次
+      # 推送判定，不能等发布腿才暴露 shell/python 语法错误。
+      - name: CI scripts static gate (bash + python)
+        run: |
+          set -uo pipefail
+          rc=0
+          while IFS= read -r -d '' f; do
+            bash -n "$f" || { echo "::error::bash -n failed: $f"; rc=1; }
+          done < <(find .github/scripts -name '*.sh' -print0)
+          python3 -m compileall -q .github/scripts \
+            || { echo "::error::python compileall failed under .github/scripts"; rc=1; }
+          exit $rc
+
       - name: Installer version drift
         run: bash .github/scripts/check-version-drift.sh
 
@@ -650,6 +669,8 @@ jobs:
             > "$RUNNER_TEMP/airy-tools-pin.tsv"
           bash .github/scripts/apply-input-pins.sh \
             "$RUNNER_TEMP/airy-tools-pin.tsv" "$RUNNER_TEMP/airy-gatesnap"
+          bash .github/scripts/sync-ci-tools.sh \
+            "$RUNNER_TEMP/airy-gatesnap/tools" "$GITHUB_WORKSPACE/.github/scripts"
           bash "$RUNNER_TEMP/airy-gatesnap/tools/scripts/ci/quality/gates/file-length-check.sh" \
             --root "products/memoryrovol=$GITHUB_WORKSPACE/agent-workload/memoryrovol"
 

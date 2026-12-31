@@ -2,7 +2,7 @@ name: Commit Audit
 
 # 0.1.21 L-11 / L-12：提交纪律与测试债的常驻判定。
 #
-# 规则与本地 commit-msg 钩子同源（tools/scripts/git/commit-rules.sh），
+# 规则与本地 commit-msg 钩子同源（.github/scripts/git/commit-rules.sh），
 # 本作业只负责取工具、定范围、跑门禁；「谁算违例」不在 YAML 里重写，
 # 否则钩子与 CI 各有一套，迟早一边先松。
 #
@@ -55,29 +55,18 @@ jobs:
           esac
           echo "AIRY_COMMIT_BASE=$base" >> "$GITHUB_ENV"
 
-      # 判据与被判对象同批：此前取 tools 的 main tip，tool 规则一推进，
-      # 同一条 agentrt 提交在两次运行里就套到两版判据（且新规则先于其被
-      # 伞仓声明即生效）。改为按伞仓 gitlink 解析 tools 的钉定提交。
-      - name: Resolve tools (gate scripts + rule SSoT) from the snapshot
+      # 判据与被判对象同批：门禁脚本与提交规则真源均在本仓 .github/scripts，
+      # 与本提交一起检出，不再从 tools 仓另取一份。
+      - name: Assert local audit scripts (own .github SSoT)
         run: |
           set -euo pipefail
-          hub="$RUNNER_TEMP/airy-umb"
-          git clone -q --filter=blob:none --no-checkout \
-            https://github.com/openairymax/airymaxhub.git "$hub" \
-            || { echo "::error::umbrella unavailable, tools pin unresolvable"; exit 1; }
-          bash .github/scripts/resolve-input-pins.sh "$hub" "$RUNNER_TEMP/airy-pins.tsv"
-          awk -F'\t' '$1 == "tools"' "$RUNNER_TEMP/airy-pins.tsv" \
-            > "$RUNNER_TEMP/airy-tools-pin.tsv"
-          bash .github/scripts/apply-input-pins.sh \
-            "$RUNNER_TEMP/airy-tools-pin.tsv" "$RUNNER_TEMP/airy-tools-snap"
-          ln -sfn "$RUNNER_TEMP/airy-tools-snap/tools" "$RUNNER_TEMP/airy-tools"
-          test -f "$RUNNER_TEMP/airy-tools/scripts/ci/quality/gates/g47-commit-audit.sh" \
-            || { echo "::error::gate scripts absent from the tools pin"; exit 1; }
+          test -f .github/scripts/ci/quality/gates/g47-commit-audit.sh
+          test -f .github/scripts/git/commit-rules.sh
 
       - name: Audit new commits (R1~R9)
         env:
           AIRY_COMMIT_REPO: ${{ github.workspace }}
-        run: bash "$RUNNER_TEMP/airy-tools/scripts/ci/quality/gates/g47-commit-audit.sh"
+        run: bash .github/scripts/ci/quality/gates/g47-commit-audit.sh
 
       # R6 反查要读基线侧各子模块 gitlink 指向的头文件：gitlink 是独立仓，
       # 主仓检出不含其内容，未初始化时基线不可读、新增符号无法判定（以环境
@@ -107,4 +96,4 @@ jobs:
       - name: Test debt (R6) and ledger
         env:
           G48_REPO: ${{ github.workspace }}
-        run: bash "$RUNNER_TEMP/airy-tools/scripts/ci/quality/gates/g48-test-debt.sh"
+        run: bash .github/scripts/ci/quality/gates/g48-test-debt.sh

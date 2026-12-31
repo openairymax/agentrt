@@ -166,6 +166,9 @@ jobs:
             "git@atomgit.com:openairymax/"
           git -C "$RUNNER_TEMP/airymaxhub" submodule update --init --recursive -- \
             docs tools agent-workload
+          # 校验脚本真源在本仓 .github/scripts，覆盖到装配兼容位。
+          bash .github/scripts/sync-ci-tools.sh \
+            "$RUNNER_TEMP/airymaxhub/tools" "$GITHUB_WORKSPACE/.github/scripts"
 
       - name: Run validate-ssot (umbrella SSoT registry)
         run: |

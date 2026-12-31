@@ -1,0 +1,757 @@
+# 工程标准与纪律 ↔ 门禁 单一映射表（B0-34，AirymaxRT .github 自持）
+# 由 standards-coverage-check.py 强制校验：82/82 条目齐全、无重复、门禁存在、
+# 门禁已接入 quality-gate/workflow、阈值键存在、人工门禁字段齐全且不超预算，
+# 且 docs-workload/50-engineering-standards 下每个 Markdown 文档均被某条目引用。
+# 修改本文件等同于修改控制面，必须同步关闭/更新闭源设计文档。
+schema: 1
+updated: '2026-12-31'
+source: docs/docs-workload/50-engineering-standards
+manual_budget_key: STD_MANUAL_MAX
+items:
+  A1:
+    title: 文件行数≤500行
+    gate: gatefunc:gate_file_length
+    mode: ratchet
+    owner: quality
+    proof: gate44
+    thresholds:
+    - FILE_MAX_LINES
+    baseline: .github/scripts/ci/quality/gates/g24-file-length-baseline.txt
+    standards_docs:
+    - 10-coding-style/README.md
+    - 10-coding-style/coding_conventions.md
+    - 10-coding-style/Go_coding_style.md
+  A2:
+    title: 函数名动作段≤15字节
+    gate: gatefunc:gate_name_length
+    mode: ratchet
+    owner: quality
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/function-name-baseline.txt
+    standards_docs:
+    - 01-coding-standards.md
+    - 10-coding-style/coding_conventions.md
+  A3:
+    title: 单函数行数与局部变量上限
+    gate: check:fn-size
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    thresholds:
+    - STD_FN_MAX_LINES
+    - STD_FN_MAX_LOCALS
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+  A4:
+    title: 函数复杂度上限
+    gate: gatefunc:gate_complexity
+    mode: ratchet
+    owner: quality
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/complexity-baseline.txt
+    standards_docs:
+    - 01-coding-standards.md
+    - 10-coding-style/coding_conventions.md
+  A5:
+    title: 重复率<3%与克隆门禁
+    gate: gatefunc:gate_clone
+    mode: ratchet
+    owner: quality
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/g26-clone-baseline.txt
+    standards_docs:
+    - 01-coding-standards.md
+    - 10-coding-style/coding_conventions.md
+  A6:
+    title: SPDX许可头
+    gate: check:spdx
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 12-license-policy.md
+  A7:
+    title: 许可证分层
+    gate: check:license-meta
+    mode: block
+    owner: quality
+    proof: selftest
+    standards_docs:
+    - 12-license-policy.md
+  A8:
+    title: TODO/FIXME挂issue或卡号
+    gate: check:todo-issue
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 10-coding-style/coding_conventions.md
+    - 10-coding-style/C_Cpp_coding_style.md
+  A9:
+    title: 禁桩与演示实现
+    gate: gatefunc:gate_stub_scan
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 10-coding-style/coding_conventions.md
+    - 10-coding-style/C_Cpp_coding_style.md
+  A10:
+    title: 禁#if 0死代码
+    gate: check:if0
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+    - 09-ssot-registry.md
+  A11:
+    title: 命名约定
+    gate: check:naming
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    thresholds:
+    - STD_FN_NAME_MAX
+    - STD_FN_ACTION_MAX
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+    - 10-coding-style/C_Cpp_coding_style.md
+    - 10-coding-style/Go_coding_style.md
+    - 10-coding-style/Rust_coding_style.md
+    - 10-coding-style/scripting_coding_style.md
+    - 10-coding-style/coding_conventions.md
+  A12:
+    title: 头文件卫哨与格式配置
+    gate: check:guard-format
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+  A13:
+    title: 多语句宏必须do-while
+    gate: check:macro-dowhile
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+  A14:
+    title: 生产路径禁BUG/panic终止
+    gate: check:fatal-assert
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+  A15:
+    title: 禁用危险函数
+    gate: gatefunc:gate_ban
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 01-coding-standards.md
+  A16:
+    title: 禁转义伪装与私有extern别名
+    gate: check:obfuscation
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+  A17:
+    title: 术语规范
+    gate: check:terms
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+    - 90-terminology.md
+  A18:
+    title: include卫生与自包含
+    gate: check:include-hygiene
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+  A19:
+    title: 基础格式不变量
+    gate: check:format-basic
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 01-coding-standards.md
+  A20:
+    title: 静态分析与安全扫描
+    gate: gatefunc:gate_security
+    mode: block
+    owner: quality
+    proof: gate44
+    note: 静态分析工具面由 Gate 3 统一承载
+    standards_docs:
+    - 00-engineering-standards-handbook.md
+    - 05-development-process.md
+  A21:
+    title: Rust clippy
+    gate: workflow:leaf-tui-ci.yml#tui-linux
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 10-coding-style/Rust_coding_style.md
+    - 05-development-process.md
+  A22:
+    title: 多语言SDK lint/构建面
+    gate: workflow:leaf-sdk-ci.yml#sdk-python
+    mode: block
+    owner: quality
+    proof: workflow
+    note: 多语言 lint 深化由 B0-10 承接
+    standards_docs:
+    - 10-coding-style/scripting_coding_style.md
+    - 10-coding-style/Go_coding_style.md
+    - 10-coding-style/Rust_coding_style.md
+  B1:
+    title: '[SC]单仓合约标记'
+    gate: gatefunc:gate_contract
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 00-engineering-standards-handbook.md
+    - 20-contracts/README.md
+    - 20-contracts/contracts.md
+    - 120-cross-project-code-sharing.md
+  B2:
+    title: '[SC]合约头规范'
+    gate: gatefunc:gate_contract
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 11-sc-header-type-bridging.md
+    - 04-engineering-philosophy.md
+    - 40-integration/integration.md
+  B3:
+    title: '[SC]跨端契约一致'
+    gate: gatefunc:gate_cross_repo
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 11-sc-header-type-bridging.md
+    - 120-cross-project-code-sharing.md
+  B4:
+    title: 契约魔数冻结
+    gate: gatefunc:gate_abi_frozen
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 120-cross-project-code-sharing.md
+    - 20-contracts/contracts.md
+  B5:
+    title: 层界门禁
+    gate: gatefunc:gate_layer
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 30-runtime-interfaces/README.md
+    - 30-runtime-interfaces/runtime_interfaces.md
+    - 20-contracts/contracts.md
+  B6:
+    title: 公开符号守恒
+    gate: gatefunc:gate_symbol_conservation
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 30-runtime-interfaces/runtime_interfaces.md
+    - 20-contracts/contracts.md
+  B7:
+    title: 死信号门禁
+    gate: gatefunc:gate_dead_signal
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 40-integration/README.md
+    - 40-integration/integration.md
+  B8:
+    title: 头文件影子
+    gate: gatefunc:gate_header_shadow
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 40-integration/integration.md
+  B9:
+    title: 头文件重复定义
+    gate: gatefunc:gate_header_duplication
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 40-integration/integration.md
+  B10:
+    title: 端口默认值硬编码
+    gate: gatefunc:gate_port_coord
+    mode: ratchet
+    owner: quality
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/port-coord-baseline.txt
+    standards_docs:
+    - 10-coding-style/scripting_coding_style.md
+    - 30-runtime-interfaces/runtime_interfaces.md
+  B11:
+    title: 端口坐标单源
+    gate: gatefunc:gate_port_coord
+    mode: ratchet
+    owner: quality
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/port-coord-baseline.txt
+    standards_docs:
+    - 30-runtime-interfaces/runtime_interfaces.md
+    - 40-integration/integration.md
+  B12:
+    title: 错误码双轨收敛
+    gate: check:error-code
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 09-ssot-registry.md
+    - 120-cross-project-code-sharing.md
+  B13:
+    title: SSoT注册表校验
+    gate: workflow:codegen-check.yml#ssot-registry-validate
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - README.md
+    - 09-ssot-registry.md
+  B14:
+    title: SSoT单源
+    gate: gatefunc:gate_ssot
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 09-ssot-registry.md
+  B15:
+    title: 策略载荷下沉
+    gate: gatefunc:gate_policy_payload
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 04-engineering-philosophy.md
+    - 30-runtime-interfaces/runtime_interfaces.md
+  B16:
+    title: 文档-代码一致性
+    gate: gatefunc:gate_doc_consistency
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 05-development-process.md
+    - 50-project-erp/project_erp.md
+  B17:
+    title: 文档与代码同PR
+    gate: workflow:quality-gate.yml#quality-gate
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 50-project-erp/project_erp.md
+    - 04-engineering-philosophy.md
+  B18:
+    title: 路由/接口清单一致
+    gate: gatefunc:gate_g30_experience
+    mode: block
+    owner: quality
+    proof: gate44
+    note: 接口清单与文档校验由 Gate 30 承载
+    standards_docs:
+    - 50-project-erp/project_erp.md
+    - 40-integration/integration.md
+  B19:
+    title: 编排文件路径引用
+    gate: check:orchestration
+    mode: block
+    owner: quality
+    proof: selftest
+    standards_docs:
+    - 40-integration/README.md
+    - 40-integration/integration.md
+  B20:
+    title: 测试注册一致
+    gate: workflow:build-test.yml#test-registration-parity
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 40-integration/integration.md
+    - 05-development-process.md
+  B21:
+    title: 平台桩降级
+    gate: gatefunc:gate_stub_scan
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 120-cross-project-code-sharing.md
+    - 40-integration/integration.md
+  B22:
+    title: 声明与实现一致
+    gate: gatefunc:gate_symbol_conservation
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 20-contracts/contracts.md
+    - 30-runtime-interfaces/runtime_interfaces.md
+  B23:
+    title: 克隆门禁
+    gate: gatefunc:gate_clone
+    mode: ratchet
+    owner: quality
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/g26-clone-baseline.txt
+    standards_docs:
+    - 120-cross-project-code-sharing.md
+  B24:
+    title: 源码区无构建产物
+    gate: gatefunc:gate_compile
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 40-integration/integration.md
+    - 01-coding-standards.md
+  C1:
+    title: 覆盖率门槛
+    gate: workflow:build-test.yml#linux-build-test-coverage
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 00-engineering-standards-handbook.md
+    - 05-development-process.md
+  C2:
+    title: 零用例/空输出测试门禁
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+    - 50-project-erp/project_erp.md
+  C3:
+    title: 降级门禁登记
+    gate: gatefunc:gate_ratchet
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 50-project-erp/project_erp.md
+  C4:
+    title: 门禁失败闭合与调用覆盖
+    gate: gatefunc:gate_meta_failclosed
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 50-project-erp/project_erp.md
+    - 05-development-process.md
+  C5:
+    title: 提交说明规范
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+  C6:
+    title: 提交签名
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+  C7:
+    title: Co-developed-by配对
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+  C8:
+    title: 提交体量与PR提交数
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+  C9:
+    title: 非作者Reviewed-by
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+    - 50-project-erp/README.md
+  C10:
+    title: 移动与修改分离
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+  C11:
+    title: 分支命名
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 05-development-process.md
+  C12:
+    title: MAINTAINERS/CODEOWNERS
+    gate: manual
+    mode: manual
+    owner: governance
+    proof: manual
+    manual:
+      form: 治理文件变更 PR
+      reviewer: maintainer
+      sample: quarterly
+      evidence: 闭源工程文档归档
+    standards_docs:
+    - 05-development-process.md
+    - 07-maintainers-and-governance.md
+  C13:
+    title: 第三方Action SHA pin
+    gate: workflow:quality-gate.yml#ci-consistency
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs:
+    - 00-engineering-standards-handbook.md
+    - 50-project-erp/project_erp.md
+  C14:
+    title: 秘钥扫描
+    gate: check:secrets
+    mode: block
+    owner: quality
+    proof: selftest
+    standards_docs:
+    - 05-development-process.md
+  C15:
+    title: 文档lint/链接/版权
+    gate: check:doc-links
+    mode: ratchet
+    owner: quality
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs:
+    - 09-ssot-registry.md
+    - 05-development-process.md
+  C16:
+    title: 合约双仓CI
+    gate: gatefunc:gate_contract
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs:
+    - 120-cross-project-code-sharing.md
+  J1:
+    title: 禁桩与演示实现
+    gate: gatefunc:gate_stub_scan
+    mode: block
+    owner: runtime
+    proof: gate44
+    standards_docs: []
+  J2:
+    title: 单文件≤500行
+    gate: gatefunc:gate_file_length
+    mode: ratchet
+    owner: runtime
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/g24-file-length-baseline.txt
+    standards_docs: []
+  J3:
+    title: 函数名≤15字节
+    gate: gatefunc:gate_name_length
+    mode: ratchet
+    owner: runtime
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/function-name-baseline.txt
+    standards_docs: []
+  J4:
+    title: 复杂度与重复率棘轮
+    gate: gatefunc:gate_complexity
+    mode: ratchet
+    owner: runtime
+    proof: gate44
+    baseline: .github/scripts/ci/quality/gates/complexity-baseline.txt
+    standards_docs: []
+  J5:
+    title: 文件头规范
+    gate: check:spdx
+    mode: ratchet
+    owner: runtime
+    proof: selftest
+    baseline: .github/scripts/ci/quality/standards-policy-baseline.json
+    standards_docs: []
+  J6:
+    title: 需求来源评审
+    gate: manual
+    mode: manual
+    owner: governance
+    proof: manual
+    manual:
+      form: 需求来源与卡号登记
+      reviewer: maintainer
+      sample: every-pr
+      evidence: PR 描述与 issue 链接
+    standards_docs: []
+  J7:
+    title: 方案评审
+    gate: manual
+    mode: manual
+    owner: governance
+    proof: manual
+    manual:
+      form: 设计/方案评审记录
+      reviewer: maintainer
+      sample: every-design
+      evidence: 闭源设计文档评审
+    standards_docs: []
+  J8:
+    title: 真实编译构建
+    gate: workflow:build-test.yml#linux-build-test-coverage
+    mode: block
+    owner: build
+    proof: workflow
+    standards_docs: []
+  J9:
+    title: 发布前实机验证
+    gate: workflow:build-test.yml#linux-build-test-coverage
+    mode: block
+    owner: release
+    proof: workflow
+    note: CI 构建测试 + 1185/285H 实机证据归档
+    standards_docs: []
+  J10:
+    title: 机制与策略分离
+    gate: gatefunc:gate_policy_payload
+    mode: block
+    owner: runtime
+    proof: gate44
+    standards_docs: []
+  J11:
+    title: 边开发边测试与测试注册
+    gate: workflow:build-test.yml#test-registration-parity
+    mode: block
+    owner: quality
+    proof: workflow
+    standards_docs: []
+  J12:
+    title: 一逻辑一提交
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: governance
+    proof: workflow
+    standards_docs: []
+  J13:
+    title: 小任务完成即推送
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: governance
+    proof: workflow
+    standards_docs: []
+  J14:
+    title: 版本不得随意自造
+    gate: gatefunc:gate_version_consistency
+    mode: block
+    owner: release
+    proof: gate44
+    standards_docs: []
+  J15:
+    title: 度量回归只紧不松
+    gate: gatefunc:gate_ratchet
+    mode: block
+    owner: quality
+    proof: gate44
+    standards_docs: []
+  J16:
+    title: issue关闭复核
+    gate: manual
+    mode: manual
+    owner: governance
+    proof: manual
+    manual:
+      form: issue 关闭说明与验证证据
+      reviewer: maintainer
+      sample: every-close
+      evidence: issue 评论归档
+    standards_docs: []
+  J17:
+    title: 提交与回复不暴露开发细节
+    gate: workflow:commit-audit.yml#commit-audit
+    mode: block
+    owner: governance
+    proof: workflow
+    standards_docs: []
+  J18:
+    title: 禁三角引用与自违
+    gate: manual
+    mode: manual
+    owner: governance
+    proof: manual
+    manual:
+      form: 规则冲突检查清单
+      reviewer: maintainer
+      sample: quarterly
+      evidence: 治理评审记录
+    standards_docs: []
+  J19:
+    title: 1185与285H真机验证
+    gate: workflow:build-test.yml#linux-build-test-coverage
+    mode: block
+    owner: release
+    proof: workflow
+    standards_docs: []
+  J20:
+    title: 告警到期转阻断
+    gate: script:.github/scripts/ci/quality/standards-coverage-check.py
+    mode: block
+    owner: quality
+    proof: selftest
+    standards_docs: []

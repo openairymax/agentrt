@@ -1,0 +1,11 @@
+# L-9 已验证补丁回流清单（0.1.21 §16.19.6 / r8·r9 五项）
+# 键：id<TAB>status<TAB>repo<TAB>commit<TAB>note
+# status=done 必须给出可复核的仓内提交（须在 HEAD 祖先链上）；
+# status=na 必须给出不适用理由（空理由判红）。
+# repo 取值：daemons=agent-workload/agentrt/daemons，products=agent-workload/products，
+#   agentrt=agent-workload/agentrt（本清单五项只落在 daemons 与 products）。
+3	done	daemons	b67dc0da	空输出判 rc=6 落 failed 且不写 mem；新增 AGENT_RUN_RC_EMPTY（谱系复位后现役同主题提交）
+4	done	products	93669201	board 为空时按 hall 事件派生，source=hall_events；字段对齐 HallBoardEntry（历史复位后现役同主题提交）
+5	done	daemons	f75b051a	run_chain() 终态必调；state/status 共用 run_state_name()、文案共用 run_rc_msg()（谱系复位后现役同主题提交）
+1	na	-	-	宿主 gateway_biz_agent.c 已为纯转发，全仓无 task_mode/goal_has_word，规则表所在层不存在
+2	na	-	-	全仓无 verify/criteria 子系统，无宿主可挂 test -e -- 命令

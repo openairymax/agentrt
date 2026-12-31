@@ -1,0 +1,2 @@
+# 0.1.19 G26 clone baseline (dup_lines, absolute ratchet)
+0

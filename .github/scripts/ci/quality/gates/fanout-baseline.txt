@@ -1,0 +1,56 @@
+# 0.1.19 G13 load/fan baseline (ratchet; only decrease)
+# section load: <daemon-relative header path> <src-face fan-in>
+# section fan : <whitelist target> <distinct project libs, self-held excluded>
+load tool_d/src/builtin/builtin_limits_internal.h	8
+load supervisor_d/src/supervisor_d_internal.h	6
+load tool_d/include/tool_service.h	6
+fan a2a_d	3
+fan agent_d	5
+fan airy_cli	5
+fan airy_gateway_service	3
+fan airy_security_dome	2
+fan channel_d	5
+fan cupolas_d	3
+fan gateway	4
+fan gateway_d	4
+fan llm_d	3
+fan market_d	3
+fan maths_d	5
+fan mem_d	4
+fan monit_d	3
+fan notify_d	6
+fan sched_d	9
+fan supervisor_d	0
+fan think_d	7
+fan tool_d	6
+# 2026-11-18 0.1.21 登记：下列条目是「单文件 ≤500 行」拆分派生的共享内聚头，
+# 扇入来自拆分后的 TU 数，不是新增耦合（拆前为单体 TU，扇入恒为 1）：
+#   builtin_limits_internal.h 8 — builtin 家族公共前导（5 域头 + 3 TU）；
+#                                  网络族前导经 result_internal 取 limits，
+#                                  priv.c 去掉与 exec 重复的两行后下压 9→8
+#                                  （daemons e207adc）；
+#   builtin_exec_internal.h   6 — 执行核 shell_run/proc_capture/child_fn
+#                                  被 builtin/priv/shell/git/verify 共用；
+#   agent_run_internal.h      7 — agent_run_engine.c 拆为 7 TU 后的共享契约；
+#   tool_service.h            6 — tool_d 服务面（core/rpc/job/registry 消费）。
+# 结论：扇入上限 5 与拆分义务冲突。建议 0.1.22 把 load 口径改为跨模块
+# 消费者数，或按拆分前单体度量基线；本版按实测登记。
+# 2026-11-25 N-8 登记：agent_d fan 4 → 5。新增依赖是 coreloopthree 的
+# 委派原语（create/assign/collect/cancel/destroy），对应 0.1.21 方案
+# §34.3 判据 1「agent_d 接入 delegate 生命周期」。link-whitelist.txt 的
+# agent_d 行已列入 airy_coreloopthree，本行是扇出基线对该授权的同步
+# 落账（daemons 1d593f0 + 071532b），不是并户抬升。
+# 2026-12-10 0.1.21 收口下压：本轮按实测重记，只降不升。
+#   os_sandbox.h 8 → 5：机制私有契约移入 os_sandbox_internal.h，三个平台
+#     实现只消费内部头（daemons 7f08f92b），该项退出基线；
+#   sched_service_internal.h 6 → 5：类型布局移入 sched_service_types.h
+#     （daemons ba223ebd），该项退出基线；
+#   agent_run_internal.h 7 → 6：run 窄头拆分后 TU 归并的实测收缩；
+#   builtin_exec_internal.h 6 → 5：执行核消费方收敛后回到上限内，退出基线。
+# 2026-12-13 r54 下压：agent_run_internal.h 6 → 5 并退出基线——
+#   run_mem_recall 的声明移入它所属的循环域窄头 agent_run_loop.h
+#   （daemons ca672512），agent_run_mem.c 不再消费引擎装配面。
+#   同批曾以新建 agent_run_ledger.h 达到同一扇入，但新头使被豁免的
+#   agent_d 净增 35 行原始行 / 15 行有效行，V16.1（12367）与 Gate 18
+#   （facade 86685）双双判红——要抬预算才算落地的拆分不是窄化，已撤回。
+#   剩余 3 项超限头继续按同一路径逐头窄化，清零后 FanOut 由 2 自然转 0。

@@ -32,7 +32,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-REF = re.compile(r"(?:scripts|\.github/scripts)/[A-Za-z0-9_.-]+\.sh")
+REF = re.compile(r"(?<!tools/)(?:scripts|\.github/scripts)/[A-Za-z0-9_./-]+\.sh")
 
 # 主机态门禁豁免：这些判据需要真实模型、真实硬件或长时程场景，CI runner
 # 上没有可判对象。豁免不是「放行」，是把「为什么此处没有判据」写进判据文件，

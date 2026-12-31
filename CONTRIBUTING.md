@@ -164,8 +164,8 @@ docs(sdk): 更新 Python SDK 快速入门指南
 
 ### 3.5 提交门禁与公开台账
 
-提交信息规则 R1~R9 的实现在工具仓的 `scripts/git/commit-rules.sh`，本地钩子与 CI
-审查读取同一份定义；改规则只改一处，不允许钩子与 CI 各有一套。
+提交信息规则 R1~R9 的实现在本仓 `.github/scripts/git/commit-rules.sh`，本地钩子
+与 CI 审查读取同一份定义；改规则只改一处，不允许钩子与 CI 各有一套。
 
 | 规则 | 内容 | 不满足的后果 |
 |---|---|---|
@@ -182,7 +182,7 @@ docs(sdk): 更新 Python SDK 快速入门指南
 安装本地钩子（在每个要提交的仓各执行一次，可重复执行）：
 
 ```bash
-bash <tools 检出>/scripts/git/install.sh .
+bash <agentrt 检出>/.github/scripts/git/install.sh .
 ```
 
 安装后该仓的 `commit.template` 指向随钩子分发的模板；`AIRY_COMMIT_GATE=off`

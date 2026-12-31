@@ -1,0 +1,2156 @@
+# 棘轮规则（Gate 41）：数字 pin 只许降不许升；上升必须在同一 commit 的
+# message 中携带一行 "RATCHET-JUSTIFY: <commit> <+N> <reason>"，否则红灯。
+# 本脚本入库锚点之前的漂移豁免（见 g41-ratchet-audit.sh）。
+#
+# 2026-10-28 数值 pin 裁定（方案 §7.5）：废除以梯级名 current=K4 表达的账一
+# 判据。梯级名自带 500-2000 行松量，且 Gate 41 只解析 KEY=NUM，账一棘轮
+# 因此长期逃逸审计。三账改记实测真值，任何增长须 RATCHET-JUSTIFY 登记。
+# 收敛：core 当前高于 target=79999，差额落 §7.5 收敛表，靠 --converge 只降不升。
+#
+# 2026-10-29 0.1.20 收口登记（方案 §3.7w）：审计快照（2026-10-28）之后
+# atoms 产 38012（+35）、daemons 产 46347（+55）。构成两部分，逐条可查：
+#   ① G13 扇入 ≤5 拆头新增四个头（llm_rtr_health / provider_rec /
+#      service_boot / svc_swap）共 104 行，属结构开销；
+#   ② 0.1.20 三大任务的真实功能落地（llm_d 端点健康、成本记账、热重载；
+#      atoms GRAD 派发与计划克隆）。
+# 增长即增长，不称"减重"；收敛欠账由 1063 行增至 1098 行，随 §3.7l 四顺延 0.1.21。
+# 2026-10-29 r45：facade 64226 → 64240（+14），与上方 llm_d +16 同源（模型行
+# 未命中键的诊断日志），core 侧同批变化已含在其中，无独立增长。
+# 2026-10-30 r46：core 81097 → 81096（-1），facade 64240 → 64232（-8）。
+# core 侧：W4 加固把 airy_file_rename/airy_file_remove 塞进已近 G24 上限的
+# platform.c（820 行超限），按能力域拆出 platform_file.c 单独成件，Windows
+# errno 映射由 13 行 switch 压为 6 行 if/else-if，拆分净减 1 行。facade 侧
+# 8 行为既有滞后，随本次 --converge 一并落账，非本批新增。
+# 2026-10-30 r67：cupolas 17342 → 17460（+118），构成是 0.1.20 W6 金丝雀
+# K1/K2 的真实度量源（products/cupolas dcb5bfa）：引擎在灰度会话期对同一
+# 请求在新旧两集各裁一次并上报观测（eval 拆为 eval_rules/eval_obs/eval_locked
+# + obs_seq 奇偶交替抵消缓存预热），宿主侧 svc_canary.c 增观测累计与门禁取值。
+# 该增量换掉的是此前 K1/K2 无度量源、只能申报 CANARY_K_UNKNOWN 的空缺，
+# 属能力补实而非结构开销；账三欠账随之 +118，随 §7.5 收敛表在 0.1.21 配减。
+# 2026-10-30 r73：core 81096 → 81190（+94），facade 64232 → 64509（+277），
+# cupolas 17460 → 17464（+4）。构成与动因：
+#   ① E-2 收口——complexity 全量 6 个 FAIL 函数（CCN 27–45）全数拆解，
+#      拆解必然以行数换圈复杂度，净增 daemons 259 / tools 18 行；
+#      FAIL 档 6 → 0，全量 275 WARN / 0 FAIL / 0 BLOCK。
+#   ② atoms +93 / commons +1 为 GRAD 派发与计划克隆的功能真增长；
+#      cupolas +4 为金丝雀观测源收尾。
+# 增长即增长，不称"减重"；收敛欠账 core 由 1098 增至 1192 行，
+# 随 §7.5 收敛表在 0.1.21 配减。
+# 2026-10-30 r74：core 81190 → 81251（+61），其余两账不动。构成是 0.1.20
+# W8 演化指标面板的数据面：gateway 在唯一观测出口 airy_sys_telemetry_metrics
+# 上补 evolution 对象（c7f29dc），四个静态辅助做前缀剥离、条目收集、双形态
+# 兼容与取值，共计净增 61 行。该出口此前没有任何演化指标可达路径，面板若
+# 直连 monit.sock 会破坏「客户端只经 gateway」的 SSoT 纪律，故增行换合规。
+# 增长即增长，不称"减重"；欠账登记：core 收敛欠账由 1192 增至 1253 行，
+# 随 §7.5 收敛表在 D 面配减中回收。
+# 2026-10-30 r75：core 81251 → 81221（-30），facade 64509 → 64554（+45）。
+#   ① core 侧为 D4 死件清扫：删 airy_log_write_va 与
+#      airy_token_std_count_batch 两个无头文件声明、全树零扇入的导出
+#      （-30 有效行）；其余 1,222 行差额经全树扇入扫描确认不属于死码，
+#      如实登记 D 面台账 §4，随 §7.5 收敛表在 0.1.21 配减。
+#   ② facade 侧为 D5 受管进程环境隔离的真功能（9fa1cb5 生产 55 物理行 /
+#      45 有效行：sup_proc_t.keepenv + sup_env_scrub + KEEPENV 声明解析）。
+#      该增量换掉的是受管 llama-server 被宿主 LD_LIBRARY_PATH 污染的实证
+#      故障，属缺陷修复而非结构开销；此前未随 r73 落账，本次一并 converged。
+# 2026-10-31 r82：facade 64554 → 64609（+55），core 与 cupolas 不动。构成是
+# 0.1.20 P-A 的 fail-closed 收口（e43bfbd）：model 配置加载由二态改三态
+# （读失败 / 可读但零模型 / 真成功），注册表为空与查找未命中拆成两个错误码，
+# 请求层与启动期各留一条根因证据。此前三种失败都以 INVALID_MODEL 流出，
+# 排障只能看到「模型未配置」这一句假象。同批把 svc_reg_empty 的重复留证、
+# provider_registry_count 的超长名与冗余注释一并收敛（-21 行），净增 55 行
+# 属缺陷归因的真功能，收敛欠账并入 §7.5 表随 0.1.21 llm_d 拆载配减。
+# 2026-10-31 r84：facade 64609 → 64629（+20），core 与 cupolas 不动。构成为
+# 0.1.20 运行态缺陷 P-B/P-C/P-D 的收口（daemons 5e9b05d / a2eaa81 / 795191b）：
+# 503 ≠ 端点故障的归因档与记账分流、熔断恢复的可见性、权限规则路径收敛到
+# 安装路径。三处均由运行日志取证（§13.17），属缺陷归因真功能；余额随
+# 0.1.21 llm_d 拆载在 §7.5 收敛表配减。
+# 2026-11-01 r85：facade 64629 → 64668（+39），core 与 cupolas 不动。构成是
+# 0.1.20 P-E 的截断归因收口（daemons aed7456 / ecc1928 / 10e19ec）：生成上限
+# 的来源由单一 MAX_TOKENS 改按请求显式上限与模型解析上限两档判定，截断留证
+# 按档分级（请求侧 INFO、模型侧 WARN），上限未设时的取值记为 none 而非 0。
+# 此前两档共用一句 WARN，排障无法区分「客户端设小了」与「模型不支持更长」；
+# 净增 39 行属归因真功能，余额随 0.1.21 llm_d 拆载在 §7.5 收敛表配减。
+# 2026-11-02 r86：facade 64668 → 64671（+3），cupolas 17464 → 17560（+96），
+# core 不动。两笔构成不同，分开登记：
+#   ① facade +3：传输层读空闲判据收窄（daemons 010af23fc406，P-L 前置），
+#      非流式以 read_idle_sec <= 0 关闭 LOW_SPEED，使健康长生成不再被
+#      提前判死；有效行 +3，其余为注释与物理行。
+#   ② cupolas +96：0.1.20 W6 金丝雀可观测出口（cupolas 89b4b6f）——
+#      policy.canary 只读 RPC 把治理面私有的 K1/K2/回滚耗时快照对外导出，
+#      此前自演进闭环的全部判据只能靠日志取证，机器不可判。该增量换掉的
+#      是可观测性空缺，属能力补实；余额随 §7.5 收敛表在 0.1.21 配减。
+# 2026-11-02 r107：facade 64671 → 64672（+1），core 与 cupolas 不动。构成是
+# r106 退出码语义修复（agentrt fcae0c098）在 main.c 的最小落账形态：原先
+# 「已服务请求」与「用法错误」共用码 1，--version 打印后即退 1，安装探测与
+# riscv64 冒烟均把健康产物读成失败。修后解析结果映射到进程退出码需要多一条
+# 判据，已压到三元式一行（初版 +3，压至 +1）。属产品可用性缺陷的真修复，
+# 余额随 §7.5 收敛表在 0.1.21 配减；同时阻止了 G18/G42 双门在同一组台账上判红。
+# 2026-11-02 r110：core 81221 → 81244（+23），facade 64672 → 64678（+6），
+# cupolas 不动。构成是 T-14 的根因修复：mem 注入按字节截断，尾部半个汉字
+# 随 messages[].content 上报，模型端以 -412（BAD_REQUEST）拒绝，中文多轮
+# 偶发失败。修法是把「回退到完整 UTF-8 序列边界」收敛成 commons 唯一原语
+# utf8_prefix_len（safe_utf8.c +13 行、头声明 +1 行），三处调用点复用之：
+# /orch 认知召回（engine.c 查询截断、单条记忆精度、总缓冲终止）、CLI mem_sys
+# 拼接（cli_chat_memory.c seg_put）、渲染宽度（cli_render.c 删本地副本改委托）。
+# 该增量换掉的是三份各自为政的字节截断副本与由此产生的间歇 412，属缺陷
+# 归因真修复；余额随 §7.5 收敛表在 0.1.21 配减。
+# 2026-11-02 r112：core 81244 → 81245（+1），facade 64678 → 64741（+63），
+# cupolas 不动。构成是 T-19/T-20 收口的超时预算同源化真功能，逐笔归因：
+#   ① core +1：commons ef420a5 新增 AIRY_THINK_TIMEOUT_DEFAULT_MS 宏
+#      （airy_defaults.h），三处 120000 字面量收敛至此单点；
+#   ② facade +63：T-19「预算量子 + 续期轮询」（agentrt 65d22bf68f04）——
+#      cli_think.c 量子取值链 +28、cli_gw.c 续期循环 +15、cli_gw_rpc.c
+#      call_q/json_q 变体 +13、头声明 +5、cli_orch.c 常量 +2；
+#   ③ daemons 4218964（T-20 装配期 fail fast）按同口径实测净 0
+#      （+1/-2/+1），不计增长。
+# r111 登记「三账不动」系漏账：commons 属 core、airy_cli 属 facade，均
+# 在账内，本轮以逐 commit 同口径归因纠正。属真实功能，增长即增长，不称
+# "减重"；余额随 §7.5 收敛表在 0.1.21 配减。
+# 2026-11-03 r114：facade 64741 → 64743（+2），core 与 cupolas 不动。构成是
+# r113 P-R（T-21）的根因修复（daemons 09f860b）：models[] 行的未知键由整行
+# 拒载改为逐键忽略 + 逐键告警。删去「首个越界键」的返回函数与丢行分支，
+# 代之以逐键扫描与两条告警，有效行净 +2；同批撤掉的是「多余声明键 → 零模型
+# → 启动 fail-closed → 监督进程重启」的崩溃循环，属可用性缺陷的真修复，
+# 而非结构开销；余额随 §7.5 收敛表在 0.1.21 配减。
+# 2026-11-03 r115：facade 64743 → 64756（+13），core 与 cupolas 不动。构成是
+# r113 P-S（T-22）的根因修复（daemons fa0fbfd）：本地端点并发闸的容量口径由
+# 「max_concurrent 未声明即 1」改为「声明优先、否则取 /props.total_slots、
+# 两者皆无才回落 1」，坐满再由立即 BUSY 改为有界等座（1.5s 上限、2→16ms
+# 指数退避）。此前四槽 llama.cpp 被压成单流，余下三路立即 CHAIN-BUSY，这是
+# r113 压测吞吐天花板的结构性成因。有效行 +13（物理行 +22，其余为注释）；
+# 余额随 §7.5 收敛表在 0.1.21 llm_d 拆载配减。
+# 2026-11-03 r116：core 81245 → 81256（+11），facade 64756 → 64846（+90），
+# cupolas 不动。构成是 r113 P-T/P-V 的根因修复，逐笔归因：
+#   ① core +11：atoms 4234a72（T-23 消费侧）——流式回调节点由 void 改为
+#      返回取消意图，适配器置位、取块入口短路、用例侧新增取消回调；
+#      commons 6042c96 的契约改型（void → int）同口径净 0。
+#   ② facade +76：daemons c7eef1d（T-23 传输与服务策略）——取消沿
+#      sse 三段发射、toolstream 累积、adapter 收尾、service_request 守卫、
+#      service_chain 端点记账、RPC 出口逐层传播；用户取消不再记作上游
+#      故障、不再换端点重打。
+#   ③ facade +14：daemons 06e05b6（T-24）——think.process 失败由 result
+#      改走 error.data，诊断对象附 degraded 标记，服务层保留根因码。
+# 三笔换掉的是「客户端断开后上游仍在跑」的槽位与 token 浪费，以及双思考
+# 静默降级的 fail-open；属缺陷归因真功能，增长即增长，不称"减重"；
+# 余额随 §7.5 收敛表在 0.1.21 llm_d 拆载配减。
+# 2026-11-03 r120：facade 64846 → 65152（+306），core 与 cupolas 不动。
+# 两笔构成不同，分开登记：
+#   ① facade +192：daemons 1fceda5（supervisor_d 驻留闸）——受管进程可
+#      声明 AIRYRT_LAUNCH_MEM_<NAME>，fork 前经 airy-rt-cap admit --need
+#      判定；拒绝是结论不是故障，进程进新 wait 态按
+#      AIRYRT_SUP_ADMIT_RETRY_MS（30s）重问，不计失败不退避。属 r116
+#      之后落库未落账的一笔（本轮归因补记），换掉的是长压测引擎把
+#      机器挤挂的实机故障（登录会话进程不过 systemd 准入）。
+#   ② facade +114：daemons b84605c（0.1.20 社区反馈④批次二）——tool_d
+#      两类请求级拒绝（未知工具 / 参数校验失败）改经 result 信封回传
+#      面向模型诊断（failure_class=RESPOND_TO_MODEL 沿透传链回模型）：
+#      未知工具给 "did you mean" 近似建议（registry each_name 受控遍历
+#      + 公共前缀/子串评分 top3），校验失败给参数契约文本。模型由此
+#      可自我纠错，属反馈归因真功能。
+# 增长即增长，不称"减重"；余额随 §7.5 收敛表在配减专项批次回收。
+# 2026-11-03 r122：facade 65219 → 65271（+52），core 与 cupolas 不动。构成是
+# 0.1.20 社区反馈③（功能卡住/等待不可见）批次四的两笔（daemons d135ed2 /
+# c84a8b5），逐笔归因：
+#   ① facade +38：tool_d 等待可见化与 worker 配置——executor_pool 三处
+#      打点（入队即全忙声明排队 / 每 5s 等待心跳 / 排队 ≥200ms 补排队
+#      时长）构成完整等待弧线；svc.c keys 回调提取 daemon.max_workers
+#      （1..8）落 executor 配置面（executor_pool.c +25 / svc.c +10 /
+#      service.c +2 / tool_d_internal.h +1）。
+#   ② facade +14：llm_d 等座可见化——svc_gate_acquire 补 CHAIN-SEAT-WAIT
+#      与 CHAIN-SEAT 两事件，与既有超时 WARN 构成完整等待弧线
+#      （service_chain.c +14）。
+# 两笔换掉的是「排队与在跑期间零信号像卡死」，属反馈归真功能；余额随
+# §7.5 收敛表在配减专项批次回收。
+# 2026-11-03 r124：core 81256 → 81273（+17），facade 65271 → 65785（+514），
+# cupolas 不动。构成是社区反馈①「模型不会自制工具」的第三条工具通道
+# tool_create（会话内脚本工具），逐笔归因（有效行，测试不计）：
+#   ① core +17（commons）：airy_tool_schema.h 新增
+#      AIRY_TOOL_JSON_TOOL_CREATE 并纳入 AIRY_TOOLS_JSON_SOURCE（17 工具
+#      全量），与 tool_d 目录的双向一致由 test_registry 关系断言守护；
+#      commons 是 schema SSoT，无替代位置。
+#   ② facade +356（daemons 8fe069f）：tool_d 自制工具机制与登记面——
+#      builtin_toolmake.c +242（名字白名单、shebang 强制、参数表上限、原子
+#      落盘 tmp+rename、登记/替换、ACL 使能、面向模型的回执）、
+#      builtin_toolmake_internal.h +17（机制侧只导出 attach 与参数表释放，
+#      服务侧两动作以参数表交接）、service_builtin.c +49（登记与授权归位
+#      登记域）、registry.c +29（reg_replace 凭 executable 同路径判定可覆盖，
+#      builtin: 前缀兜底拒绝）、service.c +16（service_replace 与 worker
+#      配置定义落位）、builtin.c +2（派发行）、tool_service.h +1、
+#      registry.h +1、svc.c -1（策略侧只赋值）。
+#   ③ facade +154（daemons 6c73318）：agent_d run_loop 动态工具面——会话
+#      启动 list_tools 拉取非 builtin 条目，tool_create 成功即按实参构造
+#      schema 追加，下一轮即可按名调用；tool_d 不可达时退化为静态目录。
+#   ④ facade +4（daemons 3b93ac9）：权限默认面修复（sanitize HIGH、权限与
+#      审计使能、vault 关）。全零 daemon_security_config_t 曾让 fail-closed
+#      权限子系统等价于拒绝一切工具调用，ACL 逐条登记永不生效——缺陷归因
+#      修复，不是结构开销。
+# 增长即增长，不称"减重"；余额随 §7.5 收敛表在 0.1.21 配减。
+# 2026-11-03 r125：facade 65785 → 65800（+15），core 与 cupolas 不动。构成是
+# 批次七 llm_d 拆载附带的圈复杂度收口：provider 传输面迁出后，messages 适配层
+# 的事件映射 msg_map_event 按事件语义拆为 start/delta/block-open/block-delta
+# 四个具名处理件（CCN 17 → 10，越过 WARN 阈值 15 的实例消失）。与 r73 同口径：
+# 拆解以行数换圈复杂度，净 +15 有效行；搬运本身净 0（5,702 行从 llm_d 迁入
+# new格 providers，两账同属 facade）。余额随 §7.5 收敛表在配减专项回收。
+# 2026-11-04 r126：core 81273 → 79147（-2126），facade 与 cupolas 不动。构成是
+# 批次八配减专项：旧 IPC 通道族整件退役（channel/server/client/shm/mq/rpc 六个
+# 实现件 + ipc_common 核心 + 十一个 API 头 = 2,126 有效行）。退役依据是零生产
+# 消费者——daemons / gateway / atoms / heapstore / products / sdk 全零扇入，
+# 仅自身单测自循环；且该族在 NOT WIN32 下条件编译，与三端等价可用目标背离。
+# 生产侧唯一通道为 daemon_rpc_client（socket + JSON-RPC 2.0），协议与可靠性
+# 组件（jsonrpc_helpers / method_dispatcher / param_validator / circuit_breaker /
+# ipc_backoff）全部保留。里程碑 target 79,999 达成，余量 852 行。
+# 2026-11-04 r129：facade 65800 → 65801（+1），core 与 cupolas 不动。构成是
+# R-0 收尾尾巴①「启动日志版本标识」：DAEMON_VERSION 自 daemons/CMakeLists.txt
+# 定义起从未被任何目标消费，十四个 daemon 的启动横幅无版本，部署排障只能靠
+# 二进制时间戳猜构建版本。修法取单点——目录级 add_compile_definitions 注入，
+# daemon_boot 启动横幅一处消费，不为每个 daemon 复制打点。净增 1 有效行
+# （横幅格式串跨行）；CMake 侧四行为构建面，不入账。
+# 2026-11-04 r131：facade 65801 → 65824（+23），core 与 cupolas 不动。构成是
+# 收尾批次二查出的两处同源缺陷——「同一事实两条通道，后来只补了一条」：
+#   ① 流式终帧 'U' 由 snprintf 手搓、非流式走 response_to_json；补 timings
+#      时只补了 cJSON 那条，流式客户端只见 usage 不见分项耗时。修法=帧体
+#      改由 rpc/response.c 的 resp_usage_json 单点产出，直接复用 timings_add
+#      与 cap_add（response.c +21、response.h +1 原型）。
+#   ② parse_params 被 complete 与 complete_stream 共用，samp_flag 无条件读
+#      stream，complete 把它转发进请求体，上游回 SSE 被按 JSON 解析拒为
+#      -55。修法=解析入口声明方法能力位 PARSE_F_STREAM，非流式方法不再
+#      拥有该键（dispatch.c +4、llm_d_internal.h +2）。
+# methods.c 手搓帧体与两段 seg 拼装退役 −5。净 +23 = 21 + 1 + 4 + 2 − 5。
+# RATCHET-JUSTIFY: 8b5f734 +23 llm_d 帧体与解析入口各自收敛到单点产出
+# 2026-11-05 r134：core 79147 → 79159（+12），facade 65824 → 65871（+47），
+# cupolas 不动。构成是社区反馈四痛点的源码级根因修复（daemons 9686a7a /
+# ce0e5a1、atoms f5bcb66、commons 9db6464），逐笔归因：
+#   ① core +12：commons 流式双窗口入口（daemon_rpc_client.h 16 物理行 /
+#      12 有效行）与 atoms 适配器改走该入口（llm_svc_adapter +8、ops 表
+#      +6、上限宏 +4，扣除原单窗口调用 −6）。此前 request_timeout_ms 既是
+#      沉默窗口又是整条流墙钟上限，长推理长回答在 90s 被腰斩。
+#   ② facade +47：providers 工具分片归并（toolstream.c +33 有效行：缺
+#      index 时按 id 归并、无名槽丢弃；adapter.c 完整性与 flush 次序调换
+#      ±0 有效行）；agent_d 轮次预算终态移交与动态工具 schema 键名
+#      （agent_run_loop.c +18、engine.h +4、internal.h +1）；daemon 侧
+#      双窗口实现与 ops 表接线（daemon_rpc_client.c +26、bootstrap +1）。
+# 三笔换掉的是「工具调用恒报参数非法」「长回答被腰斩」「轮次耗尽即丢全部
+# 产物」「自制工具跨轮失效」四类实证故障，属缺陷归因真修复而非结构开销；
+# 增长即增长，不称"减重"；余额随 §7.5 收敛表在配减专项批次回收。
+# RATCHET-JUSTIFY: 591bb2869 +59 工具调用流式归并、双窗口预算与轮次终态移交
+# 2026-11-05 r135：facade 65871 → 65877（+6），core 不动。CLI 退出码真实化
+# （主循环按回合结果判失败、chat 回执以返回码表达成败）与帮助面补退出码约定，
+# 6 行有效代码换掉「-p 恒退出 0，脚本无法判定失败」的实证缺陷。
+# RATCHET-JUSTIFY: 101209dc9 +6 CLI 退出码真实化与帮助面退出码约定
+# 2026-11-05 r136：facade 65877 → 65875（−2），core 与 cupolas 不动。函数名
+# 长度门禁判红（daemon_rpc_call_stream_idle 27 字节 > 20）后改为 rpc_stream_idle，
+# 声明与两处调用各收短一行，属改名去重而非功能增减。
+# RATCHET-JUSTIFY: r136 -2 流式双窗口入口按函数名门禁改名
+# 2026-11-05 r137：core 79159 → 79160（+1），facade 65875 → 65878（+3），
+# cupolas 不动。终态帧补回工具轨迹：run_end 深拷贝 result.tool_trace
+# （agent_run_exec.c +3）、协议键 AIRY_RS_K_TOOL_TRACE 单点定义
+# （airy_run_stream.h +1）。换掉的是「流式客户端 Trace 面板恒空、工具参数
+# 与结果正文不可见」——tool_start/tool_end 只有动作名与成败，正文无第二条通道。
+# RATCHET-JUSTIFY: r137 +4 run_end 下发完整工具轨迹
+# 2026-11-05 r141：core 79160 → 79173（+13），facade 与 cupolas 不动。映射装配
+# 预留哨兵槽：yaml_mapping_append 以 *count + 1 >= *cap 判扩容，merge_mapping_into
+# 返回合并后的真实容量并在 ymap_put 回写 builder 容量，换掉「条目数写满容量即
+# 失去 key==NULL 终点、遍历越界读堆残留并当作指针解引用」的线上 SIGSEGV 形态。
+# RATCHET-JUSTIFY: b96008d +13 映射装配预留哨兵槽消除越界读
+# 2026-11-05 r144：core 79173 → 79185（+12），facade 与 cupolas 不动。运行时
+# 目录覆盖优先级：paths_resolve_run 以显式非空 AIRY_RUNTIME_DIR 为权威、未设
+# 时回落到 $AIRY_HOME/run 派生，换掉「平台层无条件覆盖使 -r 被静默丢弃、daemon
+# 绑定与编排探测分叉导致健康检查必红群停」的契约分叉形态。
+# 2026-11-18 0.1.21 批次末三账总落账（方案 §19.2 L-1 回执）。三账一次收敛：
+#  ① core 79185 → 79428（+243）：0.1.21 机制侧真增长与减重后的净值。
+#     迁出 commons/utils/ime（209 有效行）：终端输入法属纯体验面，唯一消费者
+#     是 tools/airy_cli 的 TUI，现随宿主落 tools/airy_cli/src/tui/ime/，
+#     词典安装位置不变（share/agentrt/ime）。
+#     归位 commons/utils/network（1,182 有效行）：语义是传输机制，但唯一消费者
+#     是 tool_d 的 builtin_net（形态面单点私有实现），现落 daemons/tool_d/src/net/，
+#     头文件不再进 SDK include 树。两项合计 1,391 行离开机制核，
+#     机制核实测 80,819 → 79,428，对 target=79,999 余量 571 行。
+#  ② facade 65878 → 78554（+12,676）：R-0~R-7i 全批形态面累积的批次末总落账
+#     （方案 §10.1 批次表 361 卡 / 36,100 行预算内的落地量，含本轮迁入的
+#     ime 209 与 network 1,182）。逐批交付物见 §19.2 各任务回执，无单笔无主增量。
+#  ③ cupolas 17560 → 17604（+44）：D-14/D-15 壳层观测出口收尾（事件流帧在
+#     TUI 侧的读数与降级标记）。
+# RATCHET-JUSTIFY: 0.1.21-close +12963 全批形态面累积与机制核减重后总落账
+# 2026-11-18 0.1.21 R-8 收口：facade 78554 → 78580（+26），core 与 cupolas
+# 不动。CLI 在 DAG 被调度器接受后经 sched.absorb 回灌计划，让 L2 路线图复用
+# 已接受形状（提交前先复制 plan，absorb 失败只 trace 不阻断 submit）。
+# RATCHET-JUSTIFY: 0.1.21-r8 +26 DAG 接受后回灌 L2 路线图
+# 2026-11-18 0.1.21 D-6 结构落账：facade 78581 → 78597（+16），core 与
+# cupolas 不动。本地模型注册表单文件 706 有效行，超单文件 500 行上限，
+# 按数据源拆为 store/yaml/reg 三件加共享内头，拆分净增 35 行；同批把 TUI
+# 三域四处重复的字节缓冲扩容收敛为 tui_buf_grow（-18 行）。余 +16 为拆分
+# 带来的声明面与文件头开销，无新增行为。
+# RATCHET-JUSTIFY: 0.1.21-d6 +16 模型注册表四件拆分以守单文件 500 行上限
+# 2026-11-19 0.1.21 B3 收口：core 79428 → 79448（+20），facade 78597 → 78675
+# （+78），cupolas 不动。core 增量随子模块同步落地：atoms 图引擎初始化补足
+# 空图容错、heapstore 批量写回滚（D-04）在部分失败时恢复已写条目。facade
+# 增量来自两笔实证故障：终端错误帧携带上游失败明细（exec +38、loop +30、
+# engine +5、内头 +9），换掉「上游报错只见未知错误」；受管服务启动宽限
+# （decl +18、proc +9、内头 +4），换掉「重启窗口内受管服务被判死并退出」。
+# RATCHET-JUSTIFY: 8cdb553b9 +20 atoms 图引擎初始化与 heapstore 批量写回滚
+# RATCHET-JUSTIFY: 8d01c83 +78 上游失败明细上屏与受管服务启动宽限
+# 2026-11-19 0.1.21 B4 首卡：facade 78675 → 78706（+31），core 与 cupolas
+# 不动。在途工具取消：会话持取消令牌（engine 头 +4 / engine +7），工具执行
+# 由阻塞调用改走可取消入口并在取消时立刻脱身、按 canceled 收口本轮
+# （loop +20）。换掉的是「取消后仍要等工具预算跑满才见响应」的实证形态；
+# 服务侧按自身预算收尾，回执随连接关闭丢弃，不影响审计。
+# RATCHET-JUSTIFY: d5cbf2b +31 在途工具取消沿令牌下探到等待循环
+# RATCHET-JUSTIFY: 9d98f5f +23 安全穹顶失败拒启（boot 判定 + 两守护返回检查 + vault 硬失败）
+# RATCHET-JUSTIFY: 351166d +52 凭据库缺口令拒绝打开（口令解析含安装面 install.env）
+# 2026-11-19 0.1.21 B4 R15：core 79448 → 79493（+45），facade 与 cupolas
+# 不动。hall 写路径的三份编号实现（commons 写侧、atoms 运行态、gateway）收敛
+# 到单一入口 hall_evt_commit，atoms 删除私有 seq/gseq/prev/落盘四件改整体委托，
+# 同根多写者不再撞号。commons 侧 hall_event.c 已 528 行，超单文件 500 行上限，
+# 按「编号机制 / 格式落盘」拆出 hall_evt_gseq.{c,h}（201 + 48 行）；拆分净增
+# 45 行为文件头与声明面开销，无新增行为。
+# RATCHET-JUSTIFY: 9acd1770b +45 hall 写路径编号机制独立成件以守单文件 500 行上限
+# 2026-11-19 0.1.21 B4 R16：facade 78729 → 78892（+163），core 与 cupolas
+# 不动。执行中语义复核的挂载点：机制（编排 + 确定性格 + 降级链）早已在
+# coreloopthree，但 t2/t1-f 委托全仓只有测试注入、think.review 无客户端，
+# 能力对真实 run 不可达。agent_d 侧新增 agent_review.{c,h}（构造入参 → RPC
+# → 取判定），并在判据复核通过后调用，判定入 hall 事件流、终裁拒绝按未达
+# 判据收尾。策略仍留在 think_d，本侧只是最小消费者。
+# RATCHET-JUSTIFY: a73c0c2 +163 语义复核挂载点落地（t2/t1-f 委托 think.review）
+# 2026-11-20 0.1.21 复核面收口：core 79493 → 79908（+415），facade 78892 →
+# 79474（+582），cupolas 不动。facade 增量全部是语义复核与复杂度拆分的真功能：
+# 复核挂载点（agent_d +403 物理行，agent_review 与判据收尾）、think_d 复核
+# 流水线宿主（+190）、上游失败可重试性判定（R23/L-8）与流式错误帧改经
+# jsonrpc 构造、R18 为压降 CCN 拆开的两处审批闸路径，以及 cli 侧退役本地
+# 规划路径带来的 -65。core 原为 +804，本批折回 90 个单次使用 helper
+# （atoms a12415b -449、commons a2d7416 -95，物理行）后余 +415，有效行
+# 79908 仍在 80000 目标以内：增量来自复核判定词表下沉 L1 与状态串单一映射，
+# 属 0.1.21 功能面而非结构开销。后续批次增量须同批配减，不再抬 pin。
+# RATCHET-JUSTIFY: cc9a54ce4 +415 折回 90 个单次使用 helper 后的复核面余量
+# RATCHET-JUSTIFY: 47832cc5f +582 复核流水线宿主、可重试性判定与 R18 复杂度拆分
+# 2026-11-20 0.1.21 X1 事件管道补账：facade 79474 → 79581（+107），core 与
+# cupolas 不动。构成是事件输入帧的逐轮选项（airy_cli 1e8afad58 / 616015c24），
+# 逐文件有效行：cli_ev_frame +75（cli_ev_obj 与配平括号跨度扫描，字符串态与
+# 转义内不计数，避免把 payload 内的括号当结构）、cli_ev_in +32（in_opts_set
+# 与 cli_ev_in_opts，选项与文本同帧入队、消费即清）、cli_ev.h +5、cli_ev_turn
+# −5（取行处改读帧内选项，删去重复的启动期选项入参）。
+# 该增量换掉的是「CLI 只认启动期选项，事件帧无法表达每轮 model/messages/
+# session_id/resume_token」——TUI 经事件管道下发对话轮必须逐轮携带会话语义，
+# 否则续跑与模型切换在事件路径上不可达。属 X1 真功能而非结构开销；后续批次
+# 增量同批配减，不再抬 pin。
+# RATCHET-JUSTIFY: 1e8afad58 +107 事件输入帧携带逐轮选项以承接 TUI 会话语义
+# 2026-11-21 0.1.21 X1 观察面改经事件管道：facade 79581 → 79644（+63），
+# core 与 cupolas 不动。构成是事件输入帧的第五类 query（airy_cli
+# d7f2997c090a）：cli_ev_in +43（in_query 取 id/method/params、同步
+# cli_gw_call、两趟拼装后回 query_result）、cli_ev_frame +18
+# （cli_ev_query_payload 的 ok/error 两分支与转义）、cli_ev.h +2（声明）。
+# 该增量换掉的是「观察面读仍须 TUI 直连 GatewayClient 的 18 处 RPC」——
+# 查询帧把看板、事件流、槽位、健康与运维查询收进同一条事件管道，RPC
+# 观察面随后整条删除。属 X1 真功能而非结构开销；79644 距 80000 目标
+# 仍余 356 行。后续 facade 增量以本批为上限，不设无配减的抬升。
+# RATCHET-JUSTIFY: d7f2997c090a +63 事件输入帧承载观察面查询以替代 TUI 直连 RPC
+# 2026-11-21 0.1.21 补丁批 U4 轮次链补账：facade 79634 → 79652（+18），
+# core 与 cupolas 不动。构成是 CLI 记忆写入的轮次标注（agentrt 1b9078b09）：
+# cli_chat_memory.c +10（g_mem_turn 计数、metadata.tags 的 turn:N 标注、
+# 恢复回填入口）、cli_chat_session.c +7（restore 解析 tags 并回填计数）、
+# cli_internal.h +1（声明）。tui 只读化删去写入口后，U4 的「写入标注 →
+# 召回还原」链路转入 CLI；不加则 TUI 召回轮次恒 0、续写轮次断裂。属 U4
+# 真功能而非结构开销；79652 距 80000 目标仍余 348 行。
+# RATCHET-JUSTIFY: 1b9078b09 +18 CLI 写入标注对话轮次以承接只读 TUI 的 U4 链
+# 2026-11-21 0.1.21 补丁批 R17 修正：facade 79652 → 79654（+2），core 与
+# cupolas 不动。构成是 cli_parse_args 对带值选项返回码的显式分支
+# （agentrt 08d39cfe1）：1=已消费改为 continue、2=用法错误上抛，取代原先
+# 把 1 当终止返回的静默退出——--events/--timeout 一出现即零输出、rc=0，
+# 发行流水线 R17 的 run_stream 帧探针因此判红。属真缺陷修复而非结构
+# 开销；79654 距 80000 目标仍余 346 行。
+# RATCHET-JUSTIFY: 08d39cfe1 +2 CLI 带值选项返回码显式分支修复静默退出
+# 2026-11-21 0.1.21 补丁批 R18 门禁收口：facade 79654 → 79673（+19），
+# core 与 cupolas 不动。构成是事件模式对 needs_intent / needs_criteria
+# 门禁帧的识别与收口（agentrt cef32f8c5 的 cli_ev_turn.c）：ev_gate 读
+# state 判门禁、ev_gate_end 在未出终态时补发 run_end，ev_stream 记一
+# 个 gate 位并在收尾时优先于 stream_lost。服务端给出目标确认后会关闭
+# run-stream 等确认，原实现把这次正常停等判成断流，TUI 落失败卡片。
+# 属真缺陷修复而非结构开销；79673 距 80000 目标仍余 327 行。
+# RATCHET-JUSTIFY: 55505cb2e +19 事件模式识别门禁帧并补发 run_end 收口
+# 2026-11-21 0.1.21 补丁批 R19：facade 79673 → 79690（+17），core 与
+# cupolas 不动。构成是 providers 的 CA 包运行期探测（daemons a396477 的
+# http.c）：发行包自带 libcurl/libgnutls 的编译期信任库取自构建机的
+# Debian 路径，RHEL 系（含 AirymaxOS）无此路径，provider HTTPS 恒判
+# CACERT_BADFILE；改为无环境覆盖时按标准位置探测并显式指定 CAINFO。
+# 属可移植性缺陷修复而非结构开销；79690 距 80000 目标仍余 310 行。
+# RATCHET-JUSTIFY: a3964776397c +17 providers 按标准位置运行期探测 CA 包
+# 2026-11-21 0.1.21 补丁批 R20：facade 79690 → 79713（+23），core 与
+# cupolas 不动。构成是 gateway_d 的运行期端口事实发布（daemons 7a4857d 的
+# gw_boot.c）：gateway.port 此前只由整机启动器写，bootstrap/supervisor
+# 直启路径不写，上一个栈的陈旧值（实测 8080 对实监听 2027）会让按该文件
+# 解析端点的客户端恒判 gateway_unreachable。改由绑定方在服务启动成功后
+# 发布实际端口，启动器与健康检查只消费不预写。属可用性缺陷修复而非结构
+# 开销；79713 距 80000 目标仍余 287 行。
+# RATCHET-JUSTIFY: 7a4857d +23 gateway_d 启动成功后发布实际绑定端口
+# 2026-11-21 0.1.21 补丁批 R21：facade 79713 → 79710（-3），core 与 cupolas
+# 不动。端口发布改走 commons 既有的 airy_io_write_file()（同目录 tmp +
+# rename），去掉 gateway_d 内的裸 fopen/fprintf 落地序列：读者与写者无同步，
+# 直写可能读到半截数字，且该写点未在 INV-10 清单声明。属收敛而非新增；
+# 下行登记按棘轮"只降不升"直接收紧账本。
+# 2026-11-22 0.1.21 补丁批 R22：core 79908 → 79928（+20），facade 与
+# cupolas 不动。构成是 commons 的 AIRY_HOME 兜底（platform_paths.c 的
+# paths_tmp_home）：无 HOME 的干净环境（Windows 服务账户、洁净房用例）
+# 此前拼出相对路径，运行期目录与日志落在进程 cwd。属可移植性缺陷修复
+# 而非结构开销；79928 距 80000 目标仍余 71 行。
+# RATCHET-JUSTIFY: d9d30132c9a7 +20 core commons 无 HOME 时使用绝对兜底根
+# 2026-11-22 0.1.21 补丁批 R23：facade 79710 → 79741（+31），core 与
+# cupolas 不动。两处来源：其一是 airy_cli 的日志路径提示单点化（+10），
+# 其二是 agent.invoke 失败契约（daemons 0ea80f4，+21）：runner 回报
+# success:false 时 inv_take/inv_child 曾以 AIRY_SUCCESS 上交错误载荷，
+# 网关与调度层因此判绿；现改为失败返回并把 error 文本回传 JSON-RPC。
+# 属正确性缺陷修复而非结构开销；79741 距 80000 目标仍余 259 行。
+# RATCHET-JUSTIFY: 0ea80f4 +21 facade agent.invoke 失败必须成为失败
+# 2026-11-22 0.1.21 补丁批 R24：core 79928 → 79963（+35），facade
+# 79741 → 79763（+22），cupolas 不动。构成是 S-P0-10 的根因修复
+# （commons 0e52f4f / daemons d696734）：
+#   ① core +35：方法表由固定容量改为按需扩容（grow_handlers），并新增
+#      method_dispatcher_register_all 表驱动注册，失败时点名并返回；
+#   ② facade +22：daemon_boot 对静态表与 svc_attach 的注册结果逐条判死，
+#      svc_attach 改 int 上报，五族方法改表驱动注册且失败即回滚。
+# 该增量换掉的是「注册失败被静默吞掉、方法面残缺仍对外服务」的缺陷路径
+# （tool_d 的 skill.uninstall 长期缺失即此故），属缺陷归因真修复；
+# 余额随 §7.5 收敛表在 0.1.21 后段配减。
+# RATCHET-JUSTIFY: 0e52f4f +35 core 方法表按需扩容与表驱动注册
+# RATCHET-JUSTIFY: d696734 +22 facade 方法注册失败致命并回滚
+# 2026-11-22 0.1.21 补丁批 S-P0-11：facade 79763 → 79779（+16），core 与
+# cupolas 不动。构成是 agent_d 对子进程降级帧的转写（daemons 1d62897 的
+# service_spawn.c）：ready 校验通过后读 degraded/reason 并落一条 WARN。
+# 此前 SyscallProxy 初始化失败的子进程与健康子进程在日志上无法区分，运维
+# 只能等任务答非所问才发现工具后端缺失。属可观测性缺陷的真修复而非结构
+# 开销；79779 距 80000 目标仍余 221 行。
+# RATCHET-JUSTIFY: 1d62897 +16 agent_d 转写子进程降级帧
+# 2026-11-22 0.1.21 补丁批 S-P0-04：facade 79778 → 79861（+83），core 与
+# cupolas 不动。构成是 model.yaml:context_window 到受管 llama-server 启动
+# 参数的映射（agentrt 4018eda05，airy_cli 三件）：
+#   ① context_window 由行内 ctx 字段承接，4k/16k/128k/1M/2M 与十进制等价；
+#   ② mr_sync 装配 -c <tokens>，恒置 --jinja（工具调用前提），-ngl 取策略
+#      环境变量 AIRY_LOCAL_GPU_LAYERS，末尾接策略 args；
+#   ③ 策略已显式给出 -c/--ctx-size 时不重复，避免两处策略打架。
+# 此前上下文窗口只存在于配置面、对受管进程无消费点，长上下文模型被
+# llama.cpp 缺省窗口截断；增量换掉的是该缺陷路径而非结构开销。79861 距
+# milestone target 79999 余 138 行。
+# RATCHET-JUSTIFY: 4018eda05 +83 cli context window mapping to managed args
+# 2026-11-22 0.1.21 补丁批 S-P0-05：facade 79861 → 79901（+40），core 与
+# cupolas 不动。构成是 agent_d 会话写读契约（daemons de72ed2 的
+# agent_turn_rec.{c,h}）：一轮问答由一条合写记录改为两条独立记录，显式携带
+# conv 与 role，供读侧按会话归组、按角色区分说话方。此前合写记录只有单一
+# role=agentrt，TUI 侧无法把历史拆回用户与助手两条气泡，重启后对话形态与
+# 在线时不一致。属缺陷归因真功能而非结构开销；79901 距 milestone target
+# 79999 余 98 行。
+# RATCHET-JUSTIFY: de72ed2 +40 two memory records per turn
+# 2026-11-22 0.1.21 补丁批 S-P0-09 消费侧：core 79951 → 79954（+3），
+# facade 79880 → 79877（-3），cupolas 不动。两笔同批落地：
+#   ① core +3：work_hall 的 invoke 产物提取对显式 success=false 判失败
+#      （atoms 292cd14），失败节点不再把同信封里的 output 当产物下发；
+#   ② facade -3：dispatch 消费侧同一判据并入既有判空分支（daemons 45e99d9），
+#      并把 a2a send_result 的两条同义错误分支合并（daemons 575db59）。
+# 属失败语义缺陷的真修复；同账相抵后 facade 净减 3 行，不收窄欠账口径。
+# RATCHET-JUSTIFY: 292cd14 +3 work_hall 对 invoke 失败载荷判失败
+# 2026-11-22 0.1.21 补丁批 S-P1-16：facade 79877 → 80004（+127），core 与
+# cupolas 不动。构成是 mem_d 的会话归属视图（daemons 69a5d14）：mem.recent
+# 与 mem.search 接受可选 conv，按 metadata.conv 精确过滤；recent 必须先全量
+# 倒序扫描再截断，先截断后过滤会让旧会话占满窗口。ranking/recent 自
+# service.c 拆出（service.c 662 → 415 行，守单文件 500 行上限），两处共用
+# 同一过滤谓词 mem_rec_in_conv。此前召回与最近列表是全局视图，多会话并行
+# 时互相串台，TUI/CLI 恢复会读到别的会话气泡。属缺陷归因真功能而非结构
+# 开销，拆分本身即同时回收单文件超限；机制核 core 仍在 80000 目标内
+# （79954），facade 形态面已越过 80000 四行，后续增量须同批配减。
+# RATCHET-JUSTIFY: 69a5d14 +127 mem 召回与最近列表按会话隔离
+# 2026-11-22 0.1.21 P1 批 S-P1-18「编排超时贯穿」：core 79954 → 79995（+41），
+# facade 80004 → 80065（+61），cupolas 不动。两笔同批落地（agentrt acd6d61dc）：
+#   ① core +41：编排器新增调用级预算入口（orchestrator_execute_budget），
+#      think_d 的 timeout_ms 不再被丢弃；绝对 deadline 在阶段前、每次重试前、
+#      阶段体后三处判定，超期落 ORCH_TASK_TIMEOUT 并记断路器；pipeline 步骤的
+#      timeout_ms 同时生效（此前是死字段）。同时删除 execute_single_phase
+#      包装，预算 0 语义收归单一入口。
+#   ② facade +61：DAG 节点预算解析统一到 dag_node_budget（节点级 > 图级 >
+#      传输默认），预算经 executor 签名贯穿串行/并行/队列三条派发路径到
+#      daemon_rpc_call；超期成为可回报终态 SCHED_DAG_NODE_TIMEOUT（图仍
+#      FAILED），传输层不再把 AIRY_ERR_TIMEOUT 折叠为 SVC_NOT_READY；
+#      invoke 失败/超期补 terminate（固定 2s 上限），杜绝孤儿 agent。
+# 均为缺陷归因真功能：超时此前在编排侧被丢弃、DAG 侧既无预算、原因又被
+# 传输层折叠。后续命名收敛与 mem_d 范围读路径合并各减 1 行：机制核 core
+# 79994 仍在 80000 与 milestone target 79999 之内；facade 形态面越过 80000
+# 六十三行，欠账并入 §7.5 收敛表，后续批次优先配减。
+# RATCHET-JUSTIFY: acd6d61dc +41 编排调用级预算贯穿（S-P1-18）
+# RATCHET-JUSTIFY: acd6d61dc +61 DAG 节点超时贯穿与可回报终态（S-P1-18）
+# 2026-11-22 0.1.21 P1 批 S-P1-19「会话历史随请求」：facade 80063 → 80088
+# （+25），core 与 cupolas 不动。构成是 agent_d 的调用面把会话标识与历史
+# 透传到子进程（daemons ccba91e）：inv_add_history 只转发非空消息数组，畸形
+# 或空数组按「无历史」处理不阻断调用；inv_send/inv_child 与
+# agent_service_invoke 增参透传，agent.* RPC 解析可选 session_id/history。
+# 每次请求独立构造执行上下文、历史在本轮输入前重放，跨请求复用实例上下文
+# 的旧路径被消除。属缺陷归因真功能（多轮追问此前无载体），测试不计入本账；
+# facade 形态面欠账并入 §7.5 收敛表，后续批次优先配减。
+# RATCHET-JUSTIFY: ccba91e +25 agent_d 透传会话标识与历史（S-P1-19）
+# 2026-11-22 0.1.21 P1 批 S-P1-06/07「网络工具分域与出站主机策略」：facade
+# 80088 → 80516（+428），core 与 cupolas 不动。构成是 tool_d 单文件
+# builtin_net.c（502 有效行）按职责拆为 fetch/search/guard 三件加共享内头
+# （203/452/255/20），差额全部是新增能力而非搬运开销：
+#   ① web_fetch 出站前做主机判定：私网/回环/链路本地/元数据/组播字面量、
+#      非规范数字形态（0x7f000001、2130706433、0177.0.0.1）与本地后缀
+#      （localhost/.local/.internal/.lan/.home.arpa）默认拒绝，域名解析后
+#      逐地址复核；AIRY_NET_ALLOW_HOSTS 提供显式放行表。
+#   ② web_search 增加可配置 JSON provider（endpoint 与 key 两个环境变量，
+#      key 以 Bearer 与 X-API-Key 双头发送），provider 优先、SERP 抓取兜底；
+#      配置非法返回 INVALID_PARAM，双路皆败返回明确 offline 错误，不再静默
+#      返回空结果。
+#   ③ 拆分只为守单文件 500 行上限与单一职责，无行为迁移。
+# 属缺陷归因真功能（出站面此前没有任何主机约束），欠账并入 §7.5 收敛表。
+# RATCHET-JUSTIFY: 682341c +428 tool_d 网络工具分域与出站主机策略（S-P1-06/07）
+# 2026-11-22 0.1.21 P1 批 S-P1-06/07 补记：facade 80516 → 80523（+7），core
+# 与 cupolas 不动。构成是 shell 运行契约独立成头（daemons df52c6e 的
+# builtin_shell_internal.h）：网络族在上一批把结果信封收进前导后，不再经执行核
+# 内部头取 builtin_shell_run 声明，门禁编译在一次隐式声明上判红。契约按单一
+# 职责拆出（只含 shell 运行入口，不含 fork/pipe 捕获），执行核与网络族各自
+# 包含，扇入仍在上限内。属编译根因修复而非结构开销。
+# RATCHET-JUSTIFY: df52c6e +7 shell 运行契约独立成头以修复隐式声明
+# 2026-11-22 0.1.21 P1 批 S-P1-17「会话记忆的租户范围与落盘完整性」：facade
+# 80523 → 80633（+110），core 与 cupolas 不动。构成是 mem_d 的读路径范围谓词
+# 统一（mem_scope_t 由召回与检索共用，tenant 缺键归属 default）、范围外记录
+# 不再占满召回窗口、追加后同步落盘与 JSONL 尾行修复（daemons d28bddc）；
+# 均为记忆库正确性与崩溃安全所必需，无演示面，也未引入重复实现。
+# RATCHET-JUSTIFY: d28bddc +110 mem_d 租户范围与 JSONL 落盘完整性（S-P1-17）
+# 2026-11-22 0.1.21 P1 批 S-P1-12/13/20：core 79994 → 80062（+68），facade
+# 80633 → 80753（+120），cupolas 不动。两笔逐条归因，均为计划内交付而非
+# 结构开销：
+#   core +68：commons 三笔（90e39ea/34b5eba/291db72）——采样参数只留一个
+#     兜底常量、本地推理端点由一张表发布；同批 atoms 命名收敛 -1、
+#     heapstore 尾行拷贝 -1、cmake +1 为实测抵消项。
+#   facade +121 实测（相对 pin 为 +120，差 1 行为上次登记的口径余量），
+#     全部在 daemons：51e3a4c 采样从模型表解析（llm_d +92、providers +14）、
+#     3807d7d 本地默认端点取自共享表（+1）、b99a0d5 无子进程传输时拒起并给
+#     独立错误名（+8）、dc06d4d PATH 分隔符按平台（+1）、b6e3fc8 macOS 动态
+#     库注入变量清洗（+5）。
+# 收敛义务不变：core 差额并入 §7.5 收敛表，daemons 差额随 0.1.22 首行
+# llm_d 拆载与 tool_d 分格一并配减。
+# RATCHET-JUSTIFY: 51e3a4c +106 采样与本地端点单一来源（S-P1-12/13）
+# RATCHET-JUSTIFY: b99a0d5 +8 无子进程传输时拒起并给独立错误名（S-P1-20）
+# 2026-11-22 S-P1-04：core 80062 → 80074（+12），Windows 安装根改由
+# %LOCALAPPDATA%\airymaxrt 解析（commons afbcd6b）。默认根解析抽为
+# paths_default_home：Windows 先看 LOCALAPPDATA、再退回 USERPROFILE，POSIX
+# 与临时根不变；同规则同步到 TUI paths.rs（tui 76f7248）与 install.ps1。
+# 属安装布局缺陷修复——点前缀目录在 Windows 不隐藏，用户级数据应随
+# LOCALAPPDATA 的清理/迁移策略走；余额随 §7.5 收敛表配减。
+# RATCHET-JUSTIFY: afbcd6b +12 Windows 安装根按 LOCALAPPDATA 解析（S-P1-04）
+# 2026-11-22 0.1.21 B5 批：facade 80753 → 80758（+5），core 与 cupolas 不动。
+# agent_d 的 parent_task_id 协议层透传（99b25d7）——RPC 解析可选字段并在
+# 请求行下发；纯注释的接口文档不计入，增量为实际解析与下发语句。
+# RATCHET-JUSTIFY: 99b25d7 +5 子代理父任务标识经 agent.invoke 透传（S-P2-01）
+# 2026-11-23 0.1.21 B3 批：facade 80758 → 80829（实测 +71），core 与 cupolas
+# 不动。supervisor_d 的启动就绪判据（daemons 958436c，S-P2-03）——CORE 子进程
+# 存活且端点探测可达才判 RUNNING，全部 CORE 就绪才发布 ready，控制口
+# health_check 带聚合就绪与逐项 ready。该提交净 +104 行（新增 ready.c 与
+# 状态名归一、ctrl 响应加聚合字段），其中 33 行落在上次登记的余量内，故账面
+# 抬 71。它以「编排器看见的启动完成」替换「进程已 fork」的伪判据，属可用性
+# 缺陷真修复；余额随 §7.5 收敛表配减。
+# RATCHET-JUSTIFY: 958436c +71 supervisor_d 启动就绪按 CORE 端点判定（S-P2-03）
+# 2026-11-23 0.1.21 B3 续：facade 80829 → 80851（实测 +22），core 与 cupolas
+# 不动。三处容量边的显式告警（daemons 38c584d/5973c05/e1ad43c，S-P2-02）——
+# 插件发现满额后走完目录并统计被挡条数，外部 MCP 客户端表溢出按条目告警，
+# 会话表满在拒绝点写明在飞数与上限。三处此前都是静默停下：丢的是插件与
+# 配置，调用方与运维都看不见边界在哪。净 +22 有效行全部是告警与计数语句，
+# 余额随 §7.5 收敛表配减。
+# RATCHET-JUSTIFY: e1ad43c +22 容量边截断改为显式告警（S-P2-02）
+# 2026-11-23 0.1.21 诊断面回落：facade 80851 → 80838（实测 -13），core 与
+# cupolas 不动。同窗口两笔结构收敛：插件发现结果改由调用方独占、模块内不再
+# 存镜像引用（daemons 4da2eed，-11）；就绪记账并入 svc.c 后删去独立文件
+# （daemons b8ccb4e，-6）。只减不增，无需抬账理由。
+# 2026-11-23 0.1.21 macOS 启动自证修复：core 80074 → 80137（实测 +63），
+# facade 与 cupolas 不动。两笔逐条归因：
+#   ① gateway +30（dc35558）——probe_listen 按地址族给出精确的 sockaddr 长度，
+#      补 Darwin 的 sin_len/sin6_len，每轮重开套接字并落 errno。换掉的是
+#      「macOS 上 daemon 群启动自证必败」的可用性缺陷；
+#   ② atoms +33（c297f1a）——OOM 总内存兑现「0 即自动探测」的公开契约
+#      （Darwin hw.memsize / Windows GlobalMemoryStatusEx / POSIX sysconf），
+#      探测失败才回落固定基线并告警。此前恒取 512 MiB，压力口径在大小机器
+#      上同时失真。
+# 两者均为缺陷真修复，非结构开销；余额随 §7.5 收敛表配减。
+# RATCHET-JUSTIFY: dc35558 +30 Darwin 监听探测的套接字长度修正
+# RATCHET-JUSTIFY: c297f1a +33 OOM 总内存自动探测契约兑现
+# 2026-11-24 0.1.21 施工面落账：core 80137 → 80233（实测 +96），facade
+# 80838 → 81937（实测 +1099），cupolas 不动。两本账逐笔归因如下，余额随
+# §7.5 收敛表配减。
+# core +96：
+#   atoms 208793f +33  库内委派续轮（S30-P0-3）
+#   atoms c348efa +28  memory 转发侧 evolve 计数（S31-P1-2）
+#   commons 0831ff2 +26 Windows 写全量（S31-P1-3）
+#   commons 787d245 +1  usage 流式成本分量
+#   commons 846d0d1 +4  AF_UNIX 路径长度校验
+#   gateway ac3328e +4  socket 路径长度校验
+# facade +1099：
+#   daemons 净 +1104，逐笔 afe6b50 +383 / ff4f29e +313 / 3a2ad87 +186 /
+#   7067c7e +167 / 1d97e0a +22 / 8dee346 +13 / 7a80f78 +8 / 12a37af +8 /
+#   badea52 +6 / e8a5191 +1 / 251af61 +1 / 27ff3d8 -4 / d97af29 0 /
+#   ceefec7 0；（Windows 子进程传输、网络栈与逐跳重定向校验、会话记忆召回、
+#   文本工具补全、usage 统一、AF_UNIX 校验、注册 fail-closed）
+#   airy_cli 净 -5：dacf61241 +26 / 89150a3f0 -10（TUI 宿主切换），
+#   13ea6a903 与 229e37e88 合计 -21（命令面重复样板收敛）
+#   protocols 0
+# RATCHET-JUSTIFY: 208793f +33 库内委派续轮（S30-P0-3）
+# RATCHET-JUSTIFY: c348efa +28 memory 转发侧 evolve 计数（S31-P1-2）
+# RATCHET-JUSTIFY: 0831ff2 +26 Windows 写全量（S31-P1-3）
+# RATCHET-JUSTIFY: afe6b50 +383 Windows 子进程传输拆分
+# RATCHET-JUSTIFY: ff4f29e +313 网络栈拆分与逐跳重定向校验
+# RATCHET-JUSTIFY: 3a2ad87 +186 会话记忆召回接入运行链（S31-P0-1）
+# RATCHET-JUSTIFY: 7067c7e +167 文本工具补全
+# RATCHET-JUSTIFY: 1d97e0a +22 usage 载荷统一（S30-P0-5）
+# RATCHET-JUSTIFY: 8dee346 +13 子进程传输头拆分
+# RATCHET-JUSTIFY: 7a80f78 +8 AF_UNIX 端点校验
+# RATCHET-JUSTIFY: 12a37af +8 内置工具注册 fail-closed
+# 2026-11-24 0.1.21 S30-P0-4 大厅域退役：core 80233 → 75881（实测 -4352），
+# facade 与 cupolas 不动。大厅状态机（work_hall 5,641 有效行）、事件存储
+# （hall_store）、治理（governance）、计划适配（plan_to_dag）与嵌套委派
+# （execution_delegate）在 daemons / 产品层 / CLI / SDK 全树零生产扇入，仅
+# 自身单测自循环；权威状态源自 0.1.9 起为 sched_d 的 DAG 表，看板走事件
+# 派生。两处仍有消费者的设施先归位保留：产物验证器落 dispatch/、执行单元
+# 注册表落 registry/，公共头不变。账本随设施同步收敛，无行为删减。
+# 2026-11-25 0.1.21 N-7 工具循环无界化登记：core 75868 → 75872（+4），facade
+# 81924 → 81977（+53），cupolas 不动。逐笔归因（有效行，测试不计）：
+#   core +4（commons 4d1986f）——工具环契约补 stop_reason 键与 done /
+#     cancelled / rounds_limit 三值，与既有失败原因词表同源；契约 SSoT 在
+#     airy_run_stream.h，sdk-rust 由宏自动生成常量，无替代位置。
+#   facade +54 / -1（daemons 5b0611c / 9965352）——轮次上限由 16/32 硬界
+#     改为「默认不设上限 + 同参连败 / token 预算 / 取消三道安全阀」，token
+#     预算与 stop_reason 经 args / result 贯通 loop / exec / rpc 三层；9965352
+#     把「还有活」的判定收口到循环出口，失败与取消不再被改写成预算暂停。
+# 两者均为社区反馈「工具轮次到点即卡死」的功能交付与根因修复，非结构开销；
+# 余额随 §7.5 收敛表配减，agent_d 与 commons 的收敛义务随 0.1.22 首行记入清理单。
+# RATCHET-JUSTIFY: 4d1986f +4 工具环 stop_reason 契约三值
+# RATCHET-JUSTIFY: 5b0611c +54 工具循环默认无界与 token 安全阀
+# RATCHET-JUSTIFY: 9965352 -1 暂停判定收口到循环出口
+# 2026-11-25 0.1.21 N-3/N-6 落账：facade 81977 → 81974（实测 -3），core 与
+# cupolas 不动。净减是「删得多、加得少」的如实结果，不称减重，逐笔归因：
+#   tool_d -232 有效行（075f462）——webfetch 的外部 curl 子进程路径退役；
+#   providers +136（70e5496）——逐跳 GET 新件 http_hop.c 123 + 契约头 13；
+#   llm_d +31（f81a984）——语义缓存作用域（契约版本 + 采样参数指纹）；
+#   mem_d +62（f81a984）——cache_ns 入键派生与 L1 精确比较。
+# 四条相加 -3，与实测同值。同一批 products 侧的 memoryrovol 改动不入三账，
+# 由产品侧独立预算。
+# 2026-11-25 0.1.21 §33.2 #5 落账：facade 81974 → 82084（+110），core 与
+# cupolas 不动。新增 tools/airy_cli/src/cmd/cli_brk.c 为熔断读数的唯一呈现
+# 点（/daemon(s) 附加行与 breakers 子命令同一取数口），语义仍只在 providers
+# 的 prov_breaker 与 llm.health_check 发布面，此处只读、不设阈值。
+# 该增量是可观测面欠账的补实（§33.2 表 #5），非结构开销。
+# 2026-11-25 0.1.21 §33.2 #7-#10 落账：core 75872 → 75120（-752），facade
+# 82084 → 82083（-1），cupolas 不动。core 的减少全部来自检查点族的整族
+# 退役（§33.2 #10）：创建/恢复/校验/列举/删除/快照六接口及其夹具，连带
+# atoms 侧无调用方的快照导出面一并删除；写入仍是终点，恢复由调用方会话
+# 状态承担。facade 的 -1 是 cli_brk_read 去掉冗余三元与三连赋值。
+# 2026-11-25 同族续：core 75120 → 74930（-190）。执行入口退役后，顺序/
+# 并行步进器、节点执行器、内部执行状态与节点上的执行钩子均无调用方，
+# 一并退役；节点模型只留图结构与数据负载。
+# 2026-11-25 0.1.21 §33.2 #13 落账：core 74930 → 74998（+68），facade
+# 82083 → 81999（-84），cupolas 不动。AF_UNIX 端点仪式收敛到 commons：
+# 新增 airy_sock_conn_unix / airy_sock_bind_unix 与三个内部件，sun_path
+# 填充、108 字节超长判定、陈旧节点清理与 listen 兜底只留 platform_compat.c；
+# 九处生产调用点（gateway A-IPC、daemon_rpc_client、channel_io/service、
+# tool_d builtin_maths 与 tool_avail）各删一份本地副本改调原语，facade 侧
+# 因此净减 84 行。core 的 +68 是新增契约面与「只留一份」的净值
+# （airy_sock_create_unix_server 同时改为 bind 原语的薄包装，删去与之重复
+# 的一套 bind/listen 序列）。属结构收敛而非功能新增；core 距 target 79999
+# 仍余 5001 行。
+# 2026-11-25 同项续：facade 81999 → 82059（+60）。supervisor_d 的
+# link-whitelist 为空，控制口与探活不得外借任何项目库，其 UDS 装配只能
+# 自持；现将两份 sockaddr_un 仪式收敛为 net.c 的 sup_uds_bind /
+# sup_uds_conn（含 sup_uds_fill 超长判定），ctrl.c 降为端点字面量调用，
+# 模块内单点化并以 +60 行换掉两份副本。至此生产侧 sockaddr_un 出现文件
+# 9 → 2（commons/platform 与 supervisor_d/net），两处均为各自边界的
+# 唯一落点。
+# RATCHET-JUSTIFY: 0.1.21-13 +68 AF_UNIX 端点仪式收敛到 commons 单点
+# RATCHET-JUSTIFY: 0.1.21-13b +60 supervisor_d 零依赖边界内自持 UDS 装配
+# 2026-11-25 0.1.21 §33.2 #12 落账：core 74998 → 74976（-22），facade 与
+# cupolas 不动。hall watch 的 envelope 压平由 gateway 本地实现下沉 commons
+# （hall_event_wire.c），读侧字段映射与写侧同库，两侧口径不再各自维持；
+# 同批删除 gateway 的 gw_hall_read_file（与 airy_io_read_file 同义）与
+# hall_event_flatten 两份重复实现。下沉中的一增一减均在 core 内，净 -22
+# 来自被删的重复读件与本地映射，属结构收敛而非功能增减。
+# 2026-11-25 0.1.21 §33.2 #16 落账：facade 82059 → 82076（+17），core 与
+# cupolas 不动。构成是 providers 的 secrets.env 读前收紧（daemons 054f5da）：
+# 凭据以明文存盘，写侧按 0600 落盘，但手工创建、从备份恢复或宽权限重写后
+# 仍带组/其他用户可读位。读取前检查模式位、有宽权限则收紧再读，收紧失败
+# 即不读——宁可表现为未配置，也不把已对他人可见的密钥装入内存。净增 17
+# 行（新增 18 有效行、删去 1 行旧分支），属凭据边界加固的真功能。
+# 同批 gateway_d 可执行与其测试目标的 include 面改挂
+# GATEWAY_COMMON_INCLUDE_DIRS（daemons 51f72eb）只动 CMake，不计入本账。
+# 2026-11-25 0.1.21 §33.2 #14 落账：cupolas 17750 → 17880（+130），core 与
+# facade 不动。构成是策略基线 YAML 单点导入 PDP 运行集（cupolas 666305f）：
+# dpolicy_baseline.c 107 行、svc.c 装载点 22 行、头声明 1 行。基线只是运行集
+# 的启动形态，进程启动时一次性导入，之后 policy.load / policy.activate 仍以
+# 运行集为唯一裁决源，不形成并行真相源；文件存在但解析失败、缺 id、effect
+# 非法或 id 重复即整体拒绝，由 svc_prepare 拒启（fail-closed）。此前 S5 承诺
+# 的基线准入全集无任何落点，属能力补实而非结构开销；测试与 CMake 不计。
+# RATCHET-JUSTIFY: 0.1.21-16 +17 providers secrets.env 读前收紧为 0600
+# RATCHET-JUSTIFY: 0.1.21-14 +130 策略基线 YAML 单点导入 PDP 运行集
+# 2026-11-25 0.1.21 包含面自洽落账：core 74976 → 74974（-2），facade 与
+# cupolas 不动。构成是 gateway 路由头清除两条自身不消费的 syscall 私有面
+# include（gateway 5c2a594），使仅挂公开面的消费者可编译；无功能变化，
+# 测试与 CMake 不计。
+# 2026-11-25 0.1.21 N-8 落账：core 74974 → 74975（+1），facade 82076 →
+# 82577（+501），cupolas 不动。构成是子任务委派的两层分工（daemons）：
+#   ① 策略面 agent_sub_policy.{c,h}：深度与并发的取值链（配置 > 环境变量
+#      > 缺省）、上限夹紧、预算份额与下限、工具名与 schema 的唯一来源；
+#   ② 机制面 agent_run_sub.{c,h}：一次委派 = 一个 delegate 任务，子 run
+#      复用同一工具循环但只带自己的上下文，子帧以 sub_id/depth 归组，
+#      取消落到任务态而非外层标志位，空结论按失败收口；
+#   ③ 接入面：agent_run_loop 的目录注入与派发改道（seq_ext 共享序号）、
+#      svc.c 的配置键读取。
+# core +1 为 atoms 委派原语的公共化与深度配置化两笔（契约声明与线程局部
+# 深度量），delegate.c 空白名单语义修正本身净 0。两笔换掉的是社区反馈
+# 「子代理功能不存在、只能由主代理硬扛」的能力空缺，属功能交付而非结构
+# 开销；余额随 §7.5 收敛表配减。
+# RATCHET-JUSTIFY: 0.1.21-n8 +501 子任务委派策略面与机制件（N-8）
+# RATCHET-JUSTIFY: 0.1.21-n8 +1 atoms 委派原语公共化与深度配置化
+# 2026-11-25 0.1.21 N-8 结构收口：facade 82577 → 82607（+30）。为满足
+# G13 扇入上限，工具循环域与事件通道从 agent_run_internal.h /
+# agent_run_engine.h 切出两个单立头（agent_run_loop.h / agent_run_evt.h），
+# 同域声明改为引用，净增 30 行头面。属结构开销，功能面零变化；不改变
+# 任何运行时行为，扇入由超限回落到上限内（4d98c40）。
+# RATCHET-JUSTIFY: 0.1.21-n8-struct +30 运行域拆头收敛扇入（4d98c40）
+# 2026-11-25 0.1.21 N-2 落账：core 74975 → 75031（+56），facade 82607 →
+# 82582（-25），cupolas 不动。构成是南向阻塞客户端仪式的单点化：
+#   ① core +56（commons 57b6c39）——新增 platform_sock_conn.c，出站端点解析
+#      （POSIX AF_UNIX 路径 / Windows TCP 回环 "host:port"）、连接、接收超时
+#      与阻塞整包收发成为唯一出口；gateway 侧随之后删去自持的 POSIX 连接与
+#      分片收发，故 core 净 +56 而非整件行数；
+#   ② facade -25（daemons 35142ba）——RPC 客户端 Windows 分支手写的
+#      getaddrinfo 连接序列退役，agent_d 侧策略判据声明压为行尾一句。
+# 该增量换掉的是「gateway Windows 腿恒为失败桩、同一端点语义两份实现」的
+# 缺陷形态，属缺陷归因真功能而非结构开销；core 距 target 79999 仍余 4968 行。
+# RATCHET-JUSTIFY: b7ae3a711 +56 南向连接与阻塞收发收口平台层（N-2）
+# 2026-11-25 0.1.21 N-7 收尾收敛：facade 82582 → 82581（-1），core 与
+# cupolas 不动。构成是任务契约头里退役的轮次硬界宏（daemons 86bafc6）：
+# 该宏在树内零引用，且与本版「轮次不再设固定上限」的运行口径相左，删除后
+# 账本随实测收敛。属死代码清理，行为零变化；只降不升，无需配减。
+# 2026-11-26 0.1.21 N-9 复验修复落账：core 75031 → 75060（+29），facade
+# 82581 → 82863（+282），cupolas 不动。两账逐笔归因：
+#   core +29（commons cabd85c / a5dd34d）——套接字路径的 dev/ino 归属查询
+#     （airy_sock_path_ident / airy_sock_path_owned）为「退出清理只删自己的
+#     节点」提供判据；shell_run 工具声明增 privileged 参数。两者是下列缺陷
+#     的机制件，机制核无替代位置。
+#   facade +282（daemons a8598815 / c324f994 / 20c9288c / a3f275f8 /
+#     75929e0e）——既有五个守护的端点清理改按 inode 归属（daemon_boot /
+#     notify_d / hook_svc / supervisor_d / channel_d 与 net.c 的 bind 失败
+#     路径，+105）；tool_d 特权通道经 sudo -n 提权并放行本地 rpm 绝对路径
+#     （+106，另 +3 为包族判定改走 priv_prog_t::family 的编译修正）；agent_d
+#     运行前言补齐安装与桌面路径契约（+32）；providers 本地回环推理端点读
+#     空闲放宽至 180s（+18）；其余为测试与内头声明面。
+# 三处换掉的是实测缺陷：「非 root 守护无法提权」「退出清理误删接管者节点」
+# 「本地首 token 超 30s 被误判停滞」，属缺陷归因真修复而非结构开销；
+# core 距 target 79999 仍余 4939 行，facade 欠账随 §7.5 收敛表配减。
+# RATCHET-JUSTIFY: cabd85c +29 端点 inode 归属查询与 privileged 参数声明（N-9）
+# RATCHET-JUSTIFY: a8598815 +282 端点归属清理、sudo 提权、运行前言与本地读空闲（N-9）
+# 2026-11-26 0.1.21 N-9 门禁收口：facade 82863 → 82877（+14），core 与
+# cupolas 不动。daemon_boot 的 inode 归属判定使主函数 CCN 25 → 29，越过
+# 复杂度 FAIL 阈值；把「绑定后记录路径身份」与「退出时按归属删除」抽为
+# daemon_capture_sock / daemon_unlink_own_sock 两个静态件（CCN 5 / 7），
+# 主函数回到 25。+14 为两个文件的签名、注释与守卫开销，无新增行为，
+# 属以行数换圈复杂度的门禁对价而非结构开销。
+# RATCHET-JUSTIFY: 3cf12021 +14 端点归属清理抽为静态件以守 CCN 门禁（N-9）
+# 2026-11-26 0.1.21 N-9 测试面收口：facade 82877 → 82885（+8），core 与
+# cupolas 不动。两笔同因，均为 Build & Test 两次判红的根因修复：
+#   ① +3 tool_d 目录补 shell_run 的 privileged 参数声明（ebae95d3）——
+#      commons 契约层已声明，目录未同步，test_registry 的双向一致断言判红；
+#   ② +5 tool_d 提权路径可覆写（800ddadc）——sudo -n 接入后，非 root 测试
+#      原先断言「一律拒绝」，在 sudo 可用的 CI 上会真的执行 sudo -n dnf。
+#      给 AIRY_PRIV_SUDO 加覆写，测试指向不存在路径以确定性覆盖拒绝分支，
+#      不派生任何特权进程；头注释同步为「提权不可用即拒绝」。
+# 属缺陷归因真修复而非结构开销；测试文件不计入本账。
+# RATCHET-JUSTIFY: ebae95d3 +3 tool_d 目录补 privileged 参数声明
+# RATCHET-JUSTIFY: 800ddadc +5 tool_d 提权路径可覆写且拒绝测试不派生特权进程
+# 2026-11-26 0.1.21 错误码语义收口：core 75060 → 75061（+1），facade 与
+# cupolas 不动。commons 新增 JSONRPC_NOT_FOUND(-32005)，把「实体不存在」
+# 从 JSONRPC_METHOD_NOT_FOUND(-32601) 拆出。此前实体缺席与「本端无此方法」
+# 撞码：客户端按 -32601 判路由，会把真实的业务缺席误读为「未实现」，也让
+# daemons 侧 25 处实体查询缺陷被掩盖（285H 全量复验 D2.routing 实证）。
+# +1 为这一条宏定义的有效行；配套注释行按口径不计。九仓同批把实体不存在
+# 改判 -32005 属调用点替换，行数零净增。
+# RATCHET-JUSTIFY: 43d26a3 +1 commons 新增实体不存在独立错误码 -32005
+# 2026-11-27 0.1.21 X8-01~03 记忆分页：facade 82885 → 82909（+24），core 与
+# cupolas 不动。mem.recent 一次取千条会把应答撑到数百 KB 被网关截断，
+# 故按写入序游标分页（≤50 条/页、回 next 与 has_more），daemons 侧新增
+# 请求参数、区间裁剪与分页应答字段；有效行 +24（测试文件不计本账）。
+# RATCHET-JUSTIFY: 47113a39 +24 daemons mem.recent 游标分页（X8-01~03）
+# 2026-11-27 分页游标改用写入序号：facade 82909 → 82916（+7），core 与
+# cupolas 不动。游标原用数组下标，删除压实后下标前移，已交付记录会被
+# 重新挤进续页（daemons mem_d 用例 n==1 断言失败）。每条记录增加单调
+# seq 字段、写入与持久化载入补发序号、扫描按 seq < before 裁剪，有效
+# 2026-11-28 N-9 审批事件面登记：core 75061 → 75066（+5），
+# facade 82916 → 83198（+282）。
+#   core +5——运行流审批请求帧常量与工具执行请求的 approval_request_id
+#   字段（commons 审批契约两提交移植到 dev/hubs-01 线之上）；
+#   facade +282——agent_d 审批预检（事件帧、凭据生成、执行参数下发）与
+#   tool_d 审批干跑 RPC（tool_svc_appr_probe 与干跑实现）。
+# 增长即增长，不称减重；拆载义务并入 0.1.21 首行。
+# RATCHET-JUSTIFY: b6d16162 +287 审批干跑面落地（daemons 与 commons 契约）
+# 2026-11-28 N-9 身份两分账：core 75066 → 75067（+1），facade 83197 → 83224（+27）。
+#   core +1——工具执行请求新增 audit_id 字段，授权主体与审计主体分字段承载；
+#   facade +27——agent_d 审批预检改由 audit_id 留痕、tool_d 判权只认 agent_id，
+#   异步作业台账随身份位取值。有效行增长来自字段与分发，测试文件不计本账。
+# 增长即增长，不称减重；拆载义务并入 0.1.21 首行。
+# RATCHET-JUSTIFY: 5c08f1f1 +27 授权主体与审计主体分离（daemons 与 commons 契约）
+# RATCHET-JUSTIFY: 3ef7dd5a +1 工具执行请求新增 audit_id
+# 2026-11-28 0.1.21 发版前真机复验修复：core 75067 → 75080（+13），
+# cupolas 17880 → 17915（+35），facade 不动。
+#   core +13——gateway 补 GET /v1/models 路由与处理器。此前只有带体 POST
+#   进入 JSON-RPC 聚合，GET 走精确路由表、未命中即 404；OpenAI SDK 以
+#   GET 探测模型列表，首个请求即判服务不可用（285H 2027 端口实证）。
+#   cupolas +35——口令生成改拒绝采样并按四类字符保底。旧实现以
+#   256 % 66 = 58 的取模下标选字符，特殊字符区 62..65 永不可达，
+#   password_has_special 恒红且分布偏置。
+# 增长即增长，不称减重；测试与用例文件不计本账。
+# RATCHET-JUSTIFY: e0ed68a2 +13 gateway 补 GET /v1/models 路由与处理器
+# RATCHET-JUSTIFY: 397663e1 +35 cupolas 口令生成改拒绝采样并按字符类保底
+# 2026-11-28 r49：core 75080 → 75102（+22），facade 83224 → 83236（+12）。
+#   core +22——GET /v1/models 处理器改走协议入口按路径归类，替换原先合成
+#   service.list 的走法；后者在能力表查无此方法，285H 实证返回 -32601。
+#   facade +12——网关装配阶段把 gateway_biz 解析出的默认模型注入
+#   gw_llm_api_config，使模型清单与 chat/embeddings 选择同源；此前该字段
+#   恒空，清单永远为空数组。
+# RATCHET-JUSTIFY: 260bd09e +22 gateway 模型清单改走协议入口按路径分发
+# RATCHET-JUSTIFY: f8b1edf4 +12 daemons 注入默认模型使模型清单非空
+# 2026-11-29 0.1.21 收口：core 75102 → 75312（+210），facade 83236 → 82441（-795）。
+#   core +210——D-21 heapstore 显式事务边界与在线备份（cc9f579，源文件新增
+#   285 行：事务状态机、备份快照与公开声明；批内其他减重抵扣后净 +210）。
+#   facade -795——P1-6 旧 TUI 真退役（11 个旧 .c 删除）与 D-14/名称收敛的
+#   累积减重，本批以 --converge 落到实测 82441。
+# 增长即增长，不称减重；测试与用例文件不计本账。
+# RATCHET-JUSTIFY: cc9f579 +210 D-21 heapstore 显式事务边界与在线备份
+# 2026-11-30 0.1.21 收口批一：core 75312 → 75327（+15），facade 82441 → 82584
+# （+143），cupolas 不动。
+#   core +15——commons 服务发现默认后端按运行时域选择（O-74，a09855ff）：
+#     显式 AIRY_SD_BACKEND 仍优先；未指定时 AIRY_RUNTIME_DIR 在场走文件
+#     后端（注册表落 $AIRY_RUNTIME_DIR/sd，同一运行时各守护进程共享一份），
+#     无运行时域保持进程内注册表。换掉的是「默认 shm 后端实为进程内数组、
+#     守护进程之间彼此看不见」的缺陷。
+#   facade +143——daemons 两条 P0 收口：O-1 工具执行真可取消（caf552d2）
+#     把取消令牌贯通提交/作业/执行池/内置执行器/子进程捕获环；O-2 用量
+#     不可见时给出可续跑轮次上限（550549a3）。测试与用例文件不计本账。
+# 增长即增长，不称减重；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: a09855ff +15 commons 服务发现默认后端按运行时域选文件后端（O-74）
+# RATCHET-JUSTIFY: caf552d2 +155 tool_d 工具执行真可取消（O-1，取消令牌贯通执行链）
+# RATCHET-JUSTIFY: 550549a3 +49 agent_d 用量不可见时给轮次补可续跑上限（O-2）
+# 2026-11-30 追加 +3（facade 82584 → 82587）：守护启动装配把 airy_paths_init
+# 提到 SD 引导之前（daemon_boot.c），保证 O-74 的文件后端判定能看到已导出
+# 的 AIRY_RUNTIME_DIR；否则默认仍退回进程内注册表，修复在生产不生效。
+# RATCHET-JUSTIFY: e1aec2b0 +3 facade 启动序把路径初始化提到 SD 引导之前（O-74 生效前提）
+# 2026-11-30 0.1.21 收口批二：core 75327 → 75596（+269），facade 82587 → 83236
+# （+649），cupolas 17915 → 18220（+305）。
+#   core +269——O-73 corekern 五级 OOM 接入分配路径（重入护栏）、O-76 释放按
+#     实际字节扣减、O-77 优先级映射、O-80 告警引擎自启、O-81 trace span 上限；
+#     净增全部来自把「空壳/恒零」换成真实实现，无新增测试文件。
+#   facade +649——monit 轨迹与采集面（O-51/52/54~58）、sched 周期与成功率
+#     （O-65/66/67）、网关状态与配置（O-68/69/71/72）、静默降级显式化
+#     （O-60/61/62）、ACL 动作粒度、supervisor 准入、agent_d 复核接线。
+#   cupolas +305——seccomp BPF 真实安装与 CFI 前置校验、守护生产接入（O-75）。
+# 增长即增长，不称减重；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: 8eef8287 +269 commons 内存扣减/优先级/告警/trace 真实实现（O-76~O-81）
+# RATCHET-JUSTIFY: 68227ff1 +649 daemons 轨迹采集/网关状态/静默降级显式化（O-51~O-72）
+# RATCHET-JUSTIFY: 31eae7db +305 cupolas seccomp BPF 真装与 CFI 校验（O-75）
+# RATCHET-JUSTIFY: be12ca2a +1 core OOM 水位记账自递归修复（O-73）
+# RATCHET-JUSTIFY: 705fab539+3ebe8ed0+2ed17dfc+c715cc3d +130 facade 取消原因渲染、
+#   进程组隔离、monit 轨迹上报接线与窄头拆分（O-51/O-108/O-110）
+# 2026-12-01 r75：facade 83366 → 83525（+159），全部为把静默成功改成显式
+# 失败/真实取值的直落增量，无新增测试外文件：
+#   agent_d 512 轮绝对上限、channel 启动失败返回、gateway 协议路由回滚、
+#   monit CPU 两次采样、providers 流式空响应判失败、market 安装失败显式化
+#   与技能元数据落盘、A2A 去伪造确认与真实任务执行。
+# 增长即增长，不称减重；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: 6abddb9f+c83950ea+b71a6c58+866588e7+6f7d6367+b4fe6800+8c891fd+45a52e6+4ff5b30 +159 facade 守护静默失败显式化与 A2A 真实执行（O-2/O-17/O-18/O-22/O-23/O-42/O-44~O-46）
+# 2026-12-01 r76：facade 83525 → 83620（+95），cupolas 18220 → 18328（+108）。
+# 构成是 SafetyGuard 权限判定收口（O-35）：cupolas 只评估与请求类型匹配的
+# 守卫、默认拒绝，快照分配失败也不再 fail-open；tool_d 以策略文件为唯一
+# 授权源，按权限名逐条授权并登记对应守卫，生产入口默认取安装路径配置。
+# 两账增量换掉的是「空守卫表恒放行」与「插件权限声明无约束」，属缺陷归因
+# 真功能，非结构开销；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: b934a8a+9c11f6d0 +95 facade SafetyGuard 权限判定收口（O-35）
+# RATCHET-JUSTIFY: b934a8a +108 cupolas 权限守卫类型过滤与默认拒绝（O-35）
+# 2026-12-01 r77：facade 83620 → 83638（+18），core 与 cupolas 不动。
+# 构成是 monit /proc/stat 解析的去 sscanf 化（daemons c1579a1a）：O-42 的
+# CPU 占用率采样直接调 sscanf，在 AIRY_COMPLIANCE_STRICT 下被
+# banned_functions.h 毒化，导致 Compile / CorekernRuntime / LogicCompleteness
+# 三门同时判红。改为 strtoull 逐字段解析并零初始化字段数组，净增 18 行
+# 属缺陷归因真修复，非结构开销；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: c1579a1a +18 facade monit /proc/stat 解析去 sscanf（O-42）
+# 2026-12-01 r78：facade 83638 → 83658（+20），core 与 cupolas 不动。
+# 两笔构成不同，分开登记：
+#   ① +10：agent_d 语义复核留证（f47fecba，O-10）——SKIP 与不可达不再
+#      静默 return，统一落 review 事件并带 degraded 标记，回放可分辨
+#      「复核通过」与「未做复核」。
+#   ② +10：gateway token 计量去估算（c923caac，O-43）——按响应字符数 /4
+#      累加的假 token 改为解析 usage.total_tokens，缺失时不累加。
+# 两笔均属缺陷归因真修复，非结构开销；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: f47fecba+c923caac +20 facade 复核留证与真实 token 计量
+# 2026-12-01 r79：core 75597 → 75614（+17），facade 83658 → 83738（+80）。
+# 三笔构成不同，分开登记：
+#   ① +17：P2 机制核闭环（7158b6cbb）——AIRY_FREE 真实扣减字节、告警引擎
+#      启动即初始化并在记录指标时评估、seccomp 过滤器真正安装、认知检查点
+#      在 loop 内启用、Windows 线程优先级检查返回值。
+#   ② +11：A2A 建连要求已注册传输层（2303d9d），失败在建连阶段暴露。
+#   ③ +69：monit 周期把环形缓冲日志真实落盘（d3e211ef）与 airy_cli status
+#      各二进制取自身版本（agentrt 工具侧）。此前落盘只打印条数，属伪实现。
+# 三笔均属缺陷归因真修复，非结构开销；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: 7158b6cbb +17 core 释放记账/告警自初始化/seccomp BPF 接线
+# RATCHET-JUSTIFY: 7158b6cbb +80 facade monit 日志真实落盘与 status 真实版本
+# 2026-12-01 r80 批次清账：core 75614 → 76417（+803），facade 83738 → 84722
+# （+984），cupolas 18328 → 18873（+545）。本批把台账 open 面的伪实现批量
+# 落成真实现，按账构成：
+#   core +803（atoms fb1cf9eb/commons f66f568a）：OOM 分级接入分配路径与
+#     水位更新（O-27）、persist_ops 兜底注入（O-28）、checkpoint_load 读回
+#     与引擎恢复（O-49）、AIRY_MULTI_PLAN 开关（O-102）、taskflow 拓扑就绪
+#     与取消响应（O-25/O-26）、Kahn 拓扑收敛单点（O-7）、delegate 死分支清
+#     理（O-15）、ipc_payload 类型化编解码（O-5）、观测 init/tick 接入点
+#     （O-29）、限流配额服务端默认（O-36）。
+#   facade +984（daemons 2cdaeaec/gateway b236799/heapstore 3135875/
+#     protocols 41e45ae/agentrt 根 22a7114）：market 版本比较/同步失败上
+#     抛/真版本不伪造 latest（O-19/O-20/O-21）、复核不可达降级 UNVERIFIED
+#     （O-10）、响应顶层 tokens（O-96）、spawn 双侧 setpgid（O-110）、审批
+#     探测接线（O-70）、文档对齐（O-13）、无 libcurl 显式报错（O-14）、观
+#     测引导接入（O-29）、roadmap 委托与开关（O-101/O-102）、网关健康消费
+#     is_connected（O-50）、AIPC 封帧（O-5）、heapstore 事务备份消费
+#     （O-12/O-30）、A2A 握手（O-24）、厂商策略 C 侧加载（O-8）。
+#   cupolas +545（products 3907071/cupolas 5fb9260）：gccp OCP/PMP/TPBVP
+#     求解路径（O-103）、grad 语义级复核 fail-closed（O-99）、canary 影子
+#     策略双边求值与失配门禁（O-100）、keyring 凭据后端（O-11）、策略基线
+#     YAML 工件（O-6）、默认拒绝守卫（O-35）。
+# 全部为台账缺陷归因真修复，非结构开销；差额并入 0.1.22 首行拆载义务。
+# RATCHET-JUSTIFY: 22a7114 +803 core 批次伪实现落真（O-25~O-29/O-49/O-102 等）
+# RATCHET-JUSTIFY: 22a7114 +984 facade 批次伪实现落真（O-8~O-50 批量）
+# RATCHET-JUSTIFY: 3907071 +545 cupolas OCP 求解/影子评估/keyring/YAML 基线
+# 2026-12-01 r82：core 76417 → 76418（+1），cupolas 18873 → 18877（+4）。
+#   core +1：atoms 52f370ee taskflow_execution.c 补 logging_compat.h
+#     include（MSVC /WX 下 AIRY_LOG_WARN 隐式声明升级 C4013/C2220 判红）。
+#   cupolas +4：cupolas dd9aa78 vault keyring 导出转发封装（cupolas_vault.h
+#     声明的 cupolas_vault_keyring_backend_name 无定义，链接期 undefined
+#     reference；此前 5fb9260 未落远端遮蔽本地门禁视野，补推后进入实测）。
+# 两笔均为 CI 判红/链接判红修复的非结构开销；差额并入 0.1.22 拆载义务。
+# RATCHET-JUSTIFY: 52f370ee +1 core taskflow 日志声明补齐（CI C4013 修复）
+# RATCHET-JUSTIFY: dd9aa78 +4 cupolas keyring 导出转发封装（链接修复）
+# 2026-12-01 r83：core 76418 → 76421（+3）。
+#   core +3：atoms 0bafb879 两处 CI 判红修复——oom_degrade.c 补
+#     platform_sync.h 声明头（airy_mtx_lock/unlock 隐式声明，
+#     gcc -Werror=implicit 判红四腿）+1；roadmap_sched.c 裸包含
+#     <strings.h> 加 _WIN32/_WIN64 守卫（MSVC C1083）+2。
+# 均为 CI 判红修复的非结构开销；差额并入 0.1.22 拆载义务。
+# RATCHET-JUSTIFY: 0bafb879 +3 core atoms CI 判红修复（声明头+POSIX 守卫）
+# 2026-12-01 r84：facade 84722 → 84743（+21），core 与 cupolas 不动。
+#   facade +21：r83 六腿复跑暴露的 strict 毒函数与 MSVC 头缺失收口
+#     （daemons f170b364 / protocols 5e973fed）——market mk_ver_parse
+#     毒 sscanf 改手写点分解析（strict 毒名单编译期禁用）、sched
+#     roadmap_rpc.c 补 MSVC strings.h 守卫、mcp_client_internal.h
+#     同款守卫、vendor_policy 五处裸 memcpy/memset 改 AIRY_MEM*。
+# 均为 CI 判红修复的非结构开销；差额并入 0.1.22 拆载义务。
+# RATCHET-JUSTIFY: f170b364a8e4 +21 facade CI 判红修复（毒 sscanf 手写解析+MSVC 守卫+AIRY_MEM* 收口）
+# 2026-12-01 r85：core 76421 → 76419（-2，--converge 只降不升），facade/cupolas 不动。
+#   core -2：G26 克隆门禁判红消重（commons 91cf1182）——checkpoint_persist
+#     提取 cp_scan_escaped 公共反转义、file_utils 提取 io_write_all_via 写循环
+#     骨架（POSIX/Windows 两分支合一），净注释增量被剥离后核心行 -2。
+# 均为结构性收敛；无新增功能面。
+# 2026-12-01 r88：core 76419 → 76406（-13，--converge 只降不升），facade/cupolas
+# 不动。构成是 B&T 首跑三败收口批（commons 707a22bb）的删面：
+#   checkpoint.c 删零调用 state_to_string（-11）——save 落盘态由照抄
+#   入场态 pending 改 completed 字面量后，唯一调用方消失，
+#   checkpoint_internal.h 声明同删（-2）；同批的落盘态字面量、
+#   ipc_payload 帧头 9 字节契约对齐（encode/decode）、测试宏修正均为
+#   改写，有效行净 0。系 CI 判红修复的删面，无新增功能面。
+# 2026-12-01 r95：core 76406 → 76407（+1），facade/cupolas 不动。构成是
+# 0.1.21 发布阻断修复（commons 63f646bd）：platform_sandbox.c 的 seccomp
+# BPF 去掉不可靠的 __has_include 门控（focal GCC 9.4 实测对 linux/* 头
+# 返回假，整块被静默编成 return -1 桩，安全穹顶 fail-closed 拒绝启动），
+# 并补 i386 / armhf 两个发行腿的 AUDIT_ARCH 映射；扣除被删门控行后净 +1。
+# 系构建能力丢失修复，非功能扩张，RATCHET-JUSTIFY 见同 commit message。
+# 2026-12-01 r96：core 76407 → 76494（+87），facade/cupolas 不动。构成是
+# 0.1.21 发布阻断修复（commons 5c0d8986）：上一条使 seccomp 块在全部发行
+# 腿无条件编入后，x86-32 腿暴露 deny-list 引用了 i386 不存在的 syscall 宏
+# （__NR_kexec_file_load 无此调用号、accept 走 __NR_socketcall）。修法为
+# 41 条 deny 项逐条按 #ifdef __NR_xxx 编入，并为 i386 补 socketcall 拒绝，
+# 计 +87 有效行（93 行新增中 4 行为注释、1 行为改写）。系跨架构可移植性
+# 修复，非功能扩张，RATCHET-JUSTIFY 见同 commit message。
+# 2026-12-02 r97：core 76494 → 76513（+19）、facade 84743 → 84755（+12）、
+#   cupolas 18877 → 18968（+91）。构成是 §40 开放项中“实现存在但生产零
+#   调用”的补实现批：
+#   core +19：platform_sandbox.c 自备 Landlock UAPI（focal/buster 的
+#     linux-libc-dev 早于 5.13，__has_include 门控会把整层编成 return -1
+#     桩；常量与两个 UAPI 结构等价自备，运行期 ABI 探测仍 fail-closed）。
+#   facade +12：审计轮转密钥缺失改 fail-closed（拒绝静默明文降级）、
+#     monit 告警周期真正调用 am_evaluate_all、gateway 健康巡检记录降级态。
+#   cupolas +91：影子采样接入 check_permission（旧运行集 vs 待激活暂存集，
+#     canary 未挂载时经函数指针旁路，服务库无硬符号依赖）、策略 RPC 手拼
+#     sockaddr_un 改用 commons 的 airy_sock_conn_unix 统一封装。
+# 均为“空壳实现补上真实生产调用”，非功能扩张；差额并入 0.1.22 拆载义务。
+# RATCHET-JUSTIFY: r97 生产调用补齐（Landlock UAPI 自备 / fail-closed /
+#   影子采样接线），core+19 facade+12 cupolas+91，无新增功能面。
+# 2026-12-02 r99：core 76513 → 76511（−2）、facade 84755 → 84761（+6）、
+#   cupolas 18968 → 18981（+13）。构成：
+#   facade +6：daemons 98251f1a +24（O-64 复核不可达改显式失败并补 chat 轮次
+#     覆盖，agent_d +16、其余守护 +8）与 protocols f0329da −18（删除 a2a
+#     共识伪造 votes，改为 AIRY_ERR_NOT_IMPLEMENTED）的净差。
+#   cupolas +13：b3c4322f 在安装 BPF 过滤器后新增策略一致性复核
+#     （cupolas_seccomp_verify_policy），O-75 运行时防护接线。
+#   core −2：commons ef9e0614 清理重复留证后的净减，按只降不升收敛。
+# 前两项为缺陷修复真增长，非功能扩张；差额并入 0.1.22 拆载义务。
+# RATCHET-JUSTIFY: r99 缺陷收口（O-64 显式失败 / a2a 去伪造 / O-75 策略复核），
+#   facade+6 cupolas+13 core−2，无新增功能面。
+# 0.1.21 收口：A2 子进程句柄复核、O-35/O-36 服务端配额、vault v4 AAD、
+# 运行时完整性自检与 UTF-8/append 去重均为缺陷修复，非功能扩张；
+# core+316 facade+596 cupolas+190，重复实现已收敛，差额并入 0.1.22 拆载义务。
+# 2026-12-07 r107 二次复审缺陷批登记：core 76827 → 77053（+226），
+# facade 85357 → 85668（+311），cupolas 19171 → 19183（+12）。
+# 三账增量全部是 §45.23 P0/P1 缺陷修复的直落代码，非功能扩张：
+#   core：atoms +28（binder 回复容量与 inflight/close 竞态）、commons +3
+#     （子进程等待分片轮询、占位符长度、cache 容量入锁）、gateway +73
+#     （单调限流与余量、XFF 受控代理、WS 墙钟、SSE 分片）、heapstore +122
+#     （事务失败可恢复、备份原子化、批次回滚、dry_run 只统计）；
+#   facade：daemons +256（fork 前环境准备、chunk 读满、帧长与 shm 头校验、
+#     notify 精确长度与转义、mem 长度钳位、sched 单调与退避上限、sandbox
+#     rlimit 接线、shell 超时/信号/截断分账）、protocols +55（MCP 转义与
+#     动态装箱、SSE 空行语义）；
+#   cupolas：+12（工作台调用移出全局锁、结果清零、vault 锁定拒绝、授权验签
+#     与执行能力门）。
+# 增长即增长，不称"减重"；差额逐条可查，核心账仍低于 target=79999。
+# 2026-12-07 r108 测试批登记：facade 85668 → 85672（净 +4），core/cupolas 不变。
+# 组成：tool_d/src/sandbox/os_sandbox.c 把 Landlock 前置判据收敛为 osb_precheck()
+# 单一入口（+7，Linux 与其余平台共用，非 Linux 的 STRICT/require 由放行改为
+# 失败关闭）；builtin 预导联收窄（−3，缓冲头不再拖 limits 预导联，截断标记声明
+# 归入结果头）。批次内新增用例计入 tests/，不在本账口径内。
+# 2026-12-07 r109 缺陷收口登记：facade 85672 → 85673（+1），cupolas
+# 19183 → 19287（+104），core 不变。
+# 组成：facade 侧 daemons cec84e9c 把全零 IPv6 前缀按实际比较长度定尺
+# （+2 物理、+1 有效行；原固定按 16 字节比较，非全零前缀被误判相等而
+# 放行）；cupolas 侧 c4824d2 在 vault 解锁时验签主密钥（+56）、cbd9e8a
+# 改从信任锚边车认证 entitlement（+84），两者均为 §45.23 认证绕过缺陷
+# 的收口，新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: 0.1.21 缺陷收口（IPv6 前缀定尺 / vault 主密钥验签 /
+#   entitlement 信任锚认证），facade+1 cupolas+104，无新增功能面。
+# 2026-12-07 r110 MCP 结果信封收口落账：facade 85673 → 85672（−1），core /
+# cupolas 不变。组成：daemons f21e08e3 在 tools/call 失败分支统一走 result
+# 信封并单次赋值，原先分散的响应构造/清空合并（有效行 −1）。只降不升。
+# 2026-12-08 r111 cupolas 落账：cupolas 19287 → 19303（+16），core / facade
+# 不变。组成：cupolas acb7e80 在显式 policy.activate 时先沿回滚路径关闭
+# 在途 canary/shadow 会话，再提交新策略（旧实现 canary 门在首个 activate
+# 约 30s 后置位并永久返回 -1，此后每次 activate 都失败——285H 23:35 日志
+# 实证）。§45.23 缺陷收口，非功能扩张；新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: 0.1.21 缺陷收口（显式激活抢占 canary 会话），cupolas+16，
+#   无新增功能面。
+# 2026-12-08 r112 缺陷收口批次落账：core 77053 → 77115（+62）、facade
+# 85672 → 85682（+10）、cupolas 19303 → 19322（+19）。
+# 组成：core 侧 commons 62da97c3 按 CRT 解析规则转义 Windows argv
+# （win_quote_arg 状态机与 cmdline 构造，仅 Windows 分支参与编译），gateway
+# 6861812 为 stdio 输入增加超长行丢弃态（fgets 分片不得逐段当命令执行）；
+# commons 9b662661 把转义状态机移出 platform_process.c（G24 行数，有效行
+# 净 −2）。facade 侧 daemons 01fc7372 只在投递成功时累加 notify 计数、
+# protocols fed79ec 以循环消费 MCP SSE 的 event/空行分片（原自递归）。
+# cupolas 侧 b995e63 让 vault 导出文件以 0600 创建、f708ba9 在落盘与读取
+# 两个方向拒绝超长 keyring 密钥。全部为 §45.23 安全/正确性缺陷收口，无
+# 新增功能面；新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: 0.1.21 缺陷收口（Windows argv 转义 / stdio 超长行 /
+#   notify 投递计数 / MCP SSE 分片 / vault 权限与密钥定尺），
+#   core+62 facade+10 cupolas+19，无新增功能面。
+# 2026-12-08 r113：core 77115 → 77166（+51），facade 与 cupolas 不动。
+# 构成是 heapstore 2508697 的 trace 落盘去锁化（§45.24 缺陷 1）：
+# heapstore_trace_flush 原先持 s_trace_lock 完成 fopen/逐条 fputs/fclose，
+# 慢盘上把 span 写入全部串行拖住。改为锁内组包、锁外落盘，落盘成功后再
+# 回收已写前缀；失败不清缓冲，避免静默丢 span。新增组包件与 flush 与
+# s_flush_lock 串行化净 +51 有效行，属并发正确性修复而非新增功能面；
+# 全局 SLOC 仍低于 80000，core 对 target=79999 的差额按 §7.5 收敛表配减。
+# RATCHET-JUSTIFY: 2508697 +51 heapstore trace flush 锁外落盘
+# 2026-12-08 r114：facade 78769 → 78818（+49），core 与 cupolas 不动。
+# 构成是两项缺陷收口：daemons fa50de2e 让流式错误帧随带 ErrorModel
+# 类别与原始码（产生层语义不再被 -32603 抹平，传输类故障恢复可重试）；
+# protocols 5eccbd8/4ed7bde 修正 A2A 响应数组所有权与空响应边界。两者
+# 均无新增功能面，新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: fa50de2e +49 ErrorModel 流式错误帧与 A2A 归属修复
+# 2026-12-09 谱系收敛复核：core 75489 → 77167（+1678），facade 78818 →
+# 85721（+6903），cupolas 18996 不动。7d24c4ab 的「0.1.21 reductions」
+# 把 pin 收到平行对冲树（NEW）的实测值，而未收敛的四叶仓仍在原开发
+# 谱系（OLD，含网关端口发布、socket inode 归属、崩溃归因等已验收工作）；
+# 四叶仓回到 OLD 内容并保留双历史后，两账重新对真实树取数。差额中
+# core +1 与 facade +39 来自本次移植的两笔 agent 运行面拆分（run 终态码
+# 与 shutdown 排水窄头），属文件拆分而非功能扩张。
+# RATCHET-JUSTIFY: 0.1.21 谱系收敛 +1678 恢复被对冲树裁掉的已验收机制核
+# RATCHET-JUSTIFY: 0.1.21 谱系收敛 +6903 恢复被对冲树裁掉的形态面
+# 2026-12-09 0.1.21 复审缺陷闭批落账（只降不升）：core 77167 → 77153
+# （-14），facade 85721 → 85585（-136），cupolas 不动。构成是复审确认的
+# 假实现面删除与重复面收窄：core 侧 atoms 去掉 coord 策略注入的
+# setter 与形参贯穿（缺角色节点改由单点指派，失败 fail-closed）；facade
+# 侧 daemons 启动停止标志改 sig_atomic_t 并删重复分支、protocols 删除
+# delegate/negotiate/stream 三个无实现语义的伪造接口；airy_cli 去掉
+# 不存在的 checkpoint_save 命令。无新增功能面，新增用例在 tests/，
+# 不属本账口径。
+# 2026-12-09 0.1.21 P1-20 安全收口落账：facade 85585 → 85595（+10），
+# cupolas 18996 → 19047（+51）。构成为执行面能力门（facade 侧主体/
+# 动作/资源三元组与 fail-closed 判定）与授权书仲裁前置验签+有效期
+# 守卫，均为缺陷收口而非新增功能面；新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: 9f28d09 +10 cupolas 执行面 fail-closed 能力门
+# RATCHET-JUSTIFY: 9f28d09 +51 cupolas 授权书仲裁前置验签
+# 2026-12-10 0.1.21 运行面缺陷收口落账：core 77153 → 77205（+52），
+# facade 85595 → 85610（+15），cupolas 不动。构成为三处已验收修复的
+# 机制实现，非新增功能面：gateway 补齐 /health/ready 就绪路由并让
+# syscall 遥测计数真实上报；heapstore 把日志落盘错误上抛给熔断面（不再
+# 静默吞错）；daemons 的 mem/sched 服务补状态回写与回滚计数。新增/修正
+# 用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: 03bb09a +52 gateway/heapstore 错误可见性与就绪面
+# RATCHET-JUSTIFY: 8eb2164 +15 daemons 运行状态回写
+# 2026-12-10 0.1.21 观测面与验签收口落账：core 77205 → 77293（+88），
+# facade 85610 → 85838（+228），cupolas 19047 → 19359（+312）。构成为
+# 三处"有壳无芯"补真实实现：gateway 的 /health/ready 依赖真实探测、
+# metrics 暴露实时计数、traces 转发 monit 真实轨迹；daemons 增加轨迹
+# 快照列表与自适应评分域拆分（含为满足单文件上限的纯拆分）；cupolas
+# 授权书加载期验签与 <file>.sig 侧车真实摘要校验，删除恒真假实现。
+# 新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: c8fcdbe +88 观测面就绪/计数/轨迹真实化
+# RATCHET-JUSTIFY: 24e242ef +228 monit 轨迹快照与调度评分域落账
+# RATCHET-JUSTIFY: 76ca0915 +312 授权书与文件侧车真实验签
+# 2026-12-10 0.1.21 平台沙箱收口落账：facade 85838 → 86104（+266），core
+# 与 cupolas 不动。构成为 0.1.21 强制项平台沙箱机制（§45.27/§45.28）：
+# Linux Landlock+seccomp+rlimit、macOS seatbelt、Windows Job Object 三端
+# 机制实现与跨平台路径收敛；随后的 POSIX rlimit 去重与调度类型头拆分
+# 只做腾挪（净减行）。新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: 954dd3c7 +288 平台沙箱三端机制（去重后净 +266）
+# 2026-12-10 Windows Job Object 修复复账：core 77293 → 77294（+1），facade
+# 86104 → 86114（+10）。core 的 +1 来自 commons 内存入口宏改为单次求值
+# （消除 Release 下 sign-compare 判红）；facade 的 +10 来自 Windows 沙箱
+# 把 UI 限制移入独立的 JOBOBJECT_BASIC_UI_RESTRICTIONS 信息类、CPU 预算
+# 改走 BasicLimitInformation——属编译修复而非结构开销，新增用例在 tests/。
+# RATCHET-JUSTIFY: 04824253 +10 Windows 沙箱 job 结构修正
+# RATCHET-JUSTIFY: 65cb78ac +1 内存入口宏单次求值
+# 2026-12-10 平台沙箱降级修正复账：core 77294 → 77301（+7），facade
+# 86114 → 86115（+1）。core 的 +7 来自 allow_no_landlock 契约（无
+# Landlock 内核按策略降级 seccomp-only，支持但应用失败仍 fail-closed）；
+# facade 的 +1 是工具策略层置位该标志。两者都是缺陷修复而非结构开销，
+# 新增/调整的用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: 2a3388a +7 Landlock 缺失时按契约降级 seccomp-only
+# RATCHET-JUSTIFY: 2a3388a +1 工具沙箱策略层置位 allow_no_landlock
+# 2026-12-10 严格 shell 解释器修正复账：facade 86115 → 86145（+30）。
+# pipefail 不是 POSIX，Ubuntu 24.04 的 dash 0.5.12-6 直接以状态 2 拒绝，
+# 使全部严格 shell_run 变成"解释器拒绝执行"；改为由 bash 承载严格前缀，
+# 无 bash 的最小系统退化为 set -e 并告警。增长是解释器选择与降级路径，
+# 属缺陷修复而非结构开销；新增用例在 tests/，不属本账口径。
+# RATCHET-JUSTIFY: db169c20 +30 strict shell 解释器选择（bash 承载 pipefail）
+# 2026-12-10 monit trace_list 可达性修复复账：facade 86145 → 86146（+1）。
+# trace_list 早有实现却在清单缺席，运行期被派发表以 Method not found 拒绝；
+# 补声明后生成器把方法计数 17→18、头文件随之 +1 行。差异全部来自生成产物，
+# 是对既有实现的可达性修复，不是新增结构。
+# RATCHET-JUSTIFY: c1b4294a +1 monit 清单补入 trace_list 的派生产物
+# 2026-12-11 运行面缺陷收口复账（按实测落账，逐仓口径以本脚本输出为准）：
+#   core 77301 → 77327（+26）：atoms +23（a565d430 压力回写与恢复契约、
+#     f9e09584 OOM 恢复入口）与 commons +3（a533c46b 非 Linux 隔离请求
+#     fail-closed）；三笔均为缺陷修复的功能真增长，不是结构开销。
+#   facade 86146 → 86445（+299）：protocols +244（c645a96 sampling/completion
+#     路由、947db49 A2A 生命周期统计、7231d83 能力通告对齐、e384f42 契约用例）、
+#     daemons +55（51126d0f/afbb83ff/09f109e6/3efe002d llm_d 计费与裁剪、
+#     7fa8629b market 健康态、6048a05f sched 可选、b89280a1 gateway 回滚、
+#     7fc9b321 tool_d rlimit 夹取）；tools 账零变化。
+#   cupolas 19359 → 19425（+66）：13d670d 守卫聚合接线 +12、07f0e0c 生命周期
+#     拆分 +54（拆分为 cupolas.c/cupolas_api.c/cupolas_exec.c 与内部头，
+#     单文件回落至 500 行内，逻辑逐行不变，属结构分账）。
+# RATCHET-JUSTIFY: a565d430 +26 core 沙箱与 OOM 缺陷修复落账（含 a533c46b/f9e09584）
+# RATCHET-JUSTIFY: c645a96 +299 facade MCP 路由与 A2A 统计缺陷修复落账（含 daemons 批）
+# RATCHET-JUSTIFY: 07f0e0c +66 cupolas 守卫接线与生命周期拆分落账（含 13d670d）
+# 2026-12-12 计费口径复账（只降不升）：facade 86445 → 86444（-1）。llm_d 的
+# 估算改为与累计共用同一计价算式后，函数以更短局部名与单行守卫保持原行数，
+# 净减 1 行；无新增结构，故按实测下收敛，不登记 RATCHET-JUSTIFY。
+# 2026-12-12 输出泵两端同源（A-5 平台面补齐）：facade 86444 → 86652（+208）。
+# 此前泵只有 POSIX 实现且与派生域同处 proc.c；Windows 侧 spawn 固定预开
+# <name>.out，静默 daemon 必留 0 字节文件，A-5 在该平台不可判。本次把泵
+# 切成独立单元（proc/sup_pump.h 契约 + proc/out_pump.c 两端实现），Windows
+# 用 CreatePipe + 等待多对象 + PeekNamedPipe 实现同一判据。增量全部是新增
+# 平台实现与契约面，无一处逻辑重复：POSIX 分支逐行等价迁出 proc.c（-181，
+# 有效行口径），Windows 分支 +138，契约头 proc/sup_pump.h +48，其余为装配点
+# 与文件头，合计 +208。
+# RATCHET-JUSTIFY: 0.1.21-r38 +208 输出泵跨平台同源（Windows 惰性建档 + 泵独立成件）
+# 2026-12-12 Windows 准入判定落地：facade 86652 → 86668（+16）。A-5 在 Windows
+# 上判红的直接现场是 `admit: no policy -> fail-closed (defer)`：该分支无条件
+# 返回「无策略」，调用方 fail-closed，于是 Windows 的 supervisor 一个 daemon
+# 也派生不出来。改为用 GlobalMemoryStatusEx 的 ullAvailPhys 与 need 比较，
+# 三态（fit/refuse/unknown）与 POSIX 同构，且补回「need 未声明即不设门槛」
+# 的早退（与 POSIX 侧逐字对齐）。
+# RATCHET-JUSTIFY: 0.1.21-r39 +16 Windows 准入改用系统可用物理内存判定，恢复可派生
+# 2026-12-12 日志轮换跨平台同源：core 77326 → 77362（+36）。Windows 腿
+# test_heapstore_log 判红（run 48983683656）：轮换改名返回共享冲突，而同一
+# HOME 下的并发用例各自持有 kernel/agentrt.log 句柄——MSVC fopen 不共享
+# DELETE，MoveFileEx 因此取不到源文件删除权限；POSIX rename 无此限制。
+# 增量是新增平台原语 hs_open_append（heapstore src/utils.c +28：CreateFileA
+# 带 FILE_SHARE_DELETE 再包成 FILE*，POSIX 分支即 fopen），加日志模块五处
+# 转调与轮换幂等/诊断判据（+6），加 include/utils.h 的声明与 stdio 引入（+2）。
+# 无一处与既有实现重复，增量全部是「三端同一轮换语义」的落地成本。
+# RATCHET-JUSTIFY: fd7ac7a +36 日志追加打开带 delete-share（Windows 轮换与 POSIX 同语义）
+# 2026-12-13 S-P0-04 残项落账：facade 86685 → 86719（+34）。model.yaml 的
+# tool_rounds 此前只被 llm_d 与 Python 侧消费，CLI 对话循环写死常量上限——
+# 用户改模型行不改变轮次预算，属「配置写了而运行期不读」。本次把取值贯通
+# 到消费点：cli_model_yaml.c +26（mr_rounds 解析 1..64、越界归 0，cli_mdl_rounds
+# 公开查询）、cli_chat.c +6（max_rounds 形参与 tool_budget 取值）、两个头文件
+# 各 +1（声明）。无一处重复实现，增量即单一取值源贯通到消费点的成本。
+# RATCHET-JUSTIFY: 06ebc1754 +34 CLI 对话轮次上限改读模型行 tool_rounds
+# 2026-12-13 G24 拆件：facade 86719 → 86787（+68）。service_request.c
+# 926 行拆为编排 421 行 + 缓存/选路/调用适配/生成参数四件；增量全部是
+# 新件头文件与各自 include 的结构开销，函数体逐字搬移、无一行逻辑重复。
+# 结构开销换回的是该面后续每次改动可定点评审，属必要的组织成本。
+# RATCHET-JUSTIFY: 4ebf2ac0 +68 llm_d 请求路径按关注点拆件结构开销
+# 2026-12-13 G13 扇入修因：facade 86787 → 86832（+45）。上一笔拆件后三头
+# 扇入超基线（service.h 8 / llm_router.h 6 / service_chain.h 6），本次按
+# 「只为用到的词汇付费」再切三面（svc_step / llm_route_types / llm_rtr_ep）
+# 并把缓存、记账、生成参数三处改按句柄或按值取词。+45 是三个新面的文件头、
+# 护卫宏与取词件的结构代价；消费者侧没有新增逻辑，故不改台账扇入基线。
+# RATCHET-JUSTIFY: 794379eb +45 llm_d 请求路径按接口收窄的类型/证据面切分开销
+# 2026-12-13 A2A 统计面收口：facade 86832 → 86871（+39）。两份构成可查：
+# ① protocols a401b0a（4 文件 +55/−39）：删去零调用的 a2a_v03_get_stats 与
+#    其私有 stats 结构，改为 a2a_metrics_t 单源快照，路由与回调两处同读；
+# ② daemons ea718f99（5 文件 +101/−16）：守护进程侧新增 a2a_svc_metrics_t
+#    与一次性 stats 解析，RPC 输出改读快照；其中 tests 2 文件与 CMakeLists
+#    共 +37 不计入 SLOC 账（口径排除 /tests/）。
+# 净增 39 行是「生命周期统计在守护进程 stats 面可见」这一功能本身的落地
+# 成本：计数器仍只有适配器一份，服务层与 RPC 层各只解析/输出一次。
+# RATCHET-JUSTIFY: ea718f99 +39 A2A 任务生命周期统计经守护进程 stats 面输出
+# 2026-12-13 守卫故障闭合：cupolas 19425 → 19440（+15）。products 1aa4457：
+# guard_core 的求值失败分支不再只记计数，改为产出一条阻断结果（+12）；
+# cupolas_api 的 dome_guard_deny 把"启用态管理器缺失/检查出错"纳入阻断（+3）。
+# 该增量只落在安全面既有判定路径上，未新增抽象层或并行实现。
+# RATCHET-JUSTIFY: 1aa4457 +15 守卫求值失败按阻断建议落结果并闭合放行路径
+# 2026-12-13 G24 拆件：facade 86871 → 86875（+4）。cli_gw_rpc.c 的失败载荷
+# 可读化整块（stage 中文位 / reason·hint 翻译 / 旧式载荷渲染 / fail_line）
+# 逐字搬至 cli_gw_fail.c，函数体零改动；+4 全部是新件的 include 指令与
+# 契约头引用，无一行新逻辑、无重复实现。
+# RATCHET-JUSTIFY: 24c818299 +4 网关失败载荷渲染拆件的 include 结构开销
+# 2026-12-13 G24 拆件：facade 86875 → 86884（+9）。cli_render.c 的静态计划
+# 列表（152 行）与单行看板（58 行）整件迁至 cli_render_plan.c /
+# cli_render_board.c，函数体逐字未改；+9 全部是两件新文件的 include 指令，
+# 无一行新逻辑、无重复实现。
+# RATCHET-JUSTIFY: 37ba1bcc2 +9 计划与看板渲染拆件的 include 结构开销
+# 2026-12-13 G24 拆件：facade 86884 → 86893（+9）。cli_term.c 的主题块
+# （202 行）整件迁至 cli_theme.c，函数体逐字未改；+9 = 7 条 include 指令
+# + 2 条条件编译护栏，无一行新逻辑。
+# RATCHET-JUSTIFY: fb5dd026d +9 主题探测拆件的 include 结构开销
+# 2026-12-13 G24 拆件：facade 86893 → 86904（+11）。cli_gw.c 的建连段、
+# 请求构造/发送段与 D-15 四薄面（185 行）整件迁至 net/cli_gw_io.c，函数体
+# 逐字未改（仅薄面块 4 行注释按新归属改写）；+11 = 新件 13 条 include 指令
+# + 3 条条件编译护栏，减去随实现移出的 5 条头（ws2tcpip / arpa/inet /
+# fcntl / netinet/in 与未再引用的 cjson），无一行新逻辑、无重复实现。
+# RATCHET-JUSTIFY: 68c968fb5 +11 网关连接与请求搬运拆件的 include 结构开销
+# 2026-12-13 G24 拆件：facade 86904 → 86913（+9）。cmd_system.c 的 /rpc 段
+# （125 行）与 /stats 段（195 行）分别迁至 cmd/cli_cmd_rpc.c 与
+# cmd/cli_cmd_stats.c，函数体逐字未改（cmd_stats 的遍历上界改用契约函数
+# cli_daemons_count，仍在同口径）；+9 = 新件 12 条 include 指令（5 + 7）
+# 减去随实现移出的 3 条 cjson 条件编译行（#ifdef / #include / #endif）。
+# RATCHET-JUSTIFY: 26e6d5ebf +9 rpc 与 stats 命令拆件的 include 结构开销
+# 2026-12-13 G24 拆件：facade 86913 → 86917（+4）。cli_cmds.c 的 /chain 与
+# /hall 视图/审计段（426 行）迁至 cmd/cli_cmd_chain.c，函数体逐字未改；
+# +4 = 新件 5 条 include 指令减原文件随渲染移出而失去使用点的 <stdlib.h>
+# 一条，无一行新逻辑。
+# RATCHET-JUSTIFY: 6effbbaaa +4 chain 与 hall 视图拆件的 include 结构开销
+# 2026-12-13 r90：core 77362 -> 77367（+5），facade 与 cupolas 不动。构成是
+# atoms G24 拆件：orchestrator_phase_llm.c（501 行）的审计/对齐两阶段迁至
+# orchestrator_phase_audit.c，函数体逐字未改、契约仍在内部头，有效行等量
+# 移出，净增仅新件 5 条 include；属结构开销而非功能增长。
+# RATCHET-JUSTIFY: d967eaeb +5 audit/alignment 拆件的新件 include 结构开销
+# 2026-12-14 r92：facade 86917 -> 86993（+76），cupolas 19440 -> 19504（+64），
+# core 77367 -> 77363（-4）。两处增长都是"设计中有、运行中为空"被填实，不是在
+# 既有实现上叠功能：
+#   ① facade：gateway_d 立度量域（并发/时延/成败的唯一记录点，进入与离开各记
+#      一次），旧实现 get_stats 的 avg_time_ms 与 current_concurrent 无任何写点、
+#      读数恒为初值；
+#   ② cupolas：网络过滤的限速动作原本静默放行，现按固定窗口配额真实拦截并记账；
+#      TLS 校验把 verify_mode/verify_hostname 真正落到 SSL 对象，且把主机名不匹配
+#      与链/过期失败分开归档。
+# core 侧无功能增长：commons 的 getentropy 死垫片（有声明无实现、全树零调用）
+# 删除等清理构成净减。
+# RATCHET-JUSTIFY: 5522295b +76 gateway_d 度量域落地（并发与时延成为真实读数）
+# RATCHET-JUSTIFY: 5522295b +64 cupolas 网络限速与 TLS 校验落到真实判定
+# 2026-12-14 G24 拆件：core 77363 -> 77372（+9），facade 86993 -> 87036（+43），
+# cupolas 不动。构成是本轮五个单文件体量拆件的 include 结构开销：函数体逐字
+# 未改，公开契约仍在原头面导出，新件只多出各自的 include 指令与头面声明，
+# 无一行新逻辑，也无实现副本。逐笔归因（有效行，按 --report 同口径实测）：
+#   ① daemons b4ff2f0c +10：maths_d 内置函数表迁至 expr/maths_funcs.c/.h；
+#   ② daemons bca7104e +13：gateway_d 的 MCP JSON-RPC 信封迁至
+#      protocol/gateway_mcp_jsonrpc.c/.h；
+#   ③ daemons 6ff11515 +3：providers 的字节累积与控制帧发射迁至
+#      core/streambuf.c；
+#   ④ commons 90922df9 +9：cache 的字符串键值编解码迁至 utils/cache/
+#      cache_string.c 与 cache_internal.h（账一）；
+#   ⑤ protocols c876da1 +17：A2A 结果投影迁至 standards/a2a/src/
+#      a2a_v03_wire.c/.h。
+# 五处拆件的动因都是 G24 单文件 500 行上限：拆分把「因不同原因变更」的代码
+# 分开，代价是 include 结构开销。增长即增长，不称"减重"；账一仍在
+# target=79999 之下（余量 2627 行）。
+# RATCHET-JUSTIFY: b4ff2f0c +10 maths_d 内置函数表拆件的新件 include 结构开销
+# RATCHET-JUSTIFY: bca7104e +13 gateway_d MCP 信封拆件的新件 include 结构开销
+# RATCHET-JUSTIFY: 6ff11515 +3 providers 字节累积与控制帧发射拆件的结构开销
+# RATCHET-JUSTIFY: 90922df9 +9 cache 字符串键值编解码拆件的 include 结构开销
+# RATCHET-JUSTIFY: c876da1 +17 A2A 结果投影拆件的新件 include 结构开销
+# 2026-12-14 G24 拆件：facade 87036 -> 87041（+5），core 与 cupolas 不动。
+# 构成是 protocols/common/src/unified_protocol.c（538 → 469）把「消息对象」
+# 侧面迁到同目录 unified_message.c：unified_message_destroy / umsg_to_json /
+# uword_count / protocol_type_from_string 四个函数体逐字未改，公开声明仍在
+# protocols/include/unified_protocol.h；新件只多出 include 指令与文件头，
+# 净增 5 有效行。协议栈创建、适配器登记与收发路由留在原文件，两侧按
+# 「对象 vs 链路」分界，不是按行数对半切。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 见下笔 unified_message.c 拆件的 include 结构开销
+# 2026-12-14 G24 拆件：facade 87041 -> 87044（+3），core 与 cupolas 不动。
+# 构成是 daemons/market_d/src/service/market_service_install.c（505 → 420）把
+# 「取包」侧面迁到同目录 market_install_fetch.c（98 行）：curl/tar 子进程装载、
+# POSIX/Windows 分支与包源判定逐字未改，接口收窄为 (repo, dir, id)；新件净增
+# 3 有效行（include 指令与文件头）。安装状态机留在原文件，两侧按「状态机 vs
+# 取包」分界，不是按行数对半切。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 1813f1e3 +3 market_d 取包拆件的 include 结构开销
+# 2026-12-14 G24 拆件续：facade 87044 -> 87046（+2）。
+# protocols/standards/mcp/src/mcp_v1_adapter.c（524 → 375）把四个 register_*
+# 登记域迁到 mcp_v1_adapter_registry.c（162 行），与 a2a 适配器的
+# 「一域一件」体例对齐；净增 2 有效行来自新件的 include 与文件头。
+# RATCHET-JUSTIFY: 13c8f2f +2 mcp 登记域拆件的 include 结构开销
+# 2026-12-14 G24 拆件收口：facade 87046 -> 87059（+13）。
+# 拆件把 market_service_internal.h 的 src 面扇入抬到 6，触发 G13 fail-closed；
+# 修法是给取包域开窄缝头 market_fetch.h（只声明 mkt_fetch_pkg，扇入 2），
+# 不是给门禁加豁免。13 行 = 窄缝头的 SPDX/文件头/守卫 + 安装侧受理判据。
+# RATCHET-JUSTIFY: 61326922 +13 取包域窄缝头（为满足 G13 fail-closed）
+# 2026-12-14 G24 拆件收口续：facade 87059 -> 87063（+4）。
+# 受理判据留在状态机后 install_agent 的 CCN 到 17，越 PASS 线；抽
+# mkt_pkg_stage() 修根因而非登记 Complexity 豁免，净增 4 有效行。
+# RATCHET-JUSTIFY: f9c28648 +4 取包分流抽函数（为满足 Complexity 门禁）
+# 2026-12-14 G24 拆件（cupolas 账）：cupolas 19504 -> 19505（+1）。
+# cupolas_signature.c（501 行，过 G24 硬线）把「结果码/算法名投影 + 有效期
+# 判定」四个纯函数迁到 cupolas_signature_label.c，机制侧撤掉 <time.h>；
+# 净增 1 有效行是新件的 include。G24 台账同时收敛一项（116 -> 115）。
+# RATCHET-JUSTIFY: 85b218f +1 cupolas 签名投影拆件的 include 开销
+# 2026-12-14 G24 拆件（tool_d 插件面）：facade 87063 -> 87087（+24）。
+# plugin_service.c（503 行）按「变更 vs 投影」拆成 service/query 两件，类型面
+# 下沉 plugin_types.h；净增 24 有效行来自两处 include 与新头的守卫/声明，
+# 同时把 plugin_service.h 的 src 面扇入从 7 压回 4（G13 存量超限 4 -> 3）。
+# RATCHET-JUSTIFY: 95d14ebb +24 插件注册表投影拆件的头与 include 开销
+# 2026-12-14 G24 拆件（agent_d run 入参面）：facade 87087 -> 87102（+15）。
+# agent_run_rpc.c（549 行）按「线协议 vs 处理面」拆出 agent_run_args.c/h，
+# 净增 15 有效行是两处 include、新头声明与原地面 <string.h> 的去留差；
+# G24 台账同时收敛一项（agent_run_rpc.c 已降到 370 行）。
+# RATCHET-JUSTIFY: b8e8d754 +15 agent_d 入参面拆件的头与 include 开销
+# r96：hook 面判定合并与上下文投影归位（`hook_executor.c` 537 → 487 行），
+# 投影改用导出面既有的类型名表，core 净减 3 行 → 77369，随本批次收敛。
+# 2026-12-14 G24 拆件（cognition 双思考族）：core 77369 -> 77383（+14）。
+# llm_client.c 508 行过 G24 硬线，把 #ifndef MEMORYROVOL_OSS 整族迁到
+# llm_dual_think.c（205 行），共享面收敛到新内部头 llm_client_internal.h；
+# 逻辑逐行保留，净增 14 有效行是两处 include、新头守卫与跨件声明的结构开销。
+# G24 台账同时退役一项（107 -> 106）。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: f64f5aaf +14 双思考族拆件的 include 与内部头开销
+# 2026-12-14 TLS 握手 SIGPIPE 修复：cupolas 19505 -> 19532（+27）。
+# 这不是结构开销，是真实健壮性新增：握手前 SIG_BLOCK、挂起时 sigwait 取走、
+# 再恢复原掩码，修的是「对端先关连接就让调用进程被杀」的真实缺陷
+# （run 49214161856 里 cupolas_net_stats_tests 两次 0.00s 退出）。写法已在
+# 0c1ba88 -> 3c2ce5c 收敛 6 行，剩余 27 行为该修复的最小实现面。
+# RATCHET-JUSTIFY: 3c2ce5c +27 TLS 握手期 SIGPIPE 屏蔽的最小实现面
+# 2026-12-14 G24 拆件（cupolas 两件）：cupolas 19532 -> 19602（+70）。
+# runtime_protection.h 511 行按四个实现单元切成 types/memory/check/integrity
+# 四张契约 + 伞头（+46：五处 include、守卫与 extern "C" 的结构开销，声明逐字
+# 保留，包含关系单向）；vault_keyring.c 513 行把 secret-service 后端拆成独立
+# TU、共享常量与 kr_write_all 下沉内部头（+24：两侧 include 与内部头守卫）。
+# 增长即增长，不称"减重"；G24 台账同时退役三项（106 -> 103）。
+# RATCHET-JUSTIFY: 27a5dd7 +70 Runtime Protection/keyring 拆件的头与 include 开销
+# 2026-12-14 G24 拆件（heapstore 运维面契约）：core 77383 -> 77388（+5）。
+# heapstore.h 520 行过 G24 硬线，把指标/熔断的两组结构与四个原语迁到
+# heapstore_metrics.h（51 行），核心头在枚举定义完成后反向包含，两条入口
+# 各自单独包含都自洽。逻辑与声明逐字保留，净增 5 有效行是守卫与 include 的
+# 结构开销。G24 台账同时退役一项（103 -> 102）。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 61f883d8 +5 heapstore 指标契约独立成头的守卫与 include 开销
+# 2026-12-14 并发首启竞态修复（heapstore 0405e5e）：core 77388 -> 77395（+7）。
+# 285H 实机 5 个 core daemon 并发首启复现 schema version check FAILED 与
+# registry init failed(err=-8)：临时文件固定名被先到者 rename 走后 rename
+# ENOENT，且 SQLite 建表无忙等直接 SQLITE_BUSY。修法是临时名带 pid 与
+# sqlite3_busy_timeout，净增 7 有效行（含 _WIN32 分支的 pid 取法与一处
+# include），回归用例在 tests/ 不入账。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 0405e5e +7 heapstore 并发首启竞态修复的 pid 隔离与忙等设置
+# 2026-12-14 G24 拆件（commons 路径体系）：core 77395 -> 77394（-1）。
+# platform_paths.c（607 行）按「解析域 / 文件系统副作用域」拆为
+# platform_paths.c（407 行）与 platform_paths_fs.c（209 行），解析结果
+# 经公共访问器取得；G24 台账同时退役一项（102 -> 101）。
+# 2026-12-14 G24 拆件（commons 追踪体系）：core 77394 -> 77386（-8）。
+# trace.c（535 行）按「内核 / 导出域」拆为 trace.c（315 行）、trace_export.c
+# （178 行）与内部契约 trace_internal.h（70 行）；同时删去 tr_mtx_* 四层
+# 包装，互斥原语直接用 platform.h 的 airy_mtx_t。全局状态仍单点定义在
+# trace.c，导出域经 tr_state() 取句柄，避免两份状态导致导出空转。
+# G24 台账再退役一项（101 -> 100）。
+# 2026-12-14 审计链原子提交（products e596815）：cupolas 19566 -> 19571（+5）。
+# 封链从生产线程/入队前移入写盘锁内，新增 audit_chain_commit 以写成功为推进
+# 链尾前提（含失败回滚与 OOM 兜底统一入口）；+5 为加锁提交函数与错误码头
+# 的净行，测试在 tests/ 不入账。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: e596815 +5 审计链封链与写盘原子提交的提交函数与失败回滚
+# 2026-12-14 资源限制平台层重写（products 3c4601b）：cupolas 19571 -> 19956（+385）。
+# 根因缺陷无法局部修补：原实现把 rlim_cur 误设硬上限、CPU 毫秒放大千倍、线程
+# 数误用 RLIMIT_NPROC、统计字段大面积空缺、check 不按模式区分且回调不触发、
+# detach 误杀自身、cpu_weight 未落 OS。拆出 POSIX（setrlimit/setpriority 与
+# /proc、Mach、sysctl 采集）与 Windows（Job Object、优先级类、Win32 采集）双
+# 平台层，公共层收敛为配置/判定/回调编排，并新增 test_workbench_limits 单测
+# （测试不入账）。+385 为双平台层与编排补齐的净行，增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 3c4601b +385 资源限制平台层重写与统计/判定/执行补齐
+# 2026-12-14 严格合规构建修复（products 4c56cc6）：cupolas 19956 -> 19989（+33）。
+# 严格模式毒化 memset/sscanf/fscanf/malloc/free，/proc 解析改写为手工字段
+# 定界与 strtoul、零填充改用 __builtin_memset、macOS 进程表用 AIRY_MALLOC；
+# 净增 33 有效行为合规解析逻辑，增长即增长。
+# RATCHET-JUSTIFY: 4c56cc6 +33 严格合规构建下 /proc 解析与内存分配收敛
+# 2026-12-14 G24 拆件（products 25b8e8a）：cupolas 19989 -> 19992（+3）。
+# cupolas_runtime_protection_check.c 的 CFI 域拆到 cupolas_runtime_protection_cfi.c，
+# 源文件 555→484 行；净增 3 行为新文件头注释与包含声明的固定开销。
+# RATCHET-JUSTIFY: 25b8e8a +3 运行时保护 CFI/seccomp 按功能域拆件
+# 2026-12-14 G24 拆件（products 6016b87）：cupolas 19992 -> 19994（+2）。
+# cupolas_vault_io.c 的导入域拆到 cupolas_vault_import.c，源文件 564→180 行；
+# 净增 2 行为新文件头注释与包含声明的固定开销。
+# RATCHET-JUSTIFY: 6016b87 +2 vault 导出/导入按功能域拆件
+# 2026-12-14 G24 拆件（agentrt f77afce0）：facade 87102 -> 87106（+4）。
+# daemons daemon_main.h 拆出 daemon_declare.h，522→264 行；净增 4 行为
+# 新头守卫、文件头注释与纳入声明的固定开销。
+# RATCHET-JUSTIFY: f77afce0 +4 引导机制头按符号声明域拆件
+# 2026-12-14 G24 拆件（daemons 211f1442）：facade 87106 -> 87110（+4）。
+# maths_d maths_service.c 552→386 行，统计引擎与模式识别拆出 maths_stats.c，
+# 净增 4 行为新文件头注释与包含声明的固定开销。
+# RATCHET-JUSTIFY: 211f1442 +4 maths_d 统计域按纯计算拆件
+# daemons 779bbc28：maths_stats.c 补 expr_eval.h 与 airy_memory.h 两个
+# 必需包含声明（拆件遗漏致 -Werror 判红，CI job 151671479256 实证），
+# facade 87110 -> 87112（+2）。
+# RATCHET-JUSTIFY: 779bbc28 +2 maths_stats 补两个必需公共包含
+# 2026-12-14 maths_d 复杂度整改（daemons 1c436415）：facade 87112 -> 87137（+25）。
+# maths_stats.c 的 maths_stats_dispatch（CCN 17）与 maths_d_recognize（CCN 25）
+# 越过 CCN 15 阈值触发 Quality Gates 判红；改表驱动操作查找与小 helper 拆解，
+# 行为与错误文案不变，属复杂度门禁整改的必然行数开销。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 1c436415 +25 maths_stats 表驱动与 helper 拆解降复杂度
+# 2026-12-14 airy_quality.h 拆件（commons 30e2818f）：core 77386 -> 77390（+4）。
+# 547 行头拆出 airy_quality_safe.h（236 行）与 airy_quality.h（328 行），
+# 有效行净 +4 为新头守卫与包含衔接行，属 G24 拆件的必然结构开销；
+# 行为与 API 不变。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 30e2818f +4 airy_quality 头拆件的守卫与包含衔接行
+# 2026-12-14 cupolas_network_security.h 头拆件（products aa9f5cb0）：cupolas 19994 -> 20004（+10）。
+# 533 行头拆出 cupolas_network_security_types.h（256 行）与伞头（305 行），
+# 有效行净 +10 为新头守卫、说明注释与包含衔接行，属 G24 拆件的必然结构开销；
+# 行为与 API 不变。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: aa9f5cb0 +10 network security 类型头拆件的守卫与包含衔接行
+# 2026-12-14 G24 拆件（atoms 051d6012）：core 77390 -> 77412（+22）。
+# 546 行 agent.c 拆出 agent_exec.c（执行域）与 agent_internal.h（目录内私有
+# 接口），有效行净 +22 为新头守卫、文件头与两文件包含衔接行，属 G24 拆件的
+# 必然结构开销；公共 API 与行为不变。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 051d6012 +22 agent.c 执行域拆件的守卫与包含衔接行
+# 2026-12-14 G24 拆件（atoms 146dc031）：core 77412 -> 77431（+19）。
+# 547 行 rs_semantic_cache.c 拆出 rs_semantic_cache_match.c（匹配与槽位域），
+# 键比较宏与跨文件原型并入 rs_semantic_cache_internal.h，有效行净 +19 为
+# 文件头、常量与跨文件原型声明，属 G24 拆件的必然结构开销；公共 API 与
+# 行为不变。增长即增长，不称"减重"。
+# RATCHET-JUSTIFY: 146dc031 +19 rs_semantic_cache 匹配域拆件的文件头与原型开销
+# 2026-12-14 G24 拆件（daemons 8ca6bbe2）：facade 87137 -> 87157（+20）。
+# 542 行 service_child_win.c 拆出 service_child_win_cmd.c（Windows 命令行
+# 构造域）与 service_child_win_internal.h；主文件降至 453 行，净 +20 为
+# 新文件头、内部契约头与包含面开销。属 G24 拆件的结构开销，不称"减重"。
+# RATCHET-JUSTIFY: 8ca6bbe2 +20 service_child_win 命令行构造域拆件的文件头与内部头开销
+# 2026-12-14 G24 拆件（agentrt 0cee756f）：facade 87157 -> 87178（+21）。
+# 552 行 airy_cli main.c 拆出启动阶段 airy_cli_boot.c（140 行）与公共契约头
+# airy_cli_boot.h（38 行）；主文件降至 435 行，净 +21 为新文件头、跨文件
+# 原型声明与包含面开销。属 G24 拆件的结构开销，不称"减重"。
+# RATCHET-JUSTIFY: 0cee756f +21 airy_cli 启动阶段域拆件的文件头与契约头开销
+# 2026-12-14 G24 拆件（heapstore 812cdaa）：core 77431 -> 77444（+13）。
+# 560 行 heapstore_log.c 拆出只读查询域 heapstore_log_query.c（155 行）与
+# 内部契约头 heapstore_log_internal.h；主文件降至 422 行，净 +13 为文件头、
+# 内部头守卫与跨文件原型声明。属 G24 拆件的结构开销，不称"减重"。
+# RATCHET-JUSTIFY: 812cdaa +13 heapstore_log 查询域拆件的文件头与内部头开销
+# 2026-12-14 G24 拆件（commons f327938a）：core 77444 -> 77452（+8）。
+# 583 行 handler.c 拆出国际化域 handler_i18n.c（180 行），主文件降至 423 行；
+# 净 +8 为拆件文件头、独立翻译单元包含区与 CMake 注释账。属 G24 拆件的
+# 结构开销，不称"减重"。
+# RATCHET-JUSTIFY: f327938a +8 错误处理国际化域拆件的文件头与包含区开销
+# 2026-12-14 G24 拆件（atoms 9d6a8c42）：core 77452 -> 77457（+5）。
+# 562 行 engine_process.c 拆出审计域 engine_process_audit.c（112 行），主文件
+# 降至 465 行；净 +5 为新文件头、独立翻译单元包含区与内部头原型声明。属
+# G24 拆件的结构开销，不称"减重"。
+# RATCHET-JUSTIFY: 9d6a8c42 +5 认知引擎审计域拆件的文件头与包含区开销
+# 2026-12-15 G24 拆件（atoms c9cb9c70）：core 77457 -> 77471（+14）。
+# 551 行 oom_handler.h 拆出 Daemon OOM 回调域头 oom_daemon.h（87 行），主头
+# 降至 494 行；净 +14 为新文件头、独立包含守卫与自包含包含面开销。属 G24
+# 拆件结构开销，公共包含面与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: c9cb9c70 +14 oom daemon 回调域头拆件的文件头与包含守卫开销
+# 2026-12-15 G24 拆件（protocols 7e73bbe）：facade 87178 -> 87191（+13）。
+# 564 行 protocol_registry.c 拆出查询与报告域 protocol_registry_query.c
+# （255 行）与共享结构头 proto_registry_internal.h（27 行），主文件降至
+# 324 行；净 +13 为新文件头、内部头守卫与独立翻译单元包含区开销。属 G24
+# 拆件结构开销，公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 7e73bbe +13 协议注册查询域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（protocols ed02d48）：facade 87191 -> 87198（+7）。
+# 643 行 a2a_v03_adapter_auth.c 拆出认证加密原语域 a2a_v03_crypto.c
+# （196 行），主文件降至 462 行，内部头补 4 个跨文件声明；净 +7 为
+# 独立翻译单元头文件与内部声明开销。纯算法域外移，公共头与 ABI 不变。
+# RATCHET-JUSTIFY: ed02d48 +7 A2A 认证加密原语域拆件的文件头与内部声明开销
+# 2026-12-15 G24 拆件（protocols 6868d03）：facade 87198 -> 87249（+51）。
+# 665 行 mcp_transport.c 拆出 POSIX I/O 实现域 mcp_transport_posix.c
+# （499 行）与共享传输状态头 mcp_transport_internal.h（48 行），主文件降至
+# 211 行；净 +51 为独立翻译单元头文件、内部头守卫与包含区开销。纯 I/O
+# 域外移，公共头与 ABI 不变。
+# RATCHET-JUSTIFY: 6868d03 +51 MCP 传输 I/O 域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（atoms 0329427a）：core 77471 -> 77490（+19）。
+# 567 行 alloc.c 拆出分配释放入口域 alloc_ops.c（123 行）与跨翻译单元
+# 内部接口头 alloc_internal.h（18 行），主文件降至 465 行；净 +19 为独立
+# 翻译单元头文件、内部头守卫与包含区开销。公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 0329427a +19 分配释放入口域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（daemons d0ca5474）：facade 87249 -> 87265（+16）。
+# 567 行 ledger.c 拆出追加域 ledger_append.c（186 行）与内部结构头
+# ledger_internal.h（63 行），主文件降至 354 行；净 +16 为独立翻译单元
+# 头文件、内部头守卫与包含区开销。公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: d0ca5474 +16 台账追加域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（atoms ebae2272）：core 77490 -> 77525（+35）。
+# 574 行 config_loader.c 拆出看门狗域 config_watch.c（320 行）与内部共享
+# 接口头 config_loader_internal.h（63 行），主文件降至 264 行；净 +35 为
+# 独立翻译单元头文件、内部头守卫与包含区开销。公共头与 ABI 不变。
+# RATCHET-JUSTIFY: ebae2272 +35 配置看门狗域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（atoms 40f3857a）：core 77525 -> 77530（+5）。
+# 576 行 prompt_loader.c 拆出输出校验域 prompt_loader_validate.c（157 行），
+# 主文件降至 434 行；净 +5 为独立翻译单元头文件与内部头注释更新开销。
+# 公共头与 ABI 不变。
+# RATCHET-JUSTIFY: 40f3857a +5 输出校验域拆件的文件头开销
+# 2026-12-15 G24 拆件（heapstore ee807c6）：core 77530 -> 77547（+17）。
+# 589 行 heapstore_trace.c 拆出只读查询域 heapstore_trace_query.c 与共享头
+# heapstore_trace_internal.h，主文件降至 476 行；净 +17 为文件头、内部头守卫
+# 与独立翻译单元包含区开销。公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: ee807c6 +17 追踪查询域拆件的内部头与查询单元开销
+# 2026-12-15 G24 拆件（heapstore e3b0dcf5）：core 77547 -> 77552（+5）。
+# 594 行 heapstore_registry_sqlite.c 拆出在线备份域
+# heapstore_registry_backup.c（188 行），主文件降至 431 行；净 +5 为独立
+# 翻译单元文件头与包含区开销。公共头与备份语义不变，不称"减重"。
+# RATCHET-JUSTIFY: e3b0dcf5 +5 在线备份域拆件的文件头开销
+# 2026-12-15 G24 拆件（commons 5b1d8497）：core 77552 -> 77553（+1）。
+# 612 行 checkpoint_persist.c 拆出保存序列化域 checkpoint_save.c（146 行），
+# 主文件降至 476 行；净 +1 为独立翻译单元包含区开销。公共 API 与持久化
+# 格式不变，不称"减重"。
+# RATCHET-JUSTIFY: 5b1d8497 +1 检查点保存序列化域拆件的包含区开销
+# 2026-12-15 G24 拆件（heapstore 89677a4f）：core 77553 -> 77563（+10）。
+# 604 行 heapstore_migration.c 拆出 SQLite 列操作域 heapstore_migration_sqlite.c
+# （209 行），主文件降至 422 行；删列重建内事务/索引/行数统计收敛为静态
+# 助手，语义不变；G24 台账 59 -> 58。净 +10 为独立翻译单元文件头、
+# 内部头包含与包含区开销，功能与 ABI 不变。
+# RATCHET-JUSTIFY: 89677a4f +10 迁移 SQLite 列操作域拆件的文件头与包含区开销
+# 2026-12-15 G24 拆件（commons 984cbe70）：core 77563 -> 77577（+14）。
+# 609 行 platform_sandbox.c 拆出 Landlock 文件系统规则层
+# platform_sandbox_landlock.c（209 行），主文件降至 431 行；G24 台账 57 -> 56。
+# 净 +14 为独立翻译单元文件头、包含区与内部头协作声明开销。公共 API、
+# 非 Linux 报告语义与 seccomp 层不变，不称"减重"。
+# RATCHET-JUSTIFY: 984cbe70 +14 沙箱 Landlock 规则层拆件的文件头与包含区开销
+# 2026-12-15 G24 拆件（atoms eeea4836）：core 77577 -> 77583（+6）。
+# 612 行 roadmap_sched.c 拆出重规划域 rs_replan.c（276 行），主文件降至
+# 358 行；G24 台账 55 -> 54。净 +6 为独立翻译单元文件头、包含区与内部头
+# 域拆分说明同步开销。公共 API/ABI、重规划语义与错误码不变，不称"减重"。
+# RATCHET-JUSTIFY: eeea4836 +6 蓝图重规划域拆件的文件头与包含区开销
+# 2026-12-15 G24 拆件（atoms 5f4238d3）：core 77583 -> 77591（+8）。
+# 643 行 rs_multiplan.c 拆出批量派发与打分序列化域 rs_mp_review.c（326 行），
+# 主文件降至 326 行；G24 台账 54 -> 53。净 +8 为独立翻译单元文件头、包含区
+# 与内部头跨文件声明/域拆分说明同步开销。公共 API/ABI、评审与裁决语义不变，
+# 移动的内部助手同步收敛为 ≤15 字节命名，不称"减重"。
+# RATCHET-JUSTIFY: 5f4238d3 +8 多计划评审批量派发域拆件的文件头与包含区开销
+# 2026-12-15 评审入口声明补齐（atoms a930327e）：core 77591 -> 77596（+5）。
+# rs_multiplan.c 与 rs_mp_review.c 分属两个翻译单元，公开包装经内部头
+# 调用 airy_rmp_review/airy_rmp_collect 需在 roadmap_sched_internal.h 补
+# 跨文件原型声明（5 行）；公共 API/ABI 与实现语义不变，不称"减重"。
+# RATCHET-JUSTIFY: a930327e +5 评审跨文件入口声明的原型声明开销
+# 2026-12-15 G24 拆件（commons 3001d91c）：core 77596 -> 77617（+21）。
+# 647 行 unified_metrics.c 拆出导出域 metrics_export.c（223 行）与内部契约头
+# unified_metrics_internal.h（38 行），主文件降至 448 行；G24 台账 53 -> 52。
+# 净 +21 为独立翻译单元文件头与包含区、内部状态布局契约头及状态句柄
+# 入口声明开销。公共 API/ABI、Prometheus/JSON 导出语义不变，不称"减重"。
+# RATCHET-JUSTIFY: 3001d91c +21 指标导出域拆件的文件头与内部契约头开销
+# 2026-12-15 G24 拆件（atoms abb858ad）：core 77617 -> 77618（+1）。
+# 648 行 binder_channel.c 拆出消息收发域 binder_channel_msg.c（293 行），
+# 主文件降至 369 行；净 +1 为独立翻译单元文件头开销。公共 API/ABI 与
+# 通道生命周期/消息同步语义不变，不称"减重"。
+# RATCHET-JUSTIFY: abb858ad +1 消息收发域拆件的文件头开销
+# 2026-12-15 G24 拆件（atoms 52ec9ee3）：core 77618 -> 77619（+1）。
+# 656 行 loop.c 拆出运行期主循环域 loop_runtime.c（190 行），主文件降至
+# 485 行；净 +1 为独立翻译单元文件头开销。公共 API/ABI 与主循环/停止/
+# 检查点日志语义不变，不称"减重"。
+# RATCHET-JUSTIFY: 52ec9ee3 +1 运行期主循环域拆件的文件头开销
+# 2026-12-15 G24 拆件（gateway 79c34e3d）：core 77619 -> 77641（+22）。
+# 666 行 http_gateway.c 拆出请求处理域 http_gateway_request.c（313 行），
+# 主文件降至 393 行；净 +22 为独立翻译单元文件头与包含区开销。公开头
+# 与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 79c34e3d +22 请求处理域拆件的文件头与包含区开销
+# 2026-12-15 G26 收敛（gateway 6ade9624）：请求域改用 deps 聚合包含区，
+# core 77641 -> 77626（-15），请求文件 313 -> 301 行，重复行回落基线 11。
+# 2026-12-15 G24 拆件（gateway 22893e8）：core 77626 -> 77629（+3）。
+# 692 行 http_gateway_routes.c 拆出路由处理器域 http_gateway_handlers.c
+# （290 行），主文件降至 419 行；净 +3 为独立翻译单元文件头与包含区
+# 开销。公开头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 22893e8 +3 路由处理器域拆件的文件头与包含区开销
+# 2026-12-15 G24 拆件（atoms ad8b7abf）：core 77629 -> 77648（+19）。
+# 662 行 tool_svc_adapter.c 拆出 JSON 构造与结果解析域
+# tool_svc_adapter_json.c（212 行）与内部契约头 tool_svc_adapter_int.h，
+# 主文件降至 470 行；净 +19 为拆件文件头、内部头守卫与独立翻译单元包含区
+# 开销。公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: ad8b7abf +19 JSON 构造解析域拆件的文件头与内部头开销
+# 2026-12-16 G24 拆件（atoms 4d885586）：core 77648 -> 77661（+13）。
+# 582 行 taskflow/include/taskflow_advanced.h 拆出类型与回调契约头
+# taskflow_adv_types.h（243 行），主文件降至 371 行并通过包含保持单头
+# 引入兼容；净 +13 为拆件文件头、独立守卫与包含区开销，非功能增长。
+# 公共头、类型布局与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: 4d885586 +13 taskflow 类型契约头拆件的文件头与包含区开销
+# 2026-12-16 G24 拆件（commons 1c352eaa）：core 77661 -> 77669（+8）。
+# 659 行 commons/utils/types/types.h 拆出扩展类型域 types_ext.h（310 行，
+# 可观测性/IPC/网络类型与通用辅助宏），主文件降至 376 行并通过包含保持
+# 单头引入兼容；净 +8 为拆件文件头、独立守卫与包含区开销，非功能增长。
+# 公共类型布局与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 1c352eaa +8 types 扩展类型域拆件的文件头与包含区开销
+# 2026-12-16 G24 拆件（commons 13fc5149）：core 77669 -> 77681（+12）。
+# 752 行 commons/utils/error/error_codes.h 拆出 LLM 服务层
+# error_codes_llm.h（130 行）、执行工具层 error_codes_exec.h（65 行）与
+# 安全/沙箱及 Cupolas 专属层 error_codes_sec.h（150 行），主文件降至 459 行
+# 并通过包含保持单头引入兼容；净 +12 为拆件文件头、独立守卫与包含区
+# 开销，非功能增长。错误码取值、冲突检测式守卫与公共头引入语义不变。
+# RATCHET-JUSTIFY: 13fc5149 +12 error_codes 错误码域拆件的文件头与包含区开销
+# 2026-12-16 G24 拆件（commons 00e59dd3）：core 77681 -> 77709（+28）。
+# 681 行 alert_manager.c 拆出规则评估域 alert_manager_eval.c（232 行）、
+# 告警生命周期域 alert_manager_alert.c（178 行）与内部契约头
+# alert_manager_int.h（66 行），主文件降至 285 行；净 +28 为拆件文件头、
+# 内部头守卫与独立翻译单元包含区开销，非功能增长；公共接口与行为不变。
+# RATCHET-JUSTIFY: 00e59dd3 +28 告警管理分域拆件的文件头、契约头与包含区开销
+# 2026-12-16 G24 拆件（commons 1e0267e0）：core 77709 -> 77713（+4）。
+# 772 行 platform.c 拆出 294 行 platform_sysinfo.c（系统信息/GPU/硬件画像域），
+# 主文件降至 493 行；净 +4 为独立翻译单元特性宏守卫与平台 prelude 包含区
+# 开销，非功能增长；公共接口与行为不变。
+# RATCHET-JUSTIFY: 1e0267e0 +4 平台系统信息独立翻译单元的特性宏守卫与包含区开销
+# 2026-12-16 G24 拆件（commons 87df4b5c）：core 77713 -> 77718（+5）。
+# 797 行 platform_compat.c 拆出 489 行 platform_sock_core.c（套接字初始化、
+# TCP/AF_UNIX 端点与收发原语域），主文件降至 324 行；净 +5 为拆件文件头与
+# 独立翻译单元包含区开销，非功能增长；公共接口与行为不变。
+# RATCHET-JUSTIFY: 87df4b5c +5 套接字扩展域拆件的文件头与包含区开销
+# 2026-12-16 G24 拆件（commons §45.198）：core 77718 -> 77722（+4）。
+# 784 行 platform_process.c 拆出 354 行 platform_process_win_core.c（Windows
+# 进程后端：启动/等待/终止/收割、命令捕获与派生），主文件降至 395 行，
+# 跨翻译单元公共辅助经 platform_internal.h 静态内联共用并经短命名收敛；
+# 净 +4 为拆件文件头、平台守卫与内部头内联辅助的结构开销，非功能增长；
+# 公共接口与行为不变。
+# RATCHET-JUSTIFY: platform_process 拆分 +4 Windows 进程后端拆件的文件头、平台守卫与内部头内联辅助开销
+# 2026-12-16 G24 拆件（commons 74e6fc6b）：core 77722 -> 77740（+18）。
+# 687 行 atomic_compat_platform.h 拆出 atomic_compat_win.h 与
+# atomic_compat_fallback.h（按平台分支落盘），主头保留 C11 基础原语与平台
+# 选择；净 +18 为拆件文件头、独立守卫、GCC system_header 与包含区开销，
+# 非功能增长；公共头名与 ABI 不变。
+# RATCHET-JUSTIFY: 74e6fc6b +18 原子兼容头平台分支拆件的文件头、独立守卫与包含区开销
+# 2026-12-16 G24 拆件（commons 7e0fbdc6）：core 77740 -> 77746（+6）。
+# 776 行 circuit_breaker.c 拆出 circuit_breaker_state.c（321 行，主文件
+# 305 行），共享类型与状态机辅助迁入内部头 circuit_breaker_internal.h；
+# 净 +6 为拆件文件头、内部头注释与包含区开销，非功能增长；公共头与
+# API/ABI 不变。
+# RATCHET-JUSTIFY: 7e0fbdc6 +6 熔断器状态机拆件的文件头与内部头开销
+# 2026-12-16 G24 拆件（atoms f19db45a）：core 77746 -> 77769（+23）。
+# 745 行 observability.c 拆出追踪域 observability_trace.c、性能采集域
+# observability_perf.c 与内部共享头 observability_internal.h，主件降至
+# 416 行；净 +23 为拆件文件头、内部契约头与独立翻译单元包含区开销。
+# 公共头与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: f19db45a +23 观测追踪与性能采集域拆件的文件头、契约头与包含区开销
+# 2026-12-16 G24 拆件（atoms bab7db70）：core 77769 -> 77784（+15）。
+# 713 行 graph_engine.c 拆出哈希索引域 graph_engine_index.c，主件降至
+# 403 行；净 +15 为内部契约头补声明、拆件文件头与独立编译单元包含区
+# 开销。公共头与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: bab7db70 +15 图引擎哈希索引域拆件的契约头声明与包含区开销
+# 2026-12-16 同上拆件补包含（atoms b4111fb0）：core 77784 -> 77785（+1）。
+# 索引域补齐 taskflow.h 包含以恢复独立翻译单元声明可见性，单行开销。
+# RATCHET-JUSTIFY: b4111fb0 +1 索引域补齐任务流头包含
+# 2026-12-16 G24 拆件（atoms 5981fc4f）：core 77785 -> 77802（+17）。
+# 780 行 orchestrator.c 拆出生命周期域、pipeline 域、控制域三个独立
+# 编译单元，净 +17 为拆件文件头、内部契约头声明与包含区开销；公共头
+# 与行为不变。
+# RATCHET-JUSTIFY: 5981fc4f +17 编排器生命周期/管线/控制域拆件的文件头与契约声明开销
+# 2026-12-16 G24 拆件（atoms abf05c29）：core 77802 -> 77815（+13）。
+# 679 行 engine_dispatch.c 拆出拓扑执行子域 engine_dispatch_topo.c（239 行），
+# 主文件降至 450 行；净 +13 为内部契约头 typedef/声明与独立编译单元文件头
+# 包含区开销，公共头与行为不变。
+# RATCHET-JUSTIFY: abf05c29 +13 引擎分发拓扑子域的契约声明与文件头开销
+# 2026-12-16 G24 拆件（atoms c50f86fa）：core 77815 -> 77851（+36）。
+# 716 行 memrpc_provider.c 拆出 RPC 线缆辅助与检索/演化/遗忘域
+# memrpc_ops.c（314 行）与内部契约头 memrpc_internal.h（44 行），
+# 主文件降至 429 行；净 +36 为内部契约声明与独立翻译单元包含区开销，
+# 公共头与行为不变。
+# RATCHET-JUSTIFY: c50f86fa +36 记忆 RPC 提供商能力域拆件的契约头与包含区开销
+# 2026-12-16 G24 拆件（atoms a9ad4f22）：core 77851 -> 77888（+37）。
+# 824 行公共头 cognition.h 按接口域拆出 cognition_model.h（246 行）、
+# cognition_engine_api.h（395 行）、cognition_plan_api.h（137 行）、
+# cognition_intent_api.h（103 行），原文件收敛为 23 行聚合头；净 +37
+# 为四份独立头的 include guard、文件头与内部包含区开销，声明集合逐行
+# 等价，公共 API 与 ABI 不变。
+# RATCHET-JUSTIFY: a9ad4f22 +37 认知公共头四域拆分的守卫与文件头开销
+# 2026-12-17 记忆嵌入日志头修复（atoms b8d3ce71）：core 77888 -> 77889（+1）。
+# airy_mr_force_includes.h 在强制包含链最前补引 AgentRT 权威 logger.h，
+# 使嵌入构建的 AIRY_LOG_* 保持绑定 airy_log_write，修复测试目标链接失败。
+# RATCHET-JUSTIFY: b8d3ce71 +1 记忆嵌入构建强制包含链补齐日志头的一行
+# 2026-12-18 finish_reason 终结字段回退（atoms 914f61b7）：core 77889 -> 77891（+2）。
+# llm 适配器恢复对顶层 finish_reason 终结字段的兼容读取，流式/非流式回包的
+# 终结判定不再依赖单一嵌套路径。净 +2 为兼容读取分支的功能补实。
+# RATCHET-JUSTIFY: 914f61b77000 +2 atoms 顶层 finish_reason 兼容读取分支
+# 2026-12-21 门禁红因修复落账（gateway 8a28d91a67a1）：core 77891 -> 77944（+53）。
+# SSE 长流按 MHD 回调契约补心跳注释与分片暂存，执行计划帧确认后立即下发；
+# 同批把暂存路径抽为 rs_stage 去重并把心跳回调名收到 15 字节内（-1）。
+# RATCHET-JUSTIFY: 8a28d91a67a1 +53 gateway SSE 心跳与执行计划帧补实
+# Gateway 0d55bebb 拆分 rs_content_reader 降圈复杂度，helper 边界净增
+# 10 行有效行；core 77944 -> 77954（+10）。
+# RATCHET-JUSTIFY: 0d55bebb0e03 +10 拆分 SSE reader 消除 Complexity 降级
+# 2026-12-22 GRAD 失败改 fail-closed（atoms 2f42618f）：core 77954 -> 77959（+5）。
+# 语义验证不可运行时不再跳过验收，grad.h 契约注释与 engine_process_grad.c
+# 失败分支补齐错误上升与未完成结论，净 +5 为真实门禁补实。
+# RATCHET-JUSTIFY: 2f42618f +5 GRAD 不可运行改 fail-closed 的错误上升分支
+# 2026-12-22 GCCP 逐问 step 生产接入（atoms 6ace5dba）：core 77959 -> 78015
+# （+56）。机制核 gccp_run 在 confirm 前调用 ops->step，按已答内容判断收敛
+# 或生成追问并经交互回调挂起；抽取 gccp_ask_followup 保持圈复杂度。净 +56
+# 为真实能力补实，此前生产路径从不调用 step。
+# RATCHET-JUSTIFY: 6ace5dba +56 GCCP step 追问闭环生产接入
+# 2026-12-22 密码机制 SSoT 收敛（agentrt commons 新增 airy_sha256/airy_b64url/
+# airy_secret 三件）：core 78015 -> 78404（+389）。agent_d 续跑令牌、airy_cli
+# status 文件实测、mem_d 缓存键三份 SHA-256/HMAC/base64url/密钥管理私有副本
+# 收敛为一份 commons 机制件；同批 facade -541（88643->88102），总 SLOC 净减
+# 152 行。core 增量为机制集中的真实成本，非功能扩张；克隆门禁 dup 10->0。
+# RATCHET-JUSTIFY: 0.1.21-crypto-ssot +389 三份 SHA-256 副本收敛为 commons 机制件（facade 同批 -541，总净减 152）
+# 2026-12-22 CCN 门禁修复（atoms 拆件）：core 78404 -> 78413（+9）。
+# engine_phase0.c::gccp_run CCN=17 触发 Complexity 新 WARN，抽出
+# gccp_cfm_apply（confirm 结果落地）与 gccp_pend（两段交互挂起）两个
+# 小于 15 字节名的静态助手，gccp_run 降至 CCN≤15；净 +9 行是拆件的
+# 真实成本，行为与调用序不变。
+# RATCHET-JUSTIFY: complexity-split +9 gccp_run CCN 17->15 拆出 gccp_cfm_apply/gccp_pend 两助手
+# 2026-12-24 quality-gate 收口（heapstore 7a5213d80de6）：core 78413 -> 78430
+# （+17）。heapstore_trace.c 为追踪 span flush 增加 fsync 落盘保障，是真实
+# 可观测性缺陷修复的物理行；其余 core 桶无净增，本次改名不改变行数。
+# RATCHET-JUSTIFY: 7a5213d80de6 +17 heapstore 追踪 flush fsync 落盘修复
+# 2026-12-24 安全加固（gateway de89106）：core 78430 -> 78461（+31）。
+# WS 握手入口接入 gateway_auth 策略，属真实缺陷修复的物理行。
+# RATCHET-JUSTIFY: de89106 +31 gateway WebSocket entry auth
+# 2026-12-24 0.1.21 复审闭环（atoms 58daf73 + gateway 1a0d9b1）：core 78461 -> 78583（+122）。
+# think 验证/修订循环、GCCP 失败传播、gateway HTTP 状态映射与 WS api_key 有界拷贝属真实缺陷修复的物理行。
+# RATCHET-JUSTIFY: atoms 58daf73 + gateway 1a0d9b1 +122 verification loop and gateway error status
+# 2026-12-27 Windows 事件流对话（gateway 96110b6）：core 79014 -> 79034（+20）。
+# Windows 上 run stream 原为 501 桩，改为复用平台 socket 抽象直连 agent_d，
+# 属默认对话链路可用性的真实修复成本。
+# RATCHET-JUSTIFY: 96110b6 +20 Windows run stream support
+# 2026-12-29 cJSON 配置期硬失败（agentrt d74aaf775）：core 79034 -> 79021（-13）。
+# 删除 windows_preinclude.h 的 cJSON 空桩（18 物理行，13 个 SLOC），缺 cJSON
+# 改为 configure 硬失败；机制核真实减行，无新增实现。
+# 2026-12-30 三端沙箱/网关探针补实（commons 306b7cea、gateway 5e2e8e3，净 +206）：
+#   commons 306b7cea 补齐 macOS seatbelt 文件与网络隔离、Windows job 容器化路径，
+#   gateway 5e2e8e3 让 /health 与统计快照返回真实服务判定；随后 commons aeccee43
+#   按 G24 把 seccomp BPF 拆到 platform_sandbox_seccomp.c（-21 文件头与包含区开销）。
+#   净增量 core 79021 -> 79206（+185），属三端功能对齐与真实数据面交付。
+# RATCHET-JUSTIFY: 306b7cea + gateway 5e2e8e3 +206 macos-seatbelt/win-job-containment and gateway health/stats probes
+# RATCHET-JUSTIFY: aeccee43 -21 G24 split seccomp BPF out of platform_sandbox.c
+# 2026-12-30 复杂度收敛（commons bef09555 +13）：Windows 进程生成与 macOS
+# seatbelt 装配按函数身份计为新 WARN，拆出作业对象/进程启动与规则构建
+# helper 后新增 WARN 清零；物理行落点为 helper 边界与状态整理，属结构
+# 收敛必要开销，core 79206 -> 79219（+13）。
+# RATCHET-JUSTIFY: bef09555 +13 split win job/launch and mac profile helpers to clear new complexity WARN
+core=79219
+# 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
+# 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
+# 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
+# RATCHET-JUSTIFY: b69eb882 +1 收发 IO 域拆件的文件头开销
+# 2026-12-15 G13 扇入收口（daemons 15064468）：facade 87266 -> 87270（+4）。
+# network_common_internal.h 加入 network_io.c 后 src 面扇入 6>5，把平台底屏
+# 下沉为窄头 network_prelude.h，builtin_net_guard.c 改引窄头；净 +4 为独立
+# 头文件守卫与包含区开销，无功能变化，公共头与 ABI 不变。
+# RATCHET-JUSTIFY: 15064468 +4 网络平台底屏窄头拆件的守卫与包含区开销
+# 2026-12-15 G24 拆件（daemons 64592e69）：facade 87270 -> 87280（+10）。
+# 594 行 providers/src/core/http.c 拆出请求装配与出网分发域 http_exec.c
+# （183 行），主文件降至 433 行；净 +10 为独立翻译单元文件头与包含区开销。
+# 公共头 provider_http.h 与传输 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 64592e69 +10 请求装配与出网分发域拆件的包含区开销
+# 2026-12-15 G24 拆件（daemons cda91747 + bd3fd9e4）：facade 87280 -> 87299（+19）。
+# 597 行 tool_d/src/rpc/tool_rpc.c 拆出作业与审批域 tool_rpc_jobs.c，
+# 主文件降至 301 行；净 +10 为独立翻译单元文件头与包含区开销，前置
+# 宏上移内部头。其后将审批干跑声明抽成窄头 tool_probe.h 以守住 G13
+# 内部头扇入（tool_service_internal.h 6->3、tool_service.h 7->6），
+# 窄头守卫与包含区再 +9。公共协议与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: cda91747 +10 作业与审批 RPC 方法域拆件的包含区开销
+# RATCHET-JUSTIFY: bd3fd9e4 +9 审批干跑窄头拆入的守卫与包含区开销
+# 2026-12-15 执行域声明引入补齐（daemons c28c3d66）：facade 87299 -> 87300（+1）。
+# RATCHET-JUSTIFY: c28c3d66 +1 执行域声明引入补齐的一行
+# 2026-12-15 G24 拆件（daemons 94b94432）：facade 87300 -> 87339（+39）。
+# 667 行 tool_d/src/core/executor.c 拆出执行观测与内置分派域
+# executor_observe.c（208 行）与内部共享头 executor_internal.h（52 行），
+# 主文件降至 470 行；净 +39 为独立翻译单元文件头、包含区与内部契约头开销。
+# 执行主链与审批/沙箱编排不变，公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 94b94432 +39 执行观测与内置分派域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（daemons 553f0739）：facade 87339 -> 87385（+46）。
+# 598 行 gateway_d/src/svc.c 拆出默认配置与 key=value 加载域
+# svc_config.c（160 行，按键域分治降圈复杂度），主文件降至 489 行；同时
+# 把配置类型与入口下沉为窄头 gateway_config.h 以守住 G13 扇入（gateway_service.h
+# src 面 6 -> 5）。净 +46 为独立翻译单元文件头、窄头守卫与包含区开销。
+# 公共头经 gateway_service.h 传递包含，配置语义与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 553f0739 +46 配置域拆件与 G13 配置窄头的文件头、守卫与包含区开销
+# 2026-12-15 G24 拆件（daemons 55a18061）：facade 87385 -> 87391（+6）。
+# 631 行 tool_d/src/builtin/builtin_net_search.c 拆出纯文本/查询/JSON 解析域
+# builtin_net_parse.c（366 行），主文件降至 290 行；净 +6 为独立翻译单元文件头
+# 与包含区开销。公共头与搜索语义/错误语义不变，不称"减重"。
+# RATCHET-JUSTIFY: 55a18061 +6 搜索文本解析域拆件的文件头与包含区开销
+# 2026-12-15 G24 拆件（agentrt 985412730）：facade 87391 -> 87412（+21）。
+# 673 行 airy_cli/src/core/cli_dag.c 拆出计划装配域 cli_dag_plan.c（215 行）
+# 与节点看板域 cli_dag_board.c（143 行）及模块内契约头 cli_dag_int.h，主文件
+# 降至 344 行；净 +21 为拆件文件头、契约头守卫与独立翻译单元包含区开销。
+# 公共头与 CLI 协议/渲染语义不变，不称"减重"。
+# RATCHET-JUSTIFY: 985412730 +21 DAG 执行域拆件的文件头、契约头与包含区开销
+# 2026-12-15 G24 拆件补正（agentrt 0691a0f1e）：facade 87412 -> 87413（+1）。
+# cli_dag_int.h 直接声明 cJSON 指针类型，补自带 <cjson/cJSON.h> 包含，
+# 消除对调用方包含顺序的隐式依赖；净 +1 为契约头自包含包含区开销。
+# 公共头与 CLI 协议/渲染语义不变，不称"减重"。
+# RATCHET-JUSTIFY: 0691a0f1e +1 DAG 契约头自包含 cJSON 类型声明的包含区开销
+# 2026-12-15 G24 拆件（agentrt 15510898）：facade 87413 -> 87432（+19）。
+# 659 行 airy_cli/src/chat/cli_chat_tools.c 拆出工具过程直印域
+# cli_chat_tool_view.c（156 行）与回合编排域 cli_chat_tool_round.c（79 行），
+# 主文件降至 468 行；跨件契约收敛于既有 cli_chat_internal.h（仅增声明）。
+# 净 +19 为拆件文件头、契约声明与独立翻译单元包含区开销。公共头、工具
+# 回路语义与 CLI 行为不变，不称"减重"。
+# RATCHET-JUSTIFY: 15510898 +19 聊天工具回路三面拆件的文件头与契约声明开销
+# 2026-12-15 G24 拆件（daemons 065771e3）：facade 87432 -> 87460（+28）。
+# 707 行 tool_d/src/job/tool_job.c 拆出落盘域 tool_job_store.c（312 行）与
+# 内部契约头 tool_job_int.h（68 行），主文件降至 383 行；跨件声明收敛
+# 于内部复用头。净 +28 为拆件文件头、契约头守卫、声明区与独立翻译
+# 单元包含区开销。公共头、作业语义与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 065771e3 +28 作业句柄落盘域拆件的文件头、契约头与包含区开销
+# 2026-12-15 G24 拆件（daemons 0c14a904）：facade 87460 -> 87470（+10）。
+# 689 行 notify_d/src/service/notify_service.c 拆出广播域 notify_broadcast.c
+# （205 行）与 RPC 分派域 notify_rpc.c（297 行），主文件降至 210 行；跨件
+# 仅经公共头衔接、无内部契约头。净 +10 为拆件文件头与独立翻译单元包含区
+# 开销。公共头、通知语义与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 0c14a904 +10 通知广播与分派域拆件的文件头与包含区开销
+# 2026-12-15 G24 拆件（daemons ce08673b）：facade 87470 -> 87483（+13）。
+# 676 行 monit_d/src/service/service_agent_trace.c 拆出导出域
+# service_trace_export.c（162 行）与查询/句柄域 service_trace_query.c
+# （179 行），主文件降至 366 行；跨件仅经 internal 头衔接、无新增契约头。
+# 净 +13 为拆件文件头与独立翻译单元包含区开销。公共头与 ABI 不变，
+# 不称"减重"。
+# RATCHET-JUSTIFY: ce08673b +13 追踪导出与查询域拆件的文件头与包含区开销
+# 2026-12-16 G24 拆件（daemons ac5a825b）：facade 87483 -> 87508（+25）。
+# 1014 行 think_d/src/service/think_service.c 拆出 GCCP 会话与事件环域
+# think_service_gccp.c（287 行）、配置自证与结果序列化域
+# think_service_json.c（287 行）与内部契约头 think_service_int.h（49 行），
+# 主文件降至 462 行；净 +25 为拆件文件头、内部头守卫与独立翻译单元包含区
+# 开销（新文件经内部头消费共享契约头，不抬升其 src 面扇入）。公共头、
+# 引擎接线与结果语义不变，不称"减重"。
+# RATCHET-JUSTIFY: ac5a825b +25 GCCP 会话与配置序列化域拆件的文件头、内部头与包含区开销
+# 2026-12-16 G24 拆件（daemons 4f16c31b）：facade 87508 -> 87512（+4）。
+# 962 行 llm_d/src/rpc/service.c 拆出降级位阶与端点登记域
+# service_endpoint.c（117 行）、观测面统计域 service_stats.c（241 行）、
+# 模型清单与角色槽位域 service_slots.c（259 行）与内部共享头
+# service_int.h（41 行），主文件降至 371 行；跨件仅经 service_int.h 衔接，
+# 不新增内部头扇入（service.h/llm_router.h/pricing_api.h 均由该头统一
+# 消费，src 面 load 保持 5）。净 +4 = 拆件文件头与独立翻译单元包含区
+# 开销 +3 与台账登记行 +1。公共头、服务私有布局与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: 4f16c31b +4 service 核心/端点/统计/槽位域拆件与台账登记开销
+# 2026-12-16 G24 拆件（daemons c70c5e94）：facade 87512 -> 87524（+12）。
+# 787 行 llm_d/src/rpc/methods.c 拆出错误面 methods_err.c（106 行）、
+# probe 探测域 methods_probe.c（162 行）、complete_stream 流式域
+# methods_stream.c（239 行）与共享契约头 methods_int.h（55 行），主文件
+# 降至 306 行；跨件仅经 methods_int.h 衔接，新 .c 不直接包含
+# llm_d_internal.h 等高扇入内部头，src 面 load 保持基线。解构出的方法壳
+# 与 handler 逻辑逐行未改，净 +12 为拆件文件头与独立翻译单元包含区
+# 开销，非功能增长。公共头、协议帧与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: c70c5e94 +12 methods 错误/probe/流式域拆件的文件头与包含区开销
+# 2026-12-16 G24 拆件（daemons 7f85267b）：facade 87524 -> 87545（+21）。
+# 779 行 common/src/svc/svc_model_defaults.c 拆出槽位读写与原子落盘域
+# svc_model_slots.c（342 行）与共享契约头 svc_model_int.h（33 行），主文件
+# 降至 460 行；YAML 打开/布尔助手经契约头导出，两 TU 共享，src 面 load
+# 保持基线。迁出的槽位表/解析/落盘逻辑逐行未改，净 +21 为拆件文件头、
+# 内部契约头与独立翻译单元包含区开销，非功能增长。公共头、配置格式与
+# 行为不变，不称"减重"。
+# RATCHET-JUSTIFY: 7f85267b +21 model.yaml 槽位读写域拆件的文件头/契约头与包含区开销
+# 2026-12-16 G24 拆件（daemons 55bb53f3）：facade 87545 -> 87570（+25）。
+# 901 行 mem_d 引擎 compress.c 拆出文本域 compress_text.c（276 行）、
+# 分层阶段域 compress_stages.c（314 行）与内部契约头
+# compress_internal.h（60 行），主文件降至 308 行；三个新件对应三个
+# 独立翻译单元/守卫的文件头与包含区，净 +25 为拆件结构开销，非功能
+# 增长。公共头与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: 55bb53f3 +25 提示词压缩文本域/阶段域拆件的文件头、契约头与包含区开销
+# 2026-12-16 G24 拆件（daemons 7bf2e1aa）：facade 87570 -> 87587（+17）。
+# 693 行 supervisor_d 进程域 proc.c 拆出派生域 proc_spawn.c（310 行）与
+# 进程域共享契约头 sup_proc.h（144 行：类型/容量/默认参数与准入/计时/日志/
+# 派生入口），主文件降至 405 行；聚合私有头 supervisor_d_internal.h 转出
+# 契约头而扇入不变（load 保持 6），proc_spawn.c 只解契约头不推高扇入。
+# 迁出的派生与环境清洗逻辑逐行未改，净 +17 为拆件文件头、契约头与独立
+# 翻译单元包含区开销，非功能增长。公共头与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: 7bf2e1aa +17 进程派生域拆件的文件头、契约头与包含区开销
+# 2026-12-16 补齐（daemons 09f8a3d7）：facade 87587 -> 87588（+1）。派生域
+# 翻译单元经契约头独立后须自带 stdlib.h（getenv/unsetenv），此前借原文件
+# 包含链间接可见；补齐为同一拆件缺陷收口。
+# RATCHET-JUSTIFY: 09f8a3d7 +1 派生域翻译单元补齐 stdlib 包含
+# 2026-12-16 G24 拆件（daemons 17940907）：facade 87588 -> 87614（+26）。
+# 802 行 mem_d 语义缓存引擎 cache.c 拆出摘要域 cache_sha.c（137 行）、
+# 相似度域 cache_sem.c（113 行）、准入域 cache_admit.c（61 行）、查询域
+# cache_get.c（154 行）与内部契约头 cache_int.h（65 行），主文件降至
+# 335 行；跨件仅经 cache_int.h 衔接，新头扇入 4 不越 G13 水位。迁出的
+# SHA-256、token 打分、准入与查询路径逐行未改，净 +26 为四个独立翻译
+# 单元的文件头、内部契约头与包含区开销，非功能增长。公共头与行为不变，
+# 不称"减重"。
+# RATCHET-JUSTIFY: 17940907 +26 语义缓存分域拆件的文件头、契约头与包含区开销
+# 2026-12-16 G24 拆件（daemons 456102a8）：facade 87614 -> 87663（+49）。
+# 708 行 daemon_rpc_client.c 拆出传输域 daemon_rpc_io.c（222 行）、流程
+# 域 daemon_rpc_flow.c（250 行）与内部契约头 daemon_rpc_int.h（77 行），
+# 主文件降至 274 行；跨件仅经 daemon_rpc_int.h 衔接，新头扇入 3 不越
+# G13 水位。传输原语、缓冲区、预算与收发回路逐行等价迁移，公共头
+# daemon_rpc_client.h 的 API/ABI 与行为不变；净 +49 为两个独立翻译单元
+# 的文件头、内部契约头守卫与包含区开销，非功能增长，不称"减重"。
+# RATCHET-JUSTIFY: 456102a8 +49 RPC 客户端分域拆件的文件头、契约头与包含区开销
+# 2026-12-16 G24 拆件（daemons d0d71907）：facade 87663 -> 87703（+40）。
+# 768 行 daemon_security_rotate.c 拆出基础域 daemon_security_rotate_base.c
+# （196 行）、编解码域 daemon_security_rotate_codec.c（261 行）与内部契约头
+# daemon_security_rotate_int.h（64 行），主文件降至 346 行；跨件仅经内部
+# 契约头衔接，新头扇入 3 不越 G13 水位。平台小件、密钥、成对流与 zstd/
+# AES-GCM 编解码逐行等价迁移，公共 aud_rot_* API/ABI 与行为不变；净 +40
+# 为两个独立翻译单元的文件头、内部契约头守卫与包含区开销，非功能增长，
+# 不称"减重"。
+# RATCHET-JUSTIFY: d0d71907 +40 审计轮转分域拆件的文件头、契约头与包含区开销
+# 2026-12-17 G24 拆件（daemons 79da35c9 + 7b1faae1）：facade 87703 -> 87781（+78）。
+# 1426 行 agent_run_exec.c 按阶段域拆出内部契约头 agent_run_exec_internal.h
+# 与四个兄弟翻译单元（spec/plan/chain/tail），主文件降至 315 行；逐行等价
+# 迁移，跨件仅经内部契约头衔接，公共 agent_run_* API/ABI 不变；净 +78 为
+# 五个新文件文件头、内部头守卫、包含区、去 static 声明与内部路径解析符号
+# 原型开销，非功能增长。
+# RATCHET-JUSTIFY: 7b1faae1 +2 agent.run 执行编排拆件的内部路径解析符号原型与 stddef 包含
+# 2026-12-17 G24 拆件（daemons dd72bd5e）：facade 87781 -> 87865（+84）。
+# 2086 行 agent_run_loop.c 按职责域拆出策略原语 agent_run_loop_policy.c（282
+# 行）与策略窄头 agent_run_loop_policy.h（59 行）、执行并行域
+# agent_run_loop_exec.c（357 行）、恢复种子域 agent_run_loop_seed.c（331 行）、
+# 工具目录域 agent_run_loop_catalog.c（317 行）、单次工具调用域
+# agent_run_loop_toolcall.c（354 行）及共享契约头 agent_run_loop_internal.h
+# （172 行），主文件降至 405 行；84 个函数逐行等价迁移，跨件仅经两个内部
+# 契约头衔接，新头扇入分别为 2 与 5 不越 G13 水位，公共 agent_run_loop.h
+# API/ABI 不变。净 +84 为六个独立翻译单元的文件头、契约头守卫、包含区与
+# 去 static 原型开销（物理行 +190），非功能增长，不称"减重"。
+# RATCHET-JUSTIFY: dd72bd5e +84 agent.run 工具循环分域拆件的文件头、契约头与包含区开销
+# 2026-12-17 C-19 槽位 env 覆盖修复（daemons 18e37aac）：facade 87865 -> 87888（+23）。
+# llm_d 启动与槽位设置路径补齐 env 槽位优先级（env > slots > 旧 think 键）、旧变量名
+# 命中时置 legacy_mask 并打印 deprecated 告警，llm_slots_set 改为先读文件现值只改目标
+# 角色再落盘（不再把 env 覆盖固化进用户文件），test_slots 补对应回归断言（测试树不计
+# 入账）。净 +23 为 env 覆盖解析与 legacy 位接线的功能补实。
+# RATCHET-JUSTIFY: 18e37aac +23 llm_d 槽位 env 优先级与 legacy 告警接线
+# 2026-12-17 C-19 槽位降级留证（daemons）：facade 87888 -> 87909（+21）。
+# 模型槽位降级时任务此前只落 review degraded 与 unverified 结论，hall 侧
+# 看不到槽位降级这一字段级原因，任务也可能记 completed。agent_d 新增
+# slots_degraded() 经 llm.slots_get 读 degraded，run_chain 据此把 rc 收紧为
+# UNVERIFIED 并以 grad_degraded 记 issue，看板与回放可直接判读降级归因。
+# 净 +21 为降级判定接线与未完成约束的功能补实（注释与空行不计入账）。
+# RATCHET-JUSTIFY: 0ad407d7fc13 +21 槽位降级 hall issue 与任务未完成约束
+# 2026-12-18 GCCP 执行轮贯通修复链（daemons）：facade 87909 -> 87973（+64）。
+# 17f6f3de5686 解包 think.process 字符串回包后再解析计划（+5）；236d17e3c59a
+# 计划确认即逐条下发 step 帧，客户端在首个工具调用前即见步骤清单（+10）；
+# 29b58851f0a6 把 gccp_confirmed 端到端贯通到 think_d，预确认轮不再挂起、
+# 以 probe prefill 合成答案直达 confirm 产出计划，修复执行轮零工具调用停在
+# paused 的 L-8（+49，含两段式回归用例 pass4 与 README 契约表更新，测试树
+# 不计入账）。
+# RATCHET-JUSTIFY: 17f6f3de5686 +5 agent_d 解包 think.process 字符串回包
+# RATCHET-JUSTIFY: 236d17e3c59a +10 计划确认即下发 step 帧
+# RATCHET-JUSTIFY: 29b58851f0a6 +49 gccp_confirmed 贯通至 think_d 修复执行轮挂起
+# 2026-12-18 门禁红因修复落账（daemons）：facade 87973 -> 87976（+3）。
+# 65d86201 把合成答案函数名收到 15 字节界内（纯重命名，0 行增量）；
+# 547b89f9 把 run_chain 的 issue 留痕分支拆为 chain_issue_rec，消除
+# Complexity 降级，净 +3 有效行。
+# RATCHET-JUSTIFY: 547b89f9 +3 拆出 chain_issue_rec 消 Complexity 降级
+# 2026-12-21 门禁红因修复落账（daemons bbe72b99/d75a1432/9afacb4f/bf5b0da3/f4fb85b8）：
+# facade 87976 -> 88022（+46）。恢复令牌在计划前生效、续跑跳过已完成步骤、
+# 任务轮强制工具执行、聊天轮不进入计划门禁、run 事件输出完整计划 JSON，
+# 均为 0.1.21 运行闭环缺陷修复的真实行数，测试树不计入账。
+# RATCHET-JUSTIFY: f4fb85b80dd0 +46 agent_d 恢复闭环与完整计划事件补实
+# 2026-12-21 克隆门禁归零清理（daemons 6e75b0a5）：facade 88022 -> 88015（-7）。
+# run_seed 两条首条 user 消息路径收敛到 run_seed_user，行为不变并消除克隆组；
+# 有效行净减 7，pin 随实测向下收敛。
+# 2026-12-22 任务模式与流式交互闭环修复（daemons da8584a2fed2）：facade 88015 -> 88055（+40）。
+# 疑问句优先判 chat、显式 GCCP 确认保留、流式交互问题集透传、任务参数透传
+# agent/agent_file 均为真实入口闭环修复；同批拆分裁决规则并把同步回包收敛到
+# task_finish_sync，测试树不计入账。净 +40 有效行。
+# RATCHET-JUSTIFY: da8584a2fed2 +40 任务模式误判与 GCCP 交互闭环修复
+# 2026-12-22 任务入口与门禁闭环修复（daemons +84 / tools +145）：facade 88055 -> 88284（+229）。
+# daemons 自 da8584a2fed2 实测 66521 起：ec416172 -1（去重成功回包）、
+# faf2f4e6 +53（拒绝非检查点续跑令牌）、12dd87d4 +11（会话记忆来源字段）、
+# 1995daf8 +69（mem_d 读取 cache 与 ledger 配置段）、9bac1443 +12（mem.compress
+# 压缩上限入参）、c85fbc25 -13（agent.run 经统一任务门禁并收敛重复分支）、
+# 9560253f -47（精简 RPC 参数与恢复令牌 API），净 +84；其余提交为工作流/
+# .mailmap 清理，不计入账。
+# tools 自 12712 起：8e31f0c51 +11（run_end 帧保留门禁状态）、e6c0bbd17 +20
+# （needs_criteria 作为门禁回合）、1dce260fc +60（CLI 统一经 task.submit）、
+# 3771834ff +42（status 读取大厅看板）、d770a37b0 +1（拆分门禁回执），
+# 同批把 task.submit 提交与终态收口拆为 task_submit/task_finish，把
+# cli_run_task_pipeline 圈复杂度从 19 降至 8 并消除 Complexity 降级（+11）。
+# 以上均为 0.1.21 闭环修复的真实行数，测试树不计入账。
+# RATCHET-JUSTIFY: daemons +84 agent 入口/GRAD/配置/恢复令牌闭环修复
+# RATCHET-JUSTIFY: 8e31f0c51 +11 run_end 帧保留门禁状态
+# RATCHET-JUSTIFY: e6c0bbd17 +20 needs_criteria 门禁回合
+# RATCHET-JUSTIFY: 1dce260fc +60 CLI 统一 task.submit 入口
+# RATCHET-JUSTIFY: 3771834ff +42 status 读取大厅看板
+# RATCHET-JUSTIFY: d770a37b0 +1 拆分门禁回执
+# RATCHET-JUSTIFY: +11 拆分 task_submit/task_finish 消除 Complexity 降级
+# 2026-12-22 resume 令牌签名与 GCCP 追问答案合并（daemons d25798ac/
+# d786bfa6）：facade 88284 -> 88643（+359），其中 +296 为 HMAC-SHA256
+# 自包含签名、密钥初始化与常量时间校验路径（修可伪造断点），+63 为跨
+# 追问轮答案累计合并与终态清理；daemon 测试不计入账。
+# RATCHET-JUSTIFY: d25798ac +296 resume 令牌 HMAC-SHA256 签名与密钥管理
+# RATCHET-JUSTIFY: d786bfa6 +63 GCCP 跨追问轮答案合并与终态清理
+# 2026-12-22 密码机制 SSoT 收敛 --converge：facade 88643 -> 88102（-541）。
+# seed.c 续跑令牌签名/密钥/base64url 域移入 commons（690->346 物理行），
+# cli_status.c 与 mem_d cache_sha.c 的内嵌 SHA-256 副本删除改调机制件；
+# 测试树不计入账。
+# 2026-12-22 单轮请求历史判定修复（daemons f06e4bd857ed）：facade 88102 ->
+# 88107（+5）。run_has_turns() 原先把单条 user 消息误判为多轮历史，导致
+# 首轮注入轮次边界提示、模型误以为任务已完成而不调工具；新增 user 计数与
+# 角色分流 5 行是真实缺陷修复，无拆件结构开销。
+# RATCHET-JUSTIFY: f06e4bd857ed +5 run_has_turns 单轮历史判定缺陷修复
+# 2026-12-22 C-15 任务入口与 run_start 截断修复（daemons 5e2430b9/72a163e8）：
+# facade 88107 -> 88109（+2）。前者让任务提交一律走计划-执行-验证思考链
+# （仅非任务直调保留旧编排，判据改动不改有效行）；后者把 run_start 前缀
+# 截断退到 UTF-8 字符边界，避免中文切半被事件校验丢弃整条链。有效行 +2
+# 均为真实缺陷修复，无拆件结构开销。
+# RATCHET-JUSTIFY: 5e2430b9 +0 任务提交改走思考链，判据改动不改有效行
+# RATCHET-JUSTIFY: 72a163e8 +2 run_start 前缀按 UTF-8 字符边界截断
+# 2026-12-24 quality-gate 收口（daemons 00f74a65/c071a882、airy_cli 拆件）：
+# facade 88109 -> 89487（+1378）。构成为 0.1.21 真实功能落地（desktop
+# provider 保存/删除托管层 g7、mem_d 可缓存方法模式、事件输入 query 面）
+# 与前次拆件尚未登记的行；本次把 1265 行 provider store 单文件拆为四件并
+# 收敛名称，净增仅文件头/内部契约头开销，行为不变。属清理过渡登记。
+# RATCHET-JUSTIFY: 0.1.21-prov-store +1378 provider 托管层/记忆缓存/事件查询面功能落地与 G24 拆件
+# 2026-12-24 多分片模型（airy_cli bdb81967/b7da34ab）：facade 89487 -> 89567
+# （+80）。Qwen4-35B 两分片所需的 shard.count/shards_present 判定、分片枚举
+# 清理与 mr_names 过滤落地；同批把 cli_model_store.c 压到 498 行以遵守 G24
+# 单文件上限，有效行净增 80 属真实功能落地，无拆件结构开销。
+# RATCHET-JUSTIFY: bdb81967 +80 airy_cli 多分片模型注册表支持
+# 2026-12-24 运行逻辑收口（daemons 126cc10f4c27）：facade 89566 -> 89571
+# （+5）。supervisor_d 日志根改为优先读取 AIRY_LOG_DIR、缺省回落
+# $AIRY_HOME/data/agentrt/logs，使 daemon .out 与启动器/daemon 自写日志同根；
+# 增加 5 行有效判断，属环境契约对齐的必要修复，无结构拆分开销。
+# RATCHET-JUSTIFY: 126cc10f4c27 +5 supervisor_d 日志根对齐 AIRY_LOG_DIR 契约
+# 2026-12-24 同批回落：未导出 AIRY_LOG_DIR 时保留 $AIRY_HOME/logs 兜底，
+# path_join 单行排版使实测回到 89570；按 G42 收敛落账（pin 89571 -> 89570）。
+# 2026-12-24 端点探活竞态修复（daemons c5803c43b3ba）：facade 89570 -> 89577
+# （+7）。ep_health 深度探针限定轻探通过，llm_d 首轮探测延迟 2s 避开本地
+# 模型并行拉起窗口；新增启动竞态说明与一次性 warmup 定时器回调，属运行期
+# 缺陷修复，无结构拆分开销。
+# RATCHET-JUSTIFY: c5803c43b3ba +7 endpoint probe startup race guard
+# 2026-12-24 安全加固（daemons b12938e9+d2766595+1f9cdd48）：facade 89577 -> 89612
+# （+35）。tool_d 插件加载路径收敛与 priv_exec 高危审批、llm_d max_context
+# 后缀解析，均为真实缺陷修复的物理行，无结构拆分开销。
+# RATCHET-JUSTIFY: b12938e9+d2766595+1f9cdd48 +35 tool_d and llm_d hardening
+# 2026-12-24 0.1.21 复审闭环（daemons c24ebb8 + airy_cli 5611625）：facade 89612 -> 89862（+250）。
+# tool_d/agent_d/think_d/llm_d/mem_d 运行期缺陷修复、CLI 权限与原子写入修复，并含路径/临时文件助手去重后的净体量。
+# RATCHET-JUSTIFY: daemons c24ebb8 + airy_cli 5611625 +250 runtime fixes and helper dedupe
+# 2026-12-26 0.1.21 清理（agentrt 移除无调用的 legacy chat reply/finalize 链）：facade 90119 -> 89621。
+# 2026-12-26 统一任务入口恢复输出语言后处理：facade 89607 -> 89639（+32）。
+# C-15 将对话收口到 task.submit 后，旧 chat finalize 链的语言策略 Phase 3
+# 无人调用；task_lang_post 在最终正文渲染/落史前经 think.lang_postprocess
+# 润色，失败保持原文。属功能补齐，非体量膨胀。
+# RATCHET-JUSTIFY: task submit language postprocess restore +32
+# 2026-12-26 槽位回落终态修复（daemons b7035147）：facade 89639 -> 89637（-2）。
+# agent_run_exec_chain 删除将正常回答改写为 UNVERIFIED 的分支，仅保留证据。
+# 2026-12-26 残余边界收口（agentrt 3c7a726bc）：facade 89637 -> 89662（+25）。
+# -p 任务模式新增 --gccp-answers 透传；离线 key 写入先探测 /health，避免
+# 网关未启动时打印误导性 WARN。均为 CLI 契约补齐与错误路径清理。
+# RATCHET-JUSTIFY: 3c7a726bc +25 -p gccp answers and silent offline probe
+# 2026-12-26 离线探活下沉 kk_probe（agentrt 772c2f885）：facade 89662 -> 89661（-1）。
+# 2026-12-27 非交互成功判据入口（agentrt 72ebf82fa）：facade 89661 -> 89707（+46）。
+# -p 任务模式新增 --success-criteria 透传与形状校验，补齐 C-17 判据门禁的
+# 非交互提交路径，并补单测覆盖合法/缺值/非法/非 -p 拒绝。
+# RATCHET-JUSTIFY: 72ebf82fa +46 -p success criteria and option tests
+# 2026-12-27 长任务保活与多步任务路由（daemons 3030f66c + airy_cli 42149f47c）：
+# facade 89707 -> 89737（+30）。SSE 心跳按接收字节续命，修复 10 分钟误断流；
+# 中文短多步目标命中任务模式，均属运行链路缺陷的根因修复。
+# RATCHET-JUSTIFY: 3030f66c + 42149f47c +30 SSE heartbeat activity and multi-step routing
+# 2026-12-27 配置热重载（daemons 6466fafb + airy_cli c3cfb1aa）：facade 89737 -> 89768
+# （+31）。首次向导写入 model.yaml 后 llm_d 无应用入口，用户须重启才能对话；
+# 新增 reload_config RPC 并接入 CLI，属首启可用性根因修复。
+# RATCHET-JUSTIFY: 6466fafb + c3cfb1aa +31 llm_d reload rpc for first-run config
+# 2026-12-27 CLI 配置变更监视（agentrt 6f7ce7d4）：facade 89768 -> 89812（+44）。
+# TUI 移除直连网关重载查询后，由 CLI 事件循环监视 model.yaml 并调用
+# llm.reload_config，保持 TUI 协议面不扩张且首启配置免重启生效。
+# RATCHET-JUSTIFY: 6f7ce7d4 +44 cli model config watcher for llm reload
+# 2026-12-27 事件流打开提取（agentrt 7754eef9）：facade 89812 -> 89820（+8）。
+# RATCHET-JUSTIFY: 7754eef9 +8 ev_stream open helper split
+# 2026-12-27 CLI 显式任务入口与审批开关（agentrt 0f439a28）：facade 89820 -> 89861（+41）。
+# RATCHET-JUSTIFY: 0f439a28 +41 cli explicit /task and allow-dangerous flag
+# 2026-12-27 显式任务前缀就地改写（agentrt 3b9c1089）：facade 89861 -> 89865（+4）。
+# RATCHET-JUSTIFY: 7f0cf94a +7 key setup help usage in cli_key
+# RATCHET-JUSTIFY: 2a18d8b9 +6 kk_help extraction measured by loc-budget
+# RATCHET-JUSTIFY: 8eb7d575 +12 local slot wait derived from provider budget
+# 2026-12-29 daemons 0.1.21 观测/安全/调度修复（daemons f4d0e51b 等）：
+# facade 89890 -> 90088（+198）。增量全部来自真实缺陷修复与已批功能：
+#   - agent_d run_tool_text 识别布尔 success（cfd54e0e）
+#   - shell_run cwd 工作区校验与越界/缺目录错误分类（18f293c2）
+#   - monit_d /status、/traces 观测面与 trace provider（4090b352，后按
+#     G24 拆出 observe_http.c 守住单文件 500 行）
+#   - sched_d 延迟因子纳入调度评分（81d08155）
+# 其中 +17 为 4c726f0f 网关失败详情渲染栈越界修复新增的有界追加辅助
+# 与分派调整；该路径在 401/长诊断场景直接触发栈保护崩溃，属发布阻断修复。
+# 机制核 core 仍为 79034（<80000）未增长；无桩实现，补偿清理顺延 0.1.22。
+# RATCHET-JUSTIFY: f4d0e51b +181 观测端点/cwd校验/布尔结果/调度延迟修复与HTTP拆分
+# RATCHET-JUSTIFY: 4c726f0f +17 CLI失败载荷有界追加修复栈越界渲染
+# RATCHET-JUSTIFY: ee920509 +12 monit观测HTTP阻塞收全请求并整包发送修复空响应
+# RATCHET-JUSTIFY: e39acc18 +2 shell_run缺失工作目录按需创建修复新装任务失败
+# RATCHET-JUSTIFY: bc3797d0 +5 抽取shell_cwd_ready降低shell_run_tool复杂度门禁
+# RATCHET-JUSTIFY: 2e81ef53 +10 拆分monit观测HTTP请求读取与响应分派使CCN<15
+# 2026-12-30 可观测/沙箱/调度状态批次（daemons 6b4464a4/2e2b05bf/c6113277/9c2d10d7/51b0fd6c/57991a4f，+392）：
+#   观测健康与工具 span 真实上报、tool_d 全平台装配 native sandbox、sched_d 持久化
+#   自适应学习状态；同批 g24 辅助名收敛不增减行。随后 gateway_d 0c232a48 按 G24
+#   拆出 svc_probe.c（+13 文件头与包含区开销），daemons 更名零增量。
+#   facade 90117 -> 90522（+405）。
+# RATCHET-JUSTIFY: daemons 6b4464a4 + 2e2b05bf + c6113277 + 9c2d10d7 + 51b0fd6c + 57991a4f +392 observability/sandbox/sched-state parity
+# RATCHET-JUSTIFY: 0c232a48 +13 G24 split svc_probe.c out of gateway_d svc.c
+# 2026-12-30：探针并入 metrics/gw_metrics.c（五件套顶层纯形态 + 控件面
+# 扇入约束），门禁拆件文件回撤，facade 90522 -> 90514（-8）；
+# 度量单测只编度量件会在探针引用处缺服务符号，daemons 3cb1c3ce 把探针
+# 落入 src/metrics/gw_probe.c（仍走 gw_metrics.h，不增服务头扇入），
+# 净增独立翻译单元包含区 1 行：facade 90514 -> 90515（+1）。
+# commons 共享 sandbox_init 去重与 seccomp deny-list 表化不增 core 账。
+# RATCHET-JUSTIFY: daemons 3cb1c3ce +1 probe unit split keeps test_gw_metrics linkable
+# 2026-12-30 复杂度收敛（daemons 7fbc205c +25）：四个高 CCN 处理函数按
+# 函数身份计为新增 WARN，拆出撤销/换路/响应构造/配置映射/浮点解析 helper
+# 后新增 WARN 清零；helper 签名与边界为结构收敛开销，facade 90515 -> 90540
+# （+25）。
+# RATCHET-JUSTIFY: 7fbc205c +25 split high-CCN handlers to clear new complexity WARN
+# 2026-12-30 网关健康判定根因修复（daemons 6436942a，-6）：协议注册表是能力目录，
+#   其惰性出站适配器连接态不能代表网关所挂载传输；healthcheck 改为核对传输配置与
+#   已绑定后端存活，删除目录探测段落，facade 90540 -> 90534（-6）。
+facade=90534
+# 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
+# 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
+# 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
+# 内部头守卫与独立翻译单元包含区开销。公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 97e7eb2c +17 金丝雀影子采样域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（products 29638451）：cupolas 20021 -> 20023（+2）。
+# 573 行 cupolas_network_security.c 拆出 TLS 握手探测域
+# cupolas_network_security_probe.c（163 行），主文件降至 428 行；净 +2 为
+# 内部头导出统计计数入口与声明区开销。公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 29638451 +2 网络探测域拆件的内部头声明开销
+# 2026-12-15 G24 拆件（products 7c4c1d98）：cupolas 20023 -> 20025（+2）。
+# 580 行 dynamic_policy_engine.c 拆出规则评估域 dpolicy_eval.c（228 行），
+# 主文件降至 365 行；净 +2 为内部头导出 glob 匹配与包含区开销。公共头与
+# ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 7c4c1d98 +2 规则评估域拆件的内部头声明开销
+# 2026-12-15 G24 拆件（products 821a622）：cupolas 20025 -> 20039（+14）。
+# 672 行 sanitizer_core.c 拆出字符转义域 sanitizer_escape.c（314 行）与内部
+# 共享头 sanitizer_internal.h，主文件降至 377 行；净 +14 为拆件文件头、
+# 内部头守卫与独立翻译单元包含区开销。公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 821a622 +14 转义域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（products a2d3fa9a）：cupolas 20039 -> 20031（-8）。
+# 697 行 safety_guard_check.c 拆出默认守卫策略域 safety_guard_defaults.c
+# （305 行），主文件降至 388 行；默认分发聚合取代原类型分派表，净 -8。
+# 2026-12-15 G24 拆件（products 44884eb3）：cupolas 20031 -> 20058（+27）。
+# 625 行 workbench_container.c 拆出容器命令构造域
+# workbench_container_cmd.c（166 行）与内部头 workbench_container_cmd.h，
+# 主文件降至 491 行；净 +27 为拆件文件头、内部头契约与独立翻译单元包含区
+# 开销。该模块为未纳入构建的实验性备用实现，公共头与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: 44884eb3 +27 容器命令构造域拆件的文件头与内部头开销
+# 2026-12-15 G24 拆件（products f67eb9ee）：cupolas 20058 -> 20088（+30）。
+# 743 行 guards/guard_core.c 拆出求值域 guard_check.c（280 行）、单守卫实例
+# 域 guard_entry.c（197 行）与内部共享头 guard_core_int.h（51 行），主文件
+# 降至 270 行；净 +30 为拆件文件头、内部契约头守卫与独立翻译单元包含区
+# 开销。公共头、管理器私有布局与 ABI 不变，不称"减重"。
+# RATCHET-JUSTIFY: f67eb9ee +30 守卫管理器核心域拆件的文件头、契约头与包含区开销
+# 2026-12-15 G24 拆件（products dc693fa5）：cupolas 20088 -> 20131（+43）。
+# 725 行 daemon/src/service.c 拆出凭据保险库域 service_vault.c、网络访问
+# 控制域 service_net.c、授权面 service_entitlement.c 与内部共享头
+# service_int.h，主文件降至 286 行；净 +43 为拆件文件头、内部契约头
+# 与独立翻译单元包含区开销。公共头、服务私有布局与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: dc693fa5 +43 服务核心域拆件的文件头、契约头与包含区开销
+# 2026-12-16 G24 拆件（products 812b82f）：cupolas 20131 -> 20136（+5）。
+# 610 行 cupolas/src/utils/cupolas_utils.h 拆出宏域 cupolas_utils_macros.h
+# （263 行：日志/编译器提示/对齐/位操作/静态断言/弃用标记），主文件降至
+# 367 行并经包含保持单头引入兼容；净 +5 为拆件文件头、独立守卫与包含区
+# 开销，非功能增长。API 与行为不变，不称"减重"。
+# RATCHET-JUSTIFY: 812b82f4 +5 cupolas utils 宏域拆件的文件头与包含区开销
+# 2026-12-24 审计哈希统一（products dcfbee3）：cupolas 20136 -> 20113（-23）。
+# 移除 OpenSSL/32 位校验分支，统一复用 airy_sha256 实现。
+# RATCHET-JUSTIFY: dcfbee3 -23 unified audit sha256
+# 2026-12-30 cupolas 授权校验加固（products e5358f0、8d0de5e，+125）：未知授权类型
+#   显式拒绝、 entitlement 验签与状态门禁 fail-closed 校验先于类型判定；随后
+#   products 9196d58 按 G24 拆出 cupolas_entitlements_export.c（+5 文件头开销）。
+#   cupolas 20113 -> 20243（+130）。
+# RATCHET-JUSTIFY: e5358f0 + 8d0de5e +125 entitlement validation and fail-closed gating
+# RATCHET-JUSTIFY: 9196d58 +5 G24 split entitlement export and match helpers
+cupolas=20243
+target=79999
+
+# 2026-12-24：daemons 61828ae5 抽取复杂度辅助函数并拆出路径规范化头（+23 facade），归因见提交 RATCHET-JUSTIFY。

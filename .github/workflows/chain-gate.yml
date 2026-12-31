@@ -129,8 +129,12 @@ jobs:
         env:
           QUALITY_GATE_BUILD_DIR: ${{ runner.temp }}/chain-gate-build
         run: |
-          set +e
+          set -euo pipefail
           UMB="$RUNNER_TEMP/airymaxhub"
+          # 门禁真源是钉定 agentrt 自己的 .github/scripts，覆盖到数据集兼容位。
+          bash "$UMB/agent-workload/agentrt/.github/scripts/sync-ci-tools.sh" \
+            "$UMB/tools" "$UMB/agent-workload/agentrt/.github/scripts"
+          set +e
           log=/tmp/chain-gate.log
           : > "$log"
           printf '# command: bash %s\n# started: %s\n' \

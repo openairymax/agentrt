@@ -252,6 +252,11 @@ if [ "$want_layout" = true ]; then
   # 注意：tools 克隆到 _tools/ —— agentrt 自带顶层 tools/（codegen 等），
   # 若同名会跳过克隆导致 release 脚本缺失（linux job 实证）。
   clone_sibling tools _tools || rc=1
+  # CI 真源在本仓 .github/scripts；发布/装配腿仍按 _tools/scripts/{ci,git}
+  # 兼容位取脚本。每次物化后覆盖同步，避免消费到 tools 仓旧副本。
+  if [ -d _tools ]; then
+    bash "$PWD/.github/scripts/sync-ci-tools.sh" "$PWD/_tools" "$PWD/.github/scripts" || rc=1
+  fi
   mkdir -p agent-workload
   clone_sibling ecosystem agent-workload/ecosystem || rc=1
   # 装配输入按 pin 物化（§快照同源）：pin 解析自 lf-gate-fixture，
