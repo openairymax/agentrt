@@ -53,6 +53,7 @@ workflows:
     - sdk-go
     - sdk-node
     - sdk-docker
+    - ecosystem-rust
   leaf-tui-ci.yml:
     - tui-linux
     - tui-macos
