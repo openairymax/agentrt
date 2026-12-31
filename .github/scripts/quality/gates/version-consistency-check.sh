@@ -36,7 +36,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../../../../.." && pwd)"
 AGENTRT_SRC="${PROJECT_ROOT}/agent-workload/agentrt"
 
-VERSION_FILE="${AGENTRT_SRC}/VERSION"
+VERSION_FILE="${AGENTRT_SRC}/../VERSION"
+[ -f "$VERSION_FILE" ] || VERSION_FILE="${AGENTRT_SRC}/VERSION"
 SSOT_HEADER="${AGENTRT_SRC}/commons/include/airyrt_version.h"
 MARKER="0.0.0-dev"
 

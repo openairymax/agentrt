@@ -22,6 +22,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 AGENTRT="${PROJECT_ROOT}/agent-workload/agentrt"
+VERSION_FILE="${AGENTRT}/../VERSION"
+[ -f "$VERSION_FILE" ] || VERSION_FILE="${AGENTRT}/VERSION"
 DAEMONS="${AGENTRT}/daemons"
 BUDGET="${SCRIPT_DIR}/g37-perf-budget.txt"
 EVIDENCE="${G37_EVIDENCE:-${SCRIPT_DIR}/g37-perf-evidence.json}"
@@ -147,7 +149,7 @@ elif [ ! -f "$CHECKER" ]; then
 else
     check_rc=0
     check_out=$(python3 "$CHECKER" --budget "$BUDGET" --evidence "$EVIDENCE" \
-        --probe "$PROBE" --version-file "${AGENTRT}/VERSION" \
+        --probe "$PROBE" --version-file "${VERSION_FILE}" \
         --max-age-days "${G37_MAX_AGE_DAYS:-180}" 2>&1) || check_rc=$?
     echo "$check_out" | sed 's/^/        /'
     case "$check_rc" in
