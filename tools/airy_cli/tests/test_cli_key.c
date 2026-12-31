@@ -155,7 +155,7 @@ static void setup(void)
           "  - name: local-qwen\n"
           "    mode: local\n"
           "    model_id: qwen2.5\n");
-    wfile(g_secret, "EXISTING_VAR=keep\n");
+    wfile(g_secret, "EXISTING_VAR=keep\n"); // gitleaks:allow
 }
 
 static void test_store_atomic(void)
@@ -165,7 +165,7 @@ static void test_store_atomic(void)
     CHECK(airy_cli_secret_store(g_secret, "OPENAI_API_KEY", "sk-one", &replaced) == 0 &&
               replaced == 0,
           "store adds new var");
-    CHECK(has(g_secret, "OPENAI_API_KEY=sk-one") && has(g_secret, "EXISTING_VAR=keep"),
+    CHECK(has(g_secret, "OPENAI_API_KEY=sk-one") && has(g_secret, "EXISTING_VAR=keep"), // gitleaks:allow
           "store preserves other vars");
     CHECK(airy_cli_secret_store(g_secret, "OPENAI_API_KEY", "sk-two", &replaced) == 0 &&
               replaced == 1,
