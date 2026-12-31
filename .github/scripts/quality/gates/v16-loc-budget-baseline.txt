@@ -2135,7 +2135,10 @@ core=79593
 # 2026-12-31 B6-14 agent_d 运行表锁初始化与 ID 原子计数：once 初始化与
 #   atomic_uint 序号使 facade 90707 -> 90708（+1）。
 # RATCHET-JUSTIFY: a344ffa6 +1 once-init run table and atomic run ids
-facade=90708
+# 2026-12-31 B6-08 DAG 取消下探：节点 request id、取消 hook 与运行节点
+#   即时终态使 facade 90708 -> 90760（+52）。
+# RATCHET-JUSTIFY: a1bf1c07 +52 propagate DAG cancel to running nodes
+facade=90760
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
