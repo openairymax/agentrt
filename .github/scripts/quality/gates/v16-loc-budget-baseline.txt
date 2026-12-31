@@ -1743,7 +1743,10 @@
 # 2026-12-31 B6-09 重审轮次回收（atoms db6c83a1）：重审前将上一轮任务置为终态并释放槽，
 #   core 79634 -> 79644（+10）。
 # RATCHET-JUSTIFY: db6c83a1 +10 retire previous review tasks before re-review
-core=79644
+# 2026-12-31 B6-09 复杂度收敛（atoms 8a695e67）：拆分 MAC 重复 id 预检辅助函数，
+#   core 79644 -> 79650（+6）。
+# RATCHET-JUSTIFY: 8a695e67 +6 split MAC duplicate precheck helper
+core=79650
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
@@ -2151,7 +2154,10 @@ core=79644
 #   满槽回收最早终态图、request id 命名空间化，并收敛取消与回收辅助函数，
 #   facade 90760 -> 90780（+20）。
 # RATCHET-JUSTIFY: 9c5d2549 +20 recycle DAG slots and namespace node request ids
-facade=90780
+# 2026-12-31 B6-08 复杂度收敛（daemons 7295e611）：抽取 invoke 载荷构造与取消断言辅助函数，
+#   facade 90780 -> 90788（+8）。
+# RATCHET-JUSTIFY: 7295e611 +8 extract invoke payload and cancel test helpers
+facade=90788
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
