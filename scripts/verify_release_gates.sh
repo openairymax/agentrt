@@ -820,7 +820,7 @@ fi
 
 section "P" "B4 构建收口（corekern include 面 + CLI 零内核机制）"
 
-_whitelist="$ROOT/link-whitelist.txt"
+_whitelist="$ROOT/cmake/link-whitelist.txt"
 
 # link-whitelist.txt 为 B4 的判据输入，随仓入库：缺失即判红，不再降级跳过。
 if [ ! -f "$_whitelist" ]; then
@@ -2168,7 +2168,7 @@ fi
 # AF2（V13.5）：supervisor_d 独立 target 且链接允许集为空——监管者零项目内库
 # 链接，白名单条目存在（linkgate 的空值条目即 fail-closed 机器判据）。
 _af2_bad=""
-_wh="$ROOT/link-whitelist.txt"
+_wh="$ROOT/cmake/link-whitelist.txt"
 # 白名单随仓入库：缺失即无输入，空允许集判据直接判红。
 if [ -f "$_wh" ]; then
     grep -q '^supervisor_d:$' "$_wh" || _af2_bad="$_af2_bad 空允许集条目缺失"
@@ -2241,7 +2241,11 @@ section "AG" "DT-12 版本一致性（VERSION 唯一权威；源码/CMake/工作
 # （tools/scripts/ci/quality/gates/version-consistency-check.sh）保持一致：
 # 同一 7 宏集合、同型正则。本组为 agentrt 独立仓的自足判据——不依赖伞仓
 # tools/，故可随 ctest 在 Linux/macOS/Windows 三端直跑。
-_ag_ver="$ROOT/VERSION"
+_ag_ver=""
+for _ag_c in "${AIRY_RT_VERSION_FILE:-}" "$ROOT/../VERSION" "$ROOT/agent-workload/VERSION" "$ROOT/VERSION"; do
+    if [ -s "$_ag_c" ]; then _ag_ver="$_ag_c"; break; fi
+done
+[ -n "$_ag_ver" ] || _ag_ver="$ROOT/../VERSION"
 _ag_ssot="$ROOT/commons/include/airyrt_version.h"
 _ag_macros='AIRYRT_VERSION|AIRY_VERSION_STRING|AIRY_VERSION_MAJOR|AIRY_VERSION_MINOR|AIRY_VERSION_PATCH|GATEWAY_VERSION|AIRY_CLI_VERSION'
 
@@ -2508,7 +2512,11 @@ fi
 
 section "VD" "版本自证：install.sh / install.ps1 / latest 启动器兜底版本与 VERSION 一致"
 
-_vd_ver="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || true)"
+_vd_src=""
+for _vd_c in "${AIRY_RT_VERSION_FILE:-}" "$ROOT/../VERSION" "$ROOT/agent-workload/VERSION" "$ROOT/VERSION"; do
+    if [ -s "$_vd_c" ]; then _vd_src="$_vd_c"; break; fi
+done
+_vd_ver="$(tr -d '[:space:]' < "${_vd_src:-$ROOT/../VERSION}" 2>/dev/null || true)"
 _vd_fb="$(sed -n 's/^AIRY_VERSION="\${AIRY_VERSION:-\(v[0-9][0-9.]*\)}"$/\1/p' "$INSTALL" 2>/dev/null | head -1)"
 if [ -z "$_vd_ver" ]; then
     skip "VD0 VERSION 文件缺失，版本自证跳过"

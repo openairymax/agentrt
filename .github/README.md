@@ -31,11 +31,30 @@ AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动
 
 ```
 .github/
-├── workflows/   # 流水线编排：触发条件 × 任务拓扑
-├── actions/     # 可复用的复合动作（门禁与发布共用）
-├── scripts/     # 流水线引用的长逻辑脚本
-└── docker/      # 交叉编译工具链镜像（钉版，qemu 腿使用）
+├── workflows/              # 流水线编排：触发条件 × 任务拓扑
+├── actions/                # 可复用的复合动作（门禁与发布共用）
+├── scripts/                # 流水线引用的长逻辑脚本
+├── docker/                 # 交叉编译工具链镜像（钉版，qemu 腿使用）
+├── g1-symbol-baseline.txt  # 公开符号基线（Gate 26 判据输入，SSoT）
+└── README.md               # 本目录唯一的模块说明文档
 ```
+
+本目录除 `.github/README.md` 外不存放散落说明文档；门禁判据输入（
+`g1-symbol-baseline.txt` 与本目录下的 `degraded-gates.txt` /
+`required-jobs.yml` / `test-parity-*.txt`）是配置数据，不是文档。
+层界白名单位于 `cmake/link-whitelist.txt`，与 `cmake/airy_linkgate.cmake`
+同目录维护。
+
+### 版本与发布正文来源
+
+- **版本真源**：`agent-workload/VERSION`（伞仓根）。本地伞仓构建经
+  `../VERSION` 解析；agentrt 独立检出时由 `lf-gate-fixture` 的
+  `agent_workload_sha` pin 触发 `scripts/materialize-version.sh` 物化
+  `agent-workload/VERSION`，缺失 fail-closed。
+- **发布正文**：不再维护仓库根 `CHANGELOG.md`。发布 tag 须为 annotated tag，
+  注释正文携带 `## 概述` / `## 说明` / `## 其他` 三段；发布链由
+  `scripts/extract-release-notes.sh` 从 tag 注释抽取，已发布版本回退
+  `latest/manifest.stable.json` 的 `releases.<version>.notes`。
 
 ### 自动化一览
 
@@ -89,8 +108,9 @@ AgentRT 的每一次提交与每一个版本发布都由这里的流水线驱动
 
 ## 一个版本是怎么发布的
 
-1. 维护者打出版本 tag（如 `v0.1.15`）——**tag 仅在真正创建发行版时打**
-  （tag 经同步通道单向分发到各公开托管平台，避免无效冗余 tag）；
+1. 维护者打出版本 annotated tag（如 `v0.1.15`）——**tag 仅在真正创建发行版时打**
+  （tag 经同步通道单向分发到各公开托管平台，避免无效冗余 tag）；tag 注释正文
+  即公开发布说明，须满足三段式与行数契约，发布预检会先行校验；
 2. Release 流水线并行构建全平台产物，打包为**自包含**安装包；
 3. 在干净环境（Linux 容器 / macOS 宿主机）按普通用户流程离线安装、启动完整
    daemon 群并做端到端冒烟，覆盖升级与回滚路径；

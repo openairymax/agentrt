@@ -73,16 +73,6 @@ jobs:
           submodules: false
           fetch-depth: 1
 
-      # 发行正文的公开面契约在推送期就校验，而不是等到打 tag 才由发布
-      # 装箱发现；正文 SSoT 是 CHANGELOG.md 的 release-notes 块，判定逻辑
-      # 与发布侧同源（.github/scripts/extract-release-notes.sh +
-      # check-release-notes.sh）。
-      - name: Check release notes
-        run: |
-          ver="$(tr -d ' \r\n' < VERSION)"
-          bash .github/scripts/extract-release-notes.sh "${ver}" CHANGELOG.md dist/notes.txt
-          bash .github/scripts/check-release-notes.sh dist/notes.txt
-
       # 数据集完整性：agentrt 为 workflow 宿主仓，其 6 个叶子子模块
       # （atoms/commons/daemons/gateway/heapstore/protocols，SHA 由
       # agentrt 树 gitlink 钉定）是本作业的源码底料——门禁
@@ -844,7 +834,7 @@ jobs:
             build-essential cmake libsqlite3-dev libcjson-dev \
             libcurl4-openssl-dev libssl-dev zlib1g-dev libzstd-dev
 
-      # standalone 判据是 AGENTRT_ROOT/commons/CMakeLists.txt 与 VERSION：
+      # standalone 判据是 AGENTRT_ROOT/commons/CMakeLists.txt 与 agent-workload/VERSION：
       # AGENTRT_ROOT 必须直接指向 agentrt 仓根（初始化过叶子的工作区），
       # 不是它的父目录。构建树落 runner 临时区，与源码区彻底分离。
       - name: Configure cognition (standalone)

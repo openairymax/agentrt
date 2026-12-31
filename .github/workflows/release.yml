@@ -49,9 +49,9 @@ concurrency:
 jobs:
   # 发布正文契约前置：正文结构只在装配段校验（release-package.yml 的
   # Generate release notes），失败点排在九平台构建之后。契约违规要等
-  # 矩阵跑完才暴露（tag run 45238559586 已为坏正文启动全矩阵，
-  # Quality Gates 45239752727 判红即该违规）。本作业只读检出，复用同一个
-  # check-release-notes.sh（判定实现单点，不复制规则），秒级失败。
+  # 矩阵跑完才暴露。本作业只读检出，复用同一个 check-release-notes.sh
+  # （判定实现单点，不复制规则），秒级失败。正文取自 annotated tag 注释，
+  # 已发布版本回退 manifest notes；仓内不再保留 CHANGELOG.md。
   preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -74,7 +74,7 @@ jobs:
 
       - name: Assert release notes contract
         run: |
-          bash .github/scripts/extract-release-notes.sh "${VERSION}" CHANGELOG.md dist/notes.txt
+          bash .github/scripts/extract-release-notes.sh "${VERSION}" tag dist/notes.txt
           bash .github/scripts/check-release-notes.sh dist/notes.txt
 
   build:

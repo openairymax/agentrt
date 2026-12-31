@@ -4,8 +4,8 @@
 #
 # 发布正文的公开面契约（R30）：三段固定骨架（概述/说明/其他），概述段写
 # 版本与日期，说明段不超过 3 行、其他段不超过 3 行，全文不超过 12 行。
-# 这里是该契约的唯一实现：发布装箱（release-package）与常规推送
-# （quality-gate）都调用本脚本，避免两处各写一份判断后逐渐分叉。
+# 这里是该契约的唯一实现：发布预检与装箱（release-package）都调用本脚本，
+# 避免多处各写一份判断后逐渐分叉。
 #
 # 用法：check-release-notes.sh <notes-file>
 set -euo pipefail
@@ -16,7 +16,7 @@ if [ -z "$file" ]; then
     exit 2
 fi
 if [ ! -f "$file" ]; then
-    echo "::error::缺发布说明 ${file}（发布正文须由 CHANGELOG.md 抽取）"
+    echo "::error::缺发布说明 ${file}（发布正文须由 annotated tag 或 manifest notes 抽取）"
     exit 1
 fi
 
