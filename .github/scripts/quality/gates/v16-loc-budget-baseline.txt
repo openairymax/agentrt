@@ -2113,7 +2113,10 @@ core=79593
 # 2026-12-31 B7-06 语义缓存 token 去重（daemons 3987fc46）：长度比改用去重词
 #   数，拆行后 +1 有效行，facade 90557 -> 90558。
 # RATCHET-JUSTIFY: 3987fc46 +1 dedupe semantic cache tokens
-facade=90558
+# 2026-12-31 B6-13 流缓冲 OOM 态（daemons 99ad2f36）：初始化、推送与
+#   reasoning 追加补 OOM 检查及残留态防御，facade 90558 -> 90584（+26）。
+# RATCHET-JUSTIFY: 99ad2f36 +26 guard stream OOM states
+facade=90584
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
