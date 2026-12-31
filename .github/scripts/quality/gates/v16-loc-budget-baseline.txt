@@ -1753,7 +1753,7 @@
 # 2026-12-31 日志惰性初始化竞态修复（commons c4854b64）：log_init/log_cleanup
 # 加进程级串行锁并补八线程并发回归测试，core 79930 -> 79952（+22）。
 # RATCHET-JUSTIFY: c4854b64 +22 serialize logger lazy initialization
-core=79902
+core=79901
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
