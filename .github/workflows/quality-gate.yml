@@ -566,6 +566,11 @@ jobs:
       - name: Required job inventory
         run: python3 .github/scripts/checks/check-job-inventory.py
 
+      - name: Test liveness (no zero-case or tautological tests)
+        run: |
+          python3 .github/scripts/checks/test-liveness-check.py --selftest
+          python3 .github/scripts/checks/test-liveness-check.py .
+
       # 跨平台变量定界：`$name` 紧跟中文标点时，macOS bash 3.2 会把后续字节
       # 并进变量名（set -u 下直接中止）、PowerShell 会把 CJK 当变量名的一部分。
       # 两种都只在非开发平台上暴露，故由闸门逐字节扫描；先自检闸门本身。
