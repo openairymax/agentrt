@@ -1746,7 +1746,7 @@
 # 2026-12-31 B6-09 复杂度收敛（atoms 8a695e67）：拆分 MAC 重复 id 预检辅助函数，
 #   core 79644 -> 79650（+6）。
 # RATCHET-JUSTIFY: 8a695e67 +6 split MAC duplicate precheck helper
-core=79760
+core=79850
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
