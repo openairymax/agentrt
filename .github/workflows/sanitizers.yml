@@ -1,4 +1,4 @@
-name: Sanitizers (ASan/UBSan/TSan)
+name: Sanitizers (ASan/LSan/UBSan/TSan)
 
 # AddressSanitizer / LeakSanitizer / UndefinedBehavior Sanitizer 内存与
 # 未定义行为门禁。覆盖范围——commons + gateway + atoms/corekern，为依赖
@@ -192,6 +192,89 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: bash .github/scripts/reports/ci-debug-dump.sh "sanitizer ctest" "/tmp/sanitizer-ctest.log"
+
+  lsan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      BUILD_DIR: ../build-lsan
+      ASAN_OPTIONS: halt_on_error=1:detect_leaks=1:allocator_may_return_null=1
+      LSAN_OPTIONS: print_suppressions=1
+      LSAN_TARGETS: >-
+        test_sched_test_feedback test_sched_test_state test_notify_test_notify_service
+      LSAN_CTEST_RE: >-
+        sched_d_test_feedback|sched_d_test_state|notify_d_test_notify_service
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          submodules: false
+          fetch-depth: 1
+      - name: Init submodules (targeted)
+        uses: ./.github/actions/lf-init-deps
+        with:
+          groups: agent-workload
+          gh_token: ${{ secrets.GH_TOKEN }}
+      - name: Fetch cross-repo gate fixtures (products)
+        uses: ./.github/actions/lf-gate-fixture
+        with:
+          gh_token: ${{ secrets.GH_TOKEN }}
+          legs: products
+      - name: Install build dependencies
+        run: |
+          sudo bash .github/scripts/bootstrap/apt-update.sh
+          sudo bash .github/scripts/bootstrap/apt-install.sh -y --no-install-recommends \
+            build-essential cmake ninja-build \
+            libsqlite3-dev libcjson-dev libcurl4-openssl-dev \
+            libssl-dev zlib1g-dev libzstd-dev \
+            libmicrohttpd-dev libwebsockets-dev libevent-dev \
+            python3
+      - name: Configure (ENABLE_SANITIZERS=ON, BUILD_TESTS=ON)
+        run: |
+          set +e
+          cmake -S . -B ${{ env.BUILD_DIR }} \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_TESTS=ON \
+            -DENABLE_SANITIZERS=ON \
+            -DAIRY_BUILD_ALL=ON \
+            > /tmp/lsan-configure.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "::error::lsan configure FAILED rc=$rc"
+            tail -n 40 /tmp/lsan-configure.log | sed 's/^/::error::  /'
+            exit $rc
+          fi
+          tail -n 5 /tmp/lsan-configure.log
+      - name: Build (LSan instrumented leak subset)
+        run: |
+          set +e
+          # shellcheck disable=SC2086
+          cmake --build ${{ env.BUILD_DIR }} --parallel "$(nproc)" \
+            --target ${{ env.LSAN_TARGETS }} > /tmp/lsan-build.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            echo "::error::lsan build FAILED rc=$rc"
+            tail -n 30 /tmp/lsan-build.log | sed 's/^/::error::  /'
+            exit $rc
+          fi
+          tail -n 5 /tmp/lsan-build.log
+      # 抑制表随 ecosystem 策略仓寄宿，每条条目旁的注释即登记理由；
+      # 泄漏判据 fail-closed：任何未抑制泄漏或工具缺失都判红。
+      - name: Run LSan leak tests (ctest, HOME isolated)
+        run: |
+          set +e
+          bash scripts/gate_home_isolate.sh run --leg tests \
+            --verdict-dir "${RUNNER_TEMP}/airy-gate-a4-lsan" -- \
+            bash .github/scripts/pipeline/run-ctest.sh --tag lsan --timeout 300 \
+              --regex '${{ env.LSAN_CTEST_RE }}' --log /tmp/lsan-ctest.log
+          rc=$?
+          if [ $rc -eq 0 ]; then
+            tail -n 4 /tmp/lsan-ctest.log
+            exit 0
+          fi
+          grep -E 'ERROR: LeakSanitizer|SUMMARY: AddressSanitizer|::error::A-4' \
+            /tmp/lsan-ctest.log | head -60 | sed 's/^/::error::  /'
+          exit $rc
 
   tsan:
     runs-on: ubuntu-24.04

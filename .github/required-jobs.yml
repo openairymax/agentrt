@@ -91,6 +91,7 @@ workflows:
     - publish
   sanitizers.yml:
     - asan-ubsan
+    - lsan
     - tsan
   sync-mirror.yml:
     - sync
