@@ -224,7 +224,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airy-rust-build
         run: |
-          [ -f LICENSE ] || { echo "::error::ecosystem LICENSE missing"; exit 1; }
+          [ -f ../../LICENSE ] || { echo "::error::ecosystem LICENSE missing"; exit 1; }
           log="$RUNNER_TEMP/cargo-ecosystem-rust.log"
           if ! cargo test --workspace > "$log" 2>&1; then
             tail -120 "$log" || true
