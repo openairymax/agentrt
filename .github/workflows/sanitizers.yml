@@ -67,7 +67,7 @@ jobs:
         test_rpc_handler test_gateway_auth
         test_kernel_state test_corekern test_memory_engine test_oom_handler
         test_sched_test_feedback test_sched_test_state test_sched_test_dag
-        test_notify_notify_service test_llm_test_service_reload
+        test_notify_test_notify_service test_llm_test_service_reload
         test_tool_test_plugin_ref
       # ctest 名称子集，与上面的目标一一对应（commons 执行器注册名带
       # commons_test_ 前缀，其余注册名即测试名）。
