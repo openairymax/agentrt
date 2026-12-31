@@ -72,7 +72,9 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           submodules: false
-          fetch-depth: 1
+          # Gate 41 豁免复核回查真源仓该文件最后一次改动提交的机器标签；
+          # 深度 1 只剩 HEAD，会把合法豁免整体判为无标签。取全量提交图。
+          fetch-depth: 0
 
       # 数据集完整性：agentrt 为 workflow 宿主仓，其 6 个叶子子模块
       # （atoms/commons/daemons/gateway/heapstore/protocols，SHA 由
