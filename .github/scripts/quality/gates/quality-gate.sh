@@ -815,7 +815,7 @@ gate_stub_scan() {
     local rt_base="${SCRIPT_DIR}/route-inventory-baseline.txt"
     local rt_docs="${PROJECT_ROOT}/docs/docs-workload"
     if [ -f "$rt_script" ] && [ -f "$rt_base" ] && [ -d "$rt_docs" ]; then
-        if python3 "$rt_script" --agentrt "$AGENTRT" \
+        if python3 "$rt_script" --agentrt "$AGENTRT_SRC" \
                 --workload "${PROJECT_ROOT}/agent-workload" \
                 --docs-root "$rt_docs" --baseline "$rt_base"; then
             check_gate "RouteInventory" 0
