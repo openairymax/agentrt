@@ -4,7 +4,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-# 脚本位于 tools/scripts/ci/quality/gates/ — 需向上 5 级到达伞仓根
+# 真源位于本仓 .github/scripts/ci/quality/gates/，数据集装配时覆盖到
+# tools/scripts/ci/quality/gates/ 兼容位 — 调用侧仍需向上 5 级到达伞仓根
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 # 伞仓 agent-workload/ 布局：agentrt 源码树（门禁编译/扫描目标）
 AGENTRT_SRC="${PROJECT_ROOT}/agent-workload/agentrt"

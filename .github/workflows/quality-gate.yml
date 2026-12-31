@@ -1,13 +1,14 @@
 name: Quality Gates
 
-# 伞仓 tools/scripts 下的 quality-gate 全量门禁编排器接入本发布平面。
-# 门禁脚本与 SSoT 数据位于伞仓（tools/docs/agent-workload），本作业
-# 按来源直取到临时区、组装出 quality-gate.sh 期望的 PROJECT_ROOT
-# 布局后运行，不递归 clone 伞仓子模块图。
+# 本仓 .github/scripts 下的 quality-gate 全量门禁编排器接入本发布平面。
+# 门禁脚本真源在本仓 .github/scripts，SSoT 数据来自伞仓
+# （tools/docs/agent-workload）；本作业按来源直取到临时区、组装出
+# quality-gate.sh 期望的 PROJECT_ROOT 布局后运行，并把本仓脚本覆盖到
+# 数据集 tools/scripts 兼容位，不递归 clone 伞仓子模块图。
 #
 # 门禁清单不在本文件复制：编排器与全部门禁的权威定义在
-# tools/scripts/ci/quality/gates/quality-gate.sh。此处曾手抄一份门数写死的
-# 编号—名称对照表，门禁增补只落在 tools 侧，副本随即失真——step 名与实际
+# .github/scripts/ci/quality/gates/quality-gate.sh。此处曾手抄一份门数写死的
+# 编号—名称对照表，门禁增补只落在编排器侧，副本随即失真——step 名与实际
 # 门数不符，判红时连「红在哪一门」都要回编排器反查。故本文件只按路径
 # 引用编排器，不复述门数与门名。
 # 双副本 = 漏改 = 视图与事实分叉（与本仓 SHA 单点同一纪律）。
@@ -24,7 +25,7 @@ name: Quality Gates
 #
 # 纯文档变更跳过；同一 ref 的并发运行自动取消；构建树外化到 runner
 # temp，不落源码区。
-# 账本注记：门禁脚本与 LOC 账本 pin 都在伞仓 tools 侧。业务批一旦让
+# 账本注记：门禁脚本真源在本仓 .github，LOC 账本 pin 在伞仓 tools/docs 侧。业务批一旦让
 # facade/core/cupolas 或单守护进程行数增长，须先在 tools 提交 pin 与
 # RATCHET-JUSTIFY，再推本仓；空提交不会重新入闸（paths-ignore 下零文件
 # 变更的推送被跳过），重跑须带真实变更或走 workflow_dispatch。
