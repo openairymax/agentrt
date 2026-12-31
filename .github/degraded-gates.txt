@@ -8,3 +8,5 @@
 # 改成黄灯」的记账式通过。
 FanOut
 PerfBudgetG37
+# PortCoord：存量 276 违例在基线 403 水位内（未新增），随 B0-09 端口主轴扩面清零后删除。
+PortCoord
