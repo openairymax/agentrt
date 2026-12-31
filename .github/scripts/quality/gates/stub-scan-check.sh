@@ -81,6 +81,21 @@ for prod in "${PROD_DIRS[@]}"; do
     fi
 done
 
+SEMANTIC_SCAN="${SCRIPT_DIR}/stub-semantic-scan.py"
+SEMANTIC_BASE="${SCRIPT_DIR}/stub-semantic-baseline.txt"
+if [ ! -f "$SEMANTIC_SCAN" ] || [ ! -f "$SEMANTIC_BASE" ]; then
+    log_err "semantic stub scanner or baseline missing"
+    exit 2
+fi
+if ! python3 "$SEMANTIC_SCAN" --selftest >/dev/null; then
+    log_err "semantic stub scanner selftest failed"
+    violations=$((violations + 1))
+fi
+if ! python3 "$SEMANTIC_SCAN" --agentrt "$AGENTRT" --products "$PRODUCTS_ROOT" \
+        --baseline "$SEMANTIC_BASE"; then
+    violations=$((violations + 1))
+fi
+
 section "0.1.21 G6 stub-scan gate"
 if [ "$violations" -eq 0 ]; then
     log_ok "no unfinished-work markers in production sources"
