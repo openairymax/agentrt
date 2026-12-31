@@ -244,7 +244,9 @@ inputs:
     # 的 REST 资源路由；tui gitlink 未变，AF1 双面一致判据不因本前推而变。
     # 7667d442：Rust SDK 叶仓 CI 补齐 run_stream 契约头拉取与 list_tools mock。
     # d32b3884：console 锁文件同步 agentrt-rs 0.1.21，修复 locked 门禁。
-    default: 'd32b3884f69308e8e81062f267dd90df38728f2e'
+    # aac5089c：tui build.rs 版本兜底路径随 VERSION 迁到伞仓根改为 ../../VERSION，
+    # Cargo.toml 注释同步；sdk 指针前推纳入该修正。
+    default: 'aac5089c84daf3ec6477374df954a7ffa4fe8a24'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -1266,9 +1268,7 @@ inputs:
     # 未知类别误报 PERMISSION_DENIED 的契约回归；构建输入同步到该修正。
     # 9196d58a：G24 拆出 cupolas_entitlements_export.c 使授权实现回到 500 行
     # 预算内，授权仲裁与导出/匹配语义不变；构建输入同步到该修正。
-    # aac5089c：tui build.rs 版本兜底路径随 VERSION 迁到伞仓根改为 ../../VERSION，
-    # Cargo.toml 注释同步；sdk 指针前推纳入该修正。
-    default: 'aac5089c84daf3ec6477374df954a7ffa4fe8a24'
+    default: '9196d58a571735f7ce6450b91387b5f40a46cc4e'
   agent_workload_sha:
     description: >-
       agent-workload 伞仓锁定 commit：仅用于从伞仓根 VERSION 物化版本真源
