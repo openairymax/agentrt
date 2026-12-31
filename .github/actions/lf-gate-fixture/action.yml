@@ -246,7 +246,9 @@ inputs:
     # d32b3884：console 锁文件同步 agentrt-rs 0.1.21，修复 locked 门禁。
     # aac5089c：tui build.rs 版本兜底路径随 VERSION 迁到伞仓根改为 ../../VERSION，
     # Cargo.toml 注释同步；sdk 指针前推纳入该修正。
-    default: 'aac5089c84daf3ec6477374df954a7ffa4fe8a24'
+    # e2aa74d1：desktop 前端端点对齐端口 SSoT、docker 网关配置对齐，构建输入
+    # 同步到该修正。
+    default: 'e2aa74d158e39f07fa967835e0309cc9d3d0fcd3'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -840,7 +842,9 @@ inputs:
     # 605eda2e：daemons 6436942a 移除网关健康判定对协议目录的误用后 facade
     # 实测回落，G42 要求同步下压 pin（90540 -> 90534），判据其余零差异。
     # 33485ebb：tools 移除已迁移到 agentrt 的 CI/门禁脚本后同步伞仓 gitlink pin。
-    default: '33485ebb9e69114a586e3d5d3e659246089e81b8'
+    # e1999178：容器入口与 compose/Helm 清单对齐端口 SSoT（2027/2028）及
+    # 0.1.21 版本 tag，构建输入同步到该修正。
+    default: 'e199917810e6ca480a41de70efc73a988cde3e8e'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
@@ -1277,7 +1281,7 @@ inputs:
       agent-workload 伞仓锁定 commit：仅用于从伞仓根 VERSION 物化版本真源
       （版本 SSoT 已迁出 agentrt 根，独立检出时按本 pin 取同源版本文件）。
     required: false
-    default: 'ce3adf9d0598d8b4376e6dc35b78cf81fdde3db5'
+    default: '8f2a4f08a14147780e2f70a042c0945cf1a1d728'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
