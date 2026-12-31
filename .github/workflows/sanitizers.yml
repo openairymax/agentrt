@@ -201,7 +201,7 @@ jobs:
       TSAN_OPTIONS: halt_on_error=1:history_size=7:second_deadlock_stack=1:detect_deadlocks=1
       TSAN_TARGETS: >-
         test_sched_test_feedback test_sched_test_state test_sched_test_dag
-        test_notify_notify_service test_llm_test_service_reload
+        test_notify_test_notify_service test_llm_test_service_reload
         test_tool_test_plugin_ref
       TSAN_CTEST_RE: >-
         ^(sched_d_test_feedback|sched_d_test_state|sched_d_test_dag|notify_d_test_notify_service|llm_d_test_service_reload|tool_d_test_plugin_ref)$
