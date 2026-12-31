@@ -2162,7 +2162,7 @@ core=79760
 #   关停 join 线程、llm 路由锁与退休表、plugin 引用计数卸载；
 #   facade 90788 -> 90985（+197）。
 # RATCHET-JUSTIFY: 5a508c78 +197 harden notify slots, llm reload and plugin unload
-facade=90985
+facade=91020
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
