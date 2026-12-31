@@ -798,6 +798,22 @@ gate_stub_scan() {
         log_warn "platform branch ledger script absent"
         check_gate "PlatformBranchLedger" 2
     fi
+
+    local rt_script="${SCRIPT_DIR}/route-inventory-check.py"
+    local rt_base="${SCRIPT_DIR}/route-inventory-baseline.txt"
+    local rt_docs="${PROJECT_ROOT}/docs/docs-workload"
+    if [ -f "$rt_script" ] && [ -f "$rt_base" ] && [ -d "$rt_docs" ]; then
+        if python3 "$rt_script" --agentrt "$AGENTRT" \
+                --workload "${PROJECT_ROOT}/agent-workload" \
+                --docs-root "$rt_docs" --baseline "$rt_base"; then
+            check_gate "RouteInventory" 0
+        else
+            check_gate "RouteInventory" 1
+        fi
+    else
+        log_warn "route inventory gate preconditions absent"
+        check_gate "RouteInventory" 2
+    fi
 }
 
 # ============================================================================
