@@ -1275,7 +1275,8 @@ inputs:
     # 预算内，授权仲裁与导出/匹配语义不变；构建输入同步到该修正。
     # e01cac83：独立产品 CMake 统一经 agentrt/cmake/version.cmake 解析伞仓
     # VERSION，修复版本 SSoT 迁移后 standalone 配置失败；构建输入同步到该修正。
-    default: 'e01cac83f86da3bc7a5b15b7ffd5457348557cc8'
+    # 79fe9f4d：cupolas 授权书单测对齐空签名 fail-closed 载入契约。
+    default: '79fe9f4dfa7f9de0ecb070fa8406c4a2e8ddfca9'
   agent_workload_sha:
     description: >-
       agent-workload 伞仓锁定 commit：仅用于从伞仓根 VERSION 物化版本真源
