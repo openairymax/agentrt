@@ -1026,7 +1026,10 @@ jobs:
       - name: Install smoke (binary zip)
         shell: pwsh
         run: |
-          $ver = (Get-Content VERSION).Trim()
+          $verFile = @("agent-workload\VERSION", "..\VERSION", "VERSION") |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $verFile) { throw "VERSION SSoT missing (agent-workload\VERSION)" }
+          $ver = (Get-Content $verFile).Trim()
           $stage = Join-Path $env:RUNNER_TEMP "smoke-stage"
           $pkgDir = Join-Path $env:RUNNER_TEMP "smoke-pkg\agentrt-$ver"
           $zip = Join-Path $env:RUNNER_TEMP "agentrt-$ver.zip"
@@ -1036,7 +1039,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "cmake --install failed" }
           New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
           Copy-Item "$stage\*" $pkgDir -Recurse -Force
-          Copy-Item VERSION $pkgDir -Force
+          Copy-Item $verFile $pkgDir\VERSION -Force
           # 与发行包同形：release-build 打包会把 _tools 的配置模板随包分发，
           # 安装器据此部署 cupolas 规则面。此处若不复刻，安装腿的 config 面
           # 与发行形态分叉，规则部署链就失去唯一实证。

@@ -81,19 +81,21 @@ jobs:
           fetch-depth: 1
           submodules: false
 
-      - name: "Resolve product version (SSoT: VERSION file)"
+      - name: "Resolve product version (SSoT: workload VERSION file)"
         env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
           INPUT_VERSION: ${{ github.event.inputs.version || github.event.client_payload.version }}
           EVENT_NAME: ${{ github.event_name }}
           RUN_TAG: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
+          bash .github/scripts/materialize-version.sh
           if [ -n "${INPUT_VERSION}" ]; then
             VERSION="${INPUT_VERSION}"
           elif [ "${EVENT_NAME}" = "workflow_run" ] && printf '%s' "${RUN_TAG}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([a-z0-9]+)?$'; then
             VERSION="${RUN_TAG}"
           else
-            VERSION="v$(tr -d '[:space:]' < VERSION)"
+            VERSION="v$(tr -d '[:space:]' < agent-workload/VERSION)"
           fi
           if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([a-z0-9]+)?$'; then
             echo "::error::版本格式非法：${VERSION}（期望 vX.Y.Z）" >&2

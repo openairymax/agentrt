@@ -269,6 +269,8 @@ if [ "$want_layout" = true ]; then
   done
 fi
 
+bash .github/scripts/materialize-version.sh || rc=1
+
 echo "--- submodule status ---"
 git submodule status --recursive | sed 's/^/  /' | head -80
 exit "$rc"

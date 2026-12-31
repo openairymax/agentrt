@@ -91,8 +91,13 @@ runs:
         # 版本 SSoT 随包落地：解包即用态无 install.env，启动器以包根 VERSION
         # 自述版本；缺失即包无法自证版本 → fail-closed。与 tools 侧
         # lib-package.sh 同语义（离线整包构建路径），双实现不得分叉。
-        cp -f ./VERSION "${PKG_DIR}/VERSION" \
-          || { echo "::error::版本 SSoT（仓库根 VERSION）缺失，包不完整"; exit 1; }
+        _ver_src=""
+        for _cand in "${AIRY_RT_VERSION_FILE:-}" "./../VERSION" "./agent-workload/VERSION" "./VERSION"; do
+          if [ -n "$_cand" ] && [ -f "$_cand" ]; then _ver_src="$_cand"; break; fi
+        done
+        [ -n "$_ver_src" ] || { echo "::error::版本 SSoT（agent-workload/VERSION）缺失，包不完整"; exit 1; }
+        cp -f "$_ver_src" "${PKG_DIR}/VERSION" \
+          || { echo "::error::版本 SSoT 复制失败：${_ver_src}"; exit 1; }
         # 构建身份随包（A-1）：release.env 由安装器在安装期生成，CI 的
         # run/attempt/提交 安装期不可得；构建期把身份落 share/agentrt/
         # build.env，安装器并入 release.env，运行时 airy_build_id() 据此

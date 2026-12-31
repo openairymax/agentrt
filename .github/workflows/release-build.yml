@@ -184,7 +184,7 @@ jobs:
               export CC_riscv64gc_unknown_linux_gnu="$TC/root/usr/bin/riscv64-linux-gnu-gcc"
               export AR_riscv64gc_unknown_linux_gnu="$TC/root/usr/bin/riscv64-linux-gnu-ar"
               export CFLAGS_riscv64gc_unknown_linux_gnu="--sysroot=$TC/root -I$TC/root/usr/riscv64-linux-gnu/include -I$TC/sysroot/usr/include -I$TC/sysroot/usr/include/riscv64-linux-gnu"
-              export AIRY_RT_VERSION_FILE=/src/VERSION
+              export AIRY_RT_VERSION_FILE=/src/agent-workload/VERSION
               export AGENTRT_RS_RUN_STREAM_H=/src/commons/include/airy_run_stream.h
               export CARGO_TARGET_DIR=/tmp/tui-target-riscv
               (cd agent-workload/sdk/tui && cargo build --release --target riscv64gc-unknown-linux-gnu) \
@@ -642,10 +642,11 @@ jobs:
       - name: Build TUI + copy Python runtime
         shell: pwsh
         env:
-          # agentrt-rs/build.rs 依赖 airy_run_stream.h、tui/build.rs 依赖 VERSION：
-          # Windows 布局下两者默认相对路径均找不到，显式注入 checkout 直布局路径。
+          # agentrt-rs/build.rs 依赖 airy_run_stream.h、tui/build.rs 依赖
+          # agent-workload/VERSION：Windows 布局下两者默认相对路径均找不到，
+          # 显式注入物化 sibling 路径。
           AGENTRT_RS_RUN_STREAM_H: ${{ github.workspace }}/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ github.workspace }}/VERSION
+          AIRY_RT_VERSION_FILE: ${{ github.workspace }}/agent-workload/VERSION
         run: |
           $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
           $env:CARGO_TARGET_DIR = "$env:RUNNER_TEMP\tui-target"
@@ -691,7 +692,7 @@ jobs:
           }
           # 版本 SSoT 随包落地（与 tar.gz 腿同语义）：解包态无 install.env，
           # 启动器以包根 VERSION 自述版本。缺失即包无法自证版本。
-          Copy-Item -Path "VERSION" -Destination "$pkgDir\VERSION" -Force
+          Copy-Item -Path "agent-workload\VERSION" -Destination "$pkgDir\VERSION" -Force
           # 构建身份随包（A-1）：与 lf-package 同语义，安装期并入安装清单。
           $sha12 = (git rev-parse --short=12 HEAD).Trim()
           New-Item -ItemType Directory -Path "$pkgDir\share\agentrt" -Force | Out-Null
@@ -825,7 +826,7 @@ jobs:
         shell: pwsh
         env:
           AGENTRT_RS_RUN_STREAM_H: ${{ github.workspace }}/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ github.workspace }}/VERSION
+          AIRY_RT_VERSION_FILE: ${{ github.workspace }}/agent-workload/VERSION
         run: |
           $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
           $env:CARGO_TARGET_DIR = "$env:RUNNER_TEMP\tui-target-x86"
@@ -871,7 +872,7 @@ jobs:
           }
           # 版本 SSoT 随包落地（与 tar.gz 腿同语义）：解包态无 install.env，
           # 启动器以包根 VERSION 自述版本。缺失即包无法自证版本。
-          Copy-Item -Path "VERSION" -Destination "$pkgDir\VERSION" -Force
+          Copy-Item -Path "agent-workload\VERSION" -Destination "$pkgDir\VERSION" -Force
           # 构建身份随包（A-1）：与 lf-package 同语义，安装期并入安装清单。
           $sha12 = (git rev-parse --short=12 HEAD).Trim()
           New-Item -ItemType Directory -Path "$pkgDir\share\agentrt" -Force | Out-Null

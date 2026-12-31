@@ -382,7 +382,8 @@ inputs:
     # 67950cfd：heapstore 2508697 的 trace 落盘去锁化把机制核推到实测 77166
     # （+51），本 pin 抬到同一数值并带上 RATCHET-JUSTIFY。不 bump 则 CI 仍按
     # core=77115 判超，本地绿而 CI 红。
-    # 10ac8d4e：link-whitelist.txt 改为本地策略输入，Gate 24/25 缺失时跳过。
+    # 10ac8d4e：link-whitelist.txt 改为本地策略输入，Gate 24/25 缺失时跳过
+    # （现已迁至 cmake/link-whitelist.txt 并随仓分发）。
     # f396cc92：跳过改记 WARN（专用退出码 4），不再按 PASS 记账。不 bump 则
     # CI 仍执行按 exit 3 判红的旧门禁，干净检出必红。
     # da372f84：产品件改名后的门禁跟随（编译锚点改用 LANGUAGE_POLICY_SRC_DIR /
@@ -392,7 +393,7 @@ inputs:
     # 符号基线缺失一律 exit 3 判红；同时带上 L-9/INV-10/facade 台账修正。
     # 不 bump 则 CI 仍跑「缺失即 WARN」的旧脚本，Gate 24/25/26 不落判。
     # 5134e97：Gate 24/25 移除「缺判据即跳过」的旁路，判据输入缺失按 exit 3
-    # 阻断；link-whitelist.txt 已随 agentrt 分发。
+    # 阻断；cmake/link-whitelist.txt 已随 agentrt 分发。
     # 7d24c4a：三账 pin 收敛（core 75489 / facade 78769 / cupolas 18996），
     # Gate 42 要求逐数对齐。不 bump 则 CI 仍按旧账判滞后。
     # 65b6d03：facade pin 78769 → 78818（+49，daemons fa50de2e 的流式
@@ -1265,7 +1266,15 @@ inputs:
     # 未知类别误报 PERMISSION_DENIED 的契约回归；构建输入同步到该修正。
     # 9196d58a：G24 拆出 cupolas_entitlements_export.c 使授权实现回到 500 行
     # 预算内，授权仲裁与导出/匹配语义不变；构建输入同步到该修正。
-    default: '9196d58a571735f7ce6450b91387b5f40a46cc4e'
+    # aac5089c：tui build.rs 版本兜底路径随 VERSION 迁到伞仓根改为 ../../VERSION，
+    # Cargo.toml 注释同步；sdk 指针前推纳入该修正。
+    default: 'aac5089c84daf3ec6477374df954a7ffa4fe8a24'
+  agent_workload_sha:
+    description: >-
+      agent-workload 伞仓锁定 commit：仅用于从伞仓根 VERSION 物化版本真源
+      （版本 SSoT 已迁出 agentrt 根，独立检出时按本 pin 取同源版本文件）。
+    required: false
+    default: 'ce3adf9d0598d8b4376e6dc35b78cf81fdde3db5'
   legs:
     description: >-
       取料腿选择（空格分隔：sdk tools products）。默认三腿全取；仅需产品件
@@ -1357,3 +1366,9 @@ runs:
         for _face in gateway-dispatch cupolas language-policy cognition canary; do
           test -f "agent-workload/products/${_face}/CMakeLists.txt"
         done
+
+    - name: Materialize workload VERSION single source
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh_token }}
+      run: bash .github/scripts/materialize-version.sh

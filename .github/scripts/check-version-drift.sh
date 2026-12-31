@@ -105,7 +105,11 @@ EOS
 [ "${1:-}" = "--selftest" ] && drift_selftest
 
 ROOT=$(CDPATH= cd -- "${1:-$(dirname -- "$0")/../..}" && pwd)
-VER_FILE="$ROOT/VERSION"
+VER_FILE=""
+for _cand in "${AIRY_RT_VERSION_FILE:-}" "$ROOT/VERSION" "$ROOT/../VERSION" "$ROOT/agent-workload/VERSION"; do
+    if [ -n "$_cand" ] && [ -f "$_cand" ]; then VER_FILE="$_cand"; break; fi
+done
+[ -n "$VER_FILE" ] || VER_FILE="$ROOT/../VERSION"
 SH_INSTALLER="$ROOT/scripts/install.sh"
 PS_INSTALLER="$ROOT/scripts/install.ps1"
 

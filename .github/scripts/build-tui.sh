@@ -12,7 +12,7 @@
 #   - tui 经共享协议客户端 agentrt-rs 通信，wire 常量由 agentrt-rs 的
 #     build.rs 从唯一 C 头 commons/include/airy_run_stream.h 生成，故
 #     tui 源码的同级目录必须存在 sdk-rust（path 依赖 ../sdk-rust）；
-#   - 版本 SSoT 为 agentrt/VERSION，经 AIRY_RT_VERSION_FILE 显式注入；
+#   - 版本 SSoT 为 agent-workload/VERSION，经 AIRY_RT_VERSION_FILE 显式注入；
 #   - CARGO_TARGET_DIR 指向 runner temp，源码树不落构建产物；
 #   - 失败契约：AIRY_TUI_FAIL_HARD=1（门禁产品腿）时任一缺件即中止，
 #     默认 0 保持降级（exit 0），仅供非产品载体（如 canary 腿）。
@@ -33,7 +33,13 @@ OUT="${2:?目标 bin 目录}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-export AIRY_RT_VERSION_FILE="${ROOT}/VERSION"
+if [ -z "${AIRY_RT_VERSION_FILE:-}" ] || [ ! -f "$AIRY_RT_VERSION_FILE" ]; then
+    AIRY_RT_VERSION_FILE=""
+    for _cand in "${ROOT}/../VERSION" "${ROOT}/agent-workload/VERSION" "${ROOT}/VERSION"; do
+        if [ -f "$_cand" ]; then AIRY_RT_VERSION_FILE="$_cand"; break; fi
+    done
+fi
+export AIRY_RT_VERSION_FILE
 [ -f "$AIRY_RT_VERSION_FILE" ] || { [ "$FAIL_HARD" = 1 ] && _fail "VERSION 文件缺失: $AIRY_RT_VERSION_FILE"; }
 
 RS_SRC="$(cd "$(dirname "$SRC")" && pwd)/sdk-rust"

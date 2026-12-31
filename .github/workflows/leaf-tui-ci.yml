@@ -4,7 +4,7 @@ name: Leaf TUI CI
 # Linux/macOS 两腿迁入本文件。取料不再按分支线各自 checkout，而是按伞仓
 # gitlink 链解析出的钉定快照取整棵树：sdk/tui 与 sdk/sdk-rust 邻接关系
 # 由 sdk 管理仓自身布局天然满足（path 依赖 ../sdk-rust），commons 头文件
-# 与 VERSION 取自同一快照的 agent-workload/agentrt。
+# 与 VERSION 取自同一快照的 agent-workload 根。
 #
 # 判据保持原貌：多字节字符边界、终端状态 panic 注入恢复与真实对话回放
 # （agent.run_stream v1 消费链）由两腿真实执行；Linux 腿额外跑 clippy
@@ -55,7 +55,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/VERSION
         run: cargo build --workspace
 
       - name: Clippy
@@ -63,7 +63,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/VERSION
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test
@@ -71,7 +71,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/VERSION
         run: cargo test --workspace -- --skip golden::bench::bench_p95_within_budget
 
       - name: Frame p95 benchmark (release)
@@ -79,7 +79,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/VERSION
         run: cargo test --workspace --release golden::bench::bench_p95_within_budget
 
   tui-macos:
@@ -105,7 +105,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/VERSION
         run: cargo build --workspace
 
       - name: Test
@@ -113,7 +113,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/VERSION
         run: cargo test --workspace -- --skip golden::bench::bench_p95_within_budget
 
       - name: Frame p95 benchmark (release)
@@ -121,5 +121,5 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/airymaxtui-build
           AGENTRT_RS_RUN_STREAM_H: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/agentrt/VERSION
+          AIRY_RT_VERSION_FILE: ${{ runner.temp }}/leaf/snap/agent-workload/VERSION
         run: cargo test --workspace --release golden::bench::bench_p95_within_budget
