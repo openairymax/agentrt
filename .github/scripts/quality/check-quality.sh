@@ -6,7 +6,7 @@
 #   本脚本不再自行实现任何检查（旧版内联 5.0/3.5/10 阈值、且调用了 jscpd/lizard
 #   并不存在的 --manager 选项），仅顺序调用二者并汇总退出码，消除双轨口径漂移。
 # 用法: check-quality.sh
-# 退出码: 0 = 全部通过；2 = 存在告警（无阻断）；1 = 存在阻断；3 = 环境错误
+# 退出码: 0 = 全部通过；2 = 告警或必需工具缺失（fail-closed）；1 = 存在阻断；3 = 环境错误
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -25,11 +25,19 @@ log_warn() { echo -e "${COLOR_YELLOW}[WARN]${COLOR_RESET}  $*"; }
 log_err()  { echo -e "${COLOR_RED}[ERR]${COLOR_RESET}   $*"; }
 section()  { echo -e "\n${COLOR_CYAN}═══ $1 ═══${COLOR_RESET}"; }
 
+require_tool() {
+    command -v "$1" >/dev/null 2>&1 || { log_err "missing required tool: $1"; return 1; }
+}
+
 main() {
-    local missing=0
+    local missing=0 tool missing_tool=0
     [ -f "$CX_GATE" ]  || { log_err "missing gate: ${CX_GATE}"; missing=1; }
     [ -f "$DUP_GATE" ] || { log_err "missing gate: ${DUP_GATE}"; missing=1; }
     [ "$missing" -eq 0 ] || return 3
+    for tool in python3 lizard cppcheck; do
+        require_tool "$tool" || missing_tool=1
+    done
+    [ "$missing_tool" -eq 0 ] || return 2
 
     local cx_rc=0 dup_rc=0
 
