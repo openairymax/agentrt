@@ -2116,7 +2116,10 @@ core=79593
 # 2026-12-31 B6-13 流缓冲 OOM 态（daemons 99ad2f36）：初始化、推送与
 #   reasoning 追加补 OOM 检查及残留态防御，facade 90558 -> 90584（+26）。
 # RATCHET-JUSTIFY: 99ad2f36 +26 guard stream OOM states
-facade=90584
+# 2026-12-31 B4-09 目录列表缓存失效（daemons cbe6aa7b）：fs_list 键含目录 mtime、
+#   写类工具成功清缓存、TTL 可配默认 30s，facade 90584 -> 90598（+14）。
+# RATCHET-JUSTIFY: B4-09 +14 add directory listing cache invalidation
+facade=90598
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
