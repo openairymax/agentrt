@@ -188,7 +188,7 @@ check_secret_leak() {
         fail "Secret leak: scanner missing (${scanner})"
         return
     fi
-    if bash "$scanner" --tree "${AGENTRT_ROOT}" 2>&1 | tail -10; then
+    if bash "$scanner" --tree --repo "${AGENTRT_ROOT}" 2>&1 | tail -10; then
         pass "Secret leak (gitleaks): No secrets found"
     else
         fail "Secret leak (gitleaks): Secrets found or scanner error"
