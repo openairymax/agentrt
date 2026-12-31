@@ -95,10 +95,16 @@ validate_version() {
         exit 1
     fi
 
-    local tag_exists
+    local tag_exists tag_commit head_commit
     tag_exists=$(git tag -l "v${VERSION}" 2>/dev/null || true)
     if [ -n "$tag_exists" ]; then
-        log_fail "Tag v${VERSION} already exists"
+        tag_commit=$(git rev-list -n1 "v${VERSION}" 2>/dev/null || true)
+        head_commit=$(git rev-parse HEAD 2>/dev/null || true)
+        if [ "$tag_commit" = "$head_commit" ]; then
+            log_ok "Tag v${VERSION} already points to ${head_commit:0:12}; idempotent rerun"
+            exit 0
+        fi
+        log_fail "Tag v${VERSION} points to ${tag_commit:0:12}, refusing to move it to ${head_commit:0:12}"
         exit 1
     fi
 
@@ -390,6 +396,24 @@ gate_cosign_sign() {
     fi
 }
 
+gate_ci_evidence() {
+    log_info "Verifying required CI jobs on target commit..."
+    cd "$PROJECT_ROOT"
+    local sha evidence
+    sha=$(git rev-parse HEAD)
+    evidence="${PROJECT_ROOT}/release-evidence-${sha:0:12}.json"
+    if [ ! -f "$AGENTRT_TREE/.github/scripts/verify/release-evidence.py" ]; then
+        check_gate "CI Evidence" 1
+        return
+    fi
+    if python3 "$AGENTRT_TREE/.github/scripts/verify/release-evidence.py" \
+        --sha "$sha" --required "$AGENTRT_TREE/.github/required-jobs.yml" --out "$evidence"; then
+        check_gate "CI Evidence" 0
+    else
+        check_gate "CI Evidence" 1
+    fi
+}
+
 execute_release() {
     if [ "$GATES_FAILED" -gt 0 ]; then
         echo ""
@@ -471,6 +495,7 @@ main() {
     gate_cpack
     gate_sbom
     gate_cosign_sign
+    gate_ci_evidence
 
     print_summary
     execute_release
