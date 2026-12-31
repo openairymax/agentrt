@@ -250,7 +250,7 @@ inputs:
     # 同步到该修正。
     # c5dd0ba6：desktop 消费统一 tokens 三键对象（含零值保留）并补充单测。
     # 3542e541：desktop 注册 AppState 管理态，修复前端 invoke 未初始化。
-    default: '3542e541e4bb594d598472dd496e5c4ba291ca94'
+    default: '32f9b7408b922ea26f1d7e78bdcca959dead8e25'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
@@ -846,7 +846,7 @@ inputs:
     # 33485ebb：tools 移除已迁移到 agentrt 的 CI/门禁脚本后同步伞仓 gitlink pin。
     # e1999178：容器入口与 compose/Helm 清单对齐端口 SSoT（2027/2028）及
     # 0.1.21 版本 tag，构建输入同步到该修正。
-    default: 'e199917810e6ca480a41de70efc73a988cde3e8e'
+    default: 'ac0a41236c4439708af31537565d51cb39b3db74'
   products_sha:
     description: >-
       products 仓锁定 commit（判据消费与装配输入：gateway-dispatch 派发面源
