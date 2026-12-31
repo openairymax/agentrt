@@ -106,7 +106,10 @@ jobs:
           fi
 
       - name: Commit rules selftest
-        run: bash .github/scripts/git/commit-rules.sh --selftest
+        run: |
+          set -euo pipefail
+          bash -n .github/scripts/git/commit-rules.sh
+          bash .github/scripts/git/commit-rules.sh --selftest
 
       - name: Test debt (R6) and ledger
         env:
