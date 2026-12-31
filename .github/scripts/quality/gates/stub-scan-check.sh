@@ -9,7 +9,8 @@
 #   两者不纳入本门禁，避免把数据字面量冒充桩实现。
 # 判据：生产码内零未竟标记——TODO / FIXME / XXX / HACK / STUB（大写约定、
 #   词边界）、字面 `(stub)` 肯定式桩标注、与 `#if 0` 死码块，任一命中即
-#   FAIL（零容忍，无基线放宽）。
+#   FAIL（零容忍，无基线放宽）。`STUB-ALLOW:` 是语义扫描器的显式豁免
+#   注解（逐条登记原因与到期版本），不作为裸标记重复计罚。
 #   仅匹配大写标记：小写 `xxx` 系文档占位符（如 `builtin:xxx`），非桩标记；
 #   注释内的 "not a stub" 等说明性小写用法亦不误伤。小写盲区以字面
 #   `(stub)` 括注形回收：该写法是注释中宣告"此为桩"的肯定式标记，
@@ -26,7 +27,7 @@ PRODUCTS_ROOT="${PROJECT_ROOT}/agent-workload/products"
 MODULES=(atoms commons daemons gateway heapstore protocols tools)
 PROD_DIRS=(cupolas canary cognition gateway-dispatch language-policy)
 
-PATTERN='\b(TODO|FIXME|XXX|HACK|STUB)\b|\(stub\)|^[[:space:]]*#[[:space:]]*if[[:space:]]+0([^[:alnum:]_]|$)'
+PATTERN='\b(TODO|FIXME|XXX|HACK)\b|(^|[^[:alnum:]_-])STUB([^[:alnum:]_-]|$)|\(stub\)|^[[:space:]]*#[[:space:]]*if[[:space:]]+0([^[:alnum:]_]|$)'
 
 COLOR_RED='\033[0;31m'
 COLOR_GREEN='\033[0;32m'
