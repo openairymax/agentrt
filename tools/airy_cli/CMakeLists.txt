@@ -9,14 +9,27 @@ if(NOT TARGET airy_coreloopthree)
     message(FATAL_ERROR "airy_cli requires airy_coreloopthree target")
 endif()
 
-# 版本号 SSoT（2.6.2 Unify Design）：唯一来源 agentrt/VERSION。构建期读取
-# 并注入 AIRY_CLI_VERSION 宏。VERSION 缺失或为空时 FATAL_ERROR（DT-13 大声
-# 失败），不回退硬编码版本号；cli_internal.h 仅保留 "0.0.0-dev" 漂移免疫
-# 回退，供未走 CMake 的独立语法检查兜底。
-set(AIRY_CLI_VERSION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION")
-if(NOT EXISTS "${AIRY_CLI_VERSION_FILE}")
-    message(FATAL_ERROR "版本 SSoT 缺失：${AIRY_CLI_VERSION_FILE} 不存在")
+# 版本号 SSoT（2.6.2 Unify Design）：唯一来源 agent-workload/VERSION，
+# 由顶层 CMake 解析为 AIRY_VERSION_FILE。独立配置时回退到相同的候选链。
+# VERSION 缺失或为空时 FATAL_ERROR（DT-13 大声失败），不回退硬编码版本号；
+# cli_internal.h 仅保留 "0.0.0-dev" 漂移免疫回退，供未走 CMake 的独立语法检查兜底。
+set(AIRY_CLI_VERSION_FILE "${AIRY_VERSION_FILE}")
+if("${AIRY_CLI_VERSION_FILE}" STREQUAL "" OR NOT EXISTS "${AIRY_CLI_VERSION_FILE}")
+    set(AIRY_CLI_VERSION_FILE "")
+    foreach(_cli_ver_cand
+            "$ENV{AIRY_RT_VERSION_FILE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../../VERSION"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../agent-workload/VERSION")
+        if("${AIRY_CLI_VERSION_FILE}" STREQUAL "" AND NOT "${_cli_ver_cand}" STREQUAL ""
+           AND EXISTS "${_cli_ver_cand}")
+            set(AIRY_CLI_VERSION_FILE "${_cli_ver_cand}")
+        endif()
+    endforeach()
 endif()
+if("${AIRY_CLI_VERSION_FILE}" STREQUAL "" OR NOT EXISTS "${AIRY_CLI_VERSION_FILE}")
+    message(FATAL_ERROR "版本 SSoT 缺失：未找到 agent-workload/VERSION")
+endif()
+set(AIRY_VERSION_FILE "${AIRY_CLI_VERSION_FILE}")
 file(STRINGS "${AIRY_CLI_VERSION_FILE}" AIRY_CLI_VERSION_RAW LIMIT_COUNT 1)
 string(STRIP "${AIRY_CLI_VERSION_RAW}" AIRY_CLI_VERSION)
 if(NOT AIRY_CLI_VERSION)
@@ -180,7 +193,7 @@ else()
 endif()
 
 # 链接面门禁采集（白名单路径由 airy_linkgate.cmake 单点定义）：airy_cli
-# 已登记于 link-whitelist.txt，采集后其链接清单进入构建期门禁，与发布
+# 已登记于 cmake/link-whitelist.txt，采集后其链接清单进入构建期门禁，与发布
 # 门禁 P4 的机制符号 nm 扫描构成链接面双判据。
 airy_linkgate_collect(airy_cli)
 

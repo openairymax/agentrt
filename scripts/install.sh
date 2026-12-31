@@ -120,10 +120,16 @@ else
 fi
 AIRY_REPO_URL="${AIRY_REPO_URL:-https://atomgit.com/openairymax/airymaxhub.git}"
 AIRY_VERSION_SPECIFIED=0
+_inst_dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd || dirname "$0")"
 if [ -n "${AIRY_VERSION:-}" ]; then
     AIRY_VERSION_SPECIFIED=1
-elif [ -f "$(dirname "$0")/../VERSION" ]; then
-    AIRY_VERSION="v$(cat "$(dirname "$0")/../VERSION" | tr -d '[:space:]')"
+else
+    for _vf in "${_inst_dir}/../VERSION" "${_inst_dir}/../../VERSION" "${_inst_dir}/../agent-workload/VERSION"; do
+        if [ -f "$_vf" ]; then
+            AIRY_VERSION="v$(tr -d '[:space:]' < "$_vf")"
+            break
+        fi
+    done
 fi
 _airy_ver_given=1; [ -n "${AIRY_VERSION:-}" ] || _airy_ver_given=0
 AIRY_VERSION="${AIRY_VERSION:-v0.1.21}"
@@ -1110,8 +1116,11 @@ prepare_source() {
     fi
 
     if [ -d "${AIRY_SRC_APP}/agentrt" ]; then :; else AIRY_SRC_APP="${AIRY_SRC_DIR}"; fi
-    local real_ver
-    real_ver="$(cat "${AIRY_SRC_APP}/agentrt/VERSION" 2>/dev/null | tr -d '[:space:]')"
+    local real_ver _vf
+    for _vf in "${AIRY_SRC_APP}/VERSION" "${AIRY_SRC_APP}/agent-workload/VERSION" "${AIRY_SRC_APP}/../VERSION"; do
+        real_ver="$(tr -d '[:space:]' < "$_vf" 2>/dev/null || true)"
+        [ -n "$real_ver" ] && break
+    done
     if [ -n "$real_ver" ]; then
         AIRY_VERSION="v${real_ver}"
         log_ok "源码版本（SSoT）: ${AIRY_VERSION}"

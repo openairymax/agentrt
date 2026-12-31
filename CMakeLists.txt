@@ -3,15 +3,26 @@
 # Copyright (c) 2026 SPHARX. All Rights Reserved.
 
 cmake_minimum_required(VERSION 3.20)
-# 版本 SSoT：project() 版本号从根 VERSION 文件注入（与 gateway/commons/CLI
-# 一致）。VERSION 允许字母后缀（如 0.1.6a），而 CMake/CPack 仅接受数字版本，
-# 故剥离尾部字母取数字部分（0.1.6a -> 0.1.6）。VERSION 缺失或格式非法时直接
-# FATAL_ERROR（DT-13 大声失败），不再回退硬编码版本号——后者是"构建后才
-# 发现版本漂移"的系统性根因。
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
-    message(FATAL_ERROR "版本 SSoT 缺失：${CMAKE_CURRENT_SOURCE_DIR}/VERSION 不存在")
+# 版本 SSoT：project() 版本号从伞仓根 VERSION 文件注入（与 gateway/commons/CLI
+# 一致）。本地伞仓布局为 ../VERSION，CI 独立检出的物化布局为
+# agent-workload/VERSION；两者皆缺失时直接 FATAL_ERROR（DT-13 大声失败），
+# 不回退硬编码版本号——后者是"构建后才发现版本漂移"的系统性根因。
+set(AIRY_VERSION_FILE "")
+foreach(_ver_cand
+        "$ENV{AIRY_RT_VERSION_FILE}"
+        "${AIRY_RT_VERSION_FILE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../VERSION"
+        "${CMAKE_CURRENT_SOURCE_DIR}/agent-workload/VERSION")
+    if("${AIRY_VERSION_FILE}" STREQUAL "" AND NOT "${_ver_cand}" STREQUAL ""
+       AND EXISTS "${_ver_cand}")
+        set(AIRY_VERSION_FILE "${_ver_cand}")
+    endif()
+endforeach()
+if("${AIRY_VERSION_FILE}" STREQUAL "")
+    message(FATAL_ERROR
+        "版本 SSoT 缺失：未找到 ../VERSION 或 agent-workload/VERSION")
 endif()
-file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" AIRY_VERSION_RAW LIMIT_COUNT 1)
+file(STRINGS "${AIRY_VERSION_FILE}" AIRY_VERSION_RAW LIMIT_COUNT 1)
 string(STRIP "${AIRY_VERSION_RAW}" AIRY_VERSION_RAW)
 if(NOT AIRY_VERSION_RAW MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+")
     message(FATAL_ERROR "版本 SSoT 非法：VERSION 内容 '${AIRY_VERSION_RAW}' 不符合 X.Y.Z")
