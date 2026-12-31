@@ -51,7 +51,7 @@ def fetch_checks(repo, sha, token):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sha", required=True)
+    ap.add_argument("--sha", default="")
     ap.add_argument("--required", default=".github/required-jobs.yml")
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "openairymax/agentrt"))
     ap.add_argument("--out", default="")
@@ -63,6 +63,10 @@ def main():
         assert "quality-gate" in jobs and "linux-build-test-coverage" in jobs
         print("release-evidence selftest PASS")
         return 0
+
+    if not args.sha:
+        print("::error::--sha is required unless --selftest is set", file=sys.stderr)
+        return 2
 
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not token:
