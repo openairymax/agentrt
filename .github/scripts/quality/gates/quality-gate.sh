@@ -783,6 +783,21 @@ gate_stub_scan() {
         check_gate "StubScan" 1
         return 1
     fi
+
+    local pb_script="${SCRIPT_DIR}/platform-branch-scan.sh"
+    if [ -f "$pb_script" ]; then
+        local pb_ledger="${AIRY_PLATFORM_LEDGER:-/tmp/platform-branch-ledger.json}"
+        if bash "$pb_script" --out "$pb_ledger" >/dev/null 2>&1; then
+            log_info "platform branch ledger: ${pb_ledger}"
+            check_gate "PlatformBranchLedger" 0
+        else
+            log_warn "platform branch ledger: environment error"
+            check_gate "PlatformBranchLedger" 2
+        fi
+    else
+        log_warn "platform branch ledger script absent"
+        check_gate "PlatformBranchLedger" 2
+    fi
 }
 
 # ============================================================================

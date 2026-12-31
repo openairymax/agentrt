@@ -9,49 +9,16 @@ import re
 import sys
 import tempfile
 
-FUNC_RE = re.compile(
-    r"(?m)^[A-Za-z_][A-Za-z0-9_\s\*]*?\b([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*\{")
-CAST_RE = re.compile(r"\(void\)\s*[A-Za-z_]\w*\s*;")
-SUCCESS_RE = re.compile(
-    r"return\s+(?:0|AIRY_EOK|AIRY_OK|CHANNEL_OK|true)\s*;")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from stub_scanlib import (CAST_RE, FUNC_RE, KEYWORDS, SUCCESS_RE,  # noqa: E402
+                          classify_body, iter_functions, match_brace,
+                          strip_comments)
+
 PLAT_RE = re.compile(
     r"#\s*if(?:def)?\s+[^\n]*(?:_WIN32|WIN32|__APPLE__|__linux__|__unix__|_MSC_VER)"
     r"[^\n]*\n\s*return\s+(?:0|AIRY_EOK|AIRY_OK|CHANNEL_OK|true)\s*;")
 ALLOW_RE = re.compile(
     r"STUB-ALLOW:\s*(\S.*?);\s*expires=(v\d+\.\d+\.\d+)")
-KEYWORDS = {"if", "for", "while", "switch", "sizeof", "return"}
-
-
-def strip_comments(text):
-    out = []
-    i, n = 0, len(text)
-    while i < n:
-        if text.startswith("/*", i):
-            j = text.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            out.append(re.sub(r"[^\n]", " ", text[i:j]))
-            i = j
-        elif text.startswith("//", i):
-            j = text.find("\n", i)
-            j = n if j < 0 else j
-            out.append(" " * (j - i))
-            i = j
-        else:
-            out.append(text[i])
-            i += 1
-    return "".join(out)
-
-
-def match_brace(text, start):
-    depth = 0
-    for i in range(start, len(text)):
-        if text[i] == "{":
-            depth += 1
-        elif text[i] == "}":
-            depth -= 1
-            if depth == 0:
-                return i
-    return len(text) - 1
 
 
 def scan_file(path, rel):
@@ -59,17 +26,11 @@ def scan_file(path, rel):
     clean = strip_comments(raw)
     hits = []
     ranges = []
-    for m in FUNC_RE.finditer(clean):
-        name = m.group(1)
-        if name in KEYWORDS:
-            continue
-        open_pos = clean.find("{", m.end() - 1)
-        close_pos = match_brace(clean, open_pos)
+    for name, start, open_pos, close_pos, line in iter_functions(clean):
         body = clean[open_pos + 1:close_pos]
-        line = clean.count("\n", 0, m.start()) + 1
-        ranges.append((m.start(), close_pos, name))
-        slim = CAST_RE.sub("", body).strip()
-        if slim == "" or SUCCESS_RE.fullmatch(slim):
+        ranges.append((start, close_pos, name))
+        state = classify_body(body)
+        if state == "empty":
             hits.append((rel, line, "trivial-success", name,
                          "函数体为空或仅恒成功返回"))
             continue
