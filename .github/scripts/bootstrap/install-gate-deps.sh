@@ -29,3 +29,11 @@ sudo apt-get install -y --no-install-recommends \
     python3-pytest-asyncio python3-aiohttp cppcheck
 python3 -m pip install --quiet 'lizard==1.23.0'
 bash "$here/install-gitleaks.sh"
+
+# 门禁工具版本是判据的一部分：发行版镜像换包时不得静默漂移。
+CPPCHECK_VERSION="2.13.0"
+actual_cppcheck="$(cppcheck --version | awk '{print $2}')"
+if [ "$actual_cppcheck" != "$CPPCHECK_VERSION" ]; then
+    echo "::error::cppcheck ${actual_cppcheck} != pinned ${CPPCHECK_VERSION}"
+    exit 1
+fi

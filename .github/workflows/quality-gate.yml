@@ -93,8 +93,8 @@ jobs:
         run: bash .github/scripts/dataset/init-submodules.sh
 
       # Gate 1（编译）所需的 C 工具链与依赖库；Gate 6（圈复杂度）需 lizard。
-      # Gate 3（安全扫描）外部工具（trivy/gitleaks/cppcheck）缺失时按 skip 处理，
-      # 不构成硬依赖，故此处不安装，避免拉长流水线。
+      # Gate 3（安全扫描）的 gitleaks/cppcheck 是硬依赖，由安装脚本显式安装
+      # 并校验固定版本；缺失时门禁 fail-closed 判红，不再按 skip 放行。
       # Gate 46（生态四模块契约）在 runner 侧执行 ecosystem 四守卫，硬依赖
       #   PyYAML（prompts 注册表）、pytest（markets/skills）、aiohttp 与
       #   pytest-asyncio（skills 的异步用例）；一律显式安装——依赖缺失时
