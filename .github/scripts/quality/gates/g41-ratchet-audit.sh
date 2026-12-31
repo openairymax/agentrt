@@ -59,11 +59,35 @@ pin_at() {
 
 violations=0
 WAIVERS="${RATCHET_WAIVERS:-${SCRIPT_DIR}/g41-ratchet-waivers.txt}"
+waiver_justified() {
+    local rel="$1" msg owner out
+    msg="$(git -C "$REPO_ROOT" log -1 --format=%B -- "$rel" 2>/dev/null || true)"
+    if printf '%s\n' "$msg" | grep -q '^RATCHET-WAIVER-JUSTIFY:'; then
+        return 0
+    fi
+    # 数据集把脚本同步到 tools 兼容位后，waivers 文件在当前仓没有提交历史；
+    # 回落检查脚本真源仓（agentrt）最后一次改动该文件的提交标签，避免同步
+    # 动作把豁免记录整体失效，同时仍要求真源仓有机器标签。
+    owner="${RATCHET_OWNER_REPO:-}"
+    if [ -z "$owner" ]; then
+        for out in "$REPO_ROOT/../agent-workload/agentrt" \
+                   "$SCRIPT_DIR/../../../../../agent-workload/agentrt"; do
+            if [ -d "$out" ] && git -C "$out" rev-parse --git-dir >/dev/null 2>&1; then
+                owner="$out"
+                break
+            fi
+        done
+    fi
+    [ -n "$owner" ] || return 1
+    rel=".github/scripts/quality/gates/g41-ratchet-waivers.txt"
+    msg="$(git -C "$owner" log -1 --format=%B -- "$rel" 2>/dev/null || true)"
+    printf '%s\n' "$msg" | grep -q '^RATCHET-WAIVER-JUSTIFY:'
+}
+
 waiver_shas=()
 if [ -f "$WAIVERS" ]; then
     waiver_rel="$(realpath --relative-to="$REPO_ROOT" "$WAIVERS" 2>/dev/null || echo "$WAIVERS")"
-    waiver_msg="$(git -C "$REPO_ROOT" log -1 --format=%B -- "$waiver_rel" 2>/dev/null || true)"
-    if printf '%s\n' "$waiver_msg" | grep -q '^RATCHET-WAIVER-JUSTIFY:'; then
+    if waiver_justified "$waiver_rel"; then
         while read -r w_sha w_rest; do
             case "${w_sha:-}" in ''|'#'*) continue ;; esac
             if [ -z "${w_rest:-}" ]; then
