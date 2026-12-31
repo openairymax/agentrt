@@ -98,6 +98,7 @@ jobs:
 
       - name: Secret scan (new commits)
         run: |
+          bash .github/scripts/verify/secret-scan.sh --selftest
           if [ -n "${AIRY_COMMIT_BASE:-}" ]; then
             bash .github/scripts/verify/secret-scan.sh --range "${AIRY_COMMIT_BASE}..HEAD"
           else
