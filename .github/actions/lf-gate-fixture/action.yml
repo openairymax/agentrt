@@ -248,7 +248,8 @@ inputs:
     # Cargo.toml 注释同步；sdk 指针前推纳入该修正。
     # e2aa74d1：desktop 前端端点对齐端口 SSoT、docker 网关配置对齐，构建输入
     # 同步到该修正。
-    default: 'e2aa74d158e39f07fa967835e0309cc9d3d0fcd3'
+    # c5dd0ba6：desktop 消费统一 tokens 三键对象（含零值保留）并补充单测。
+    default: 'c5dd0ba64ec0db0ed02dd96e6d31ff478904a434'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
