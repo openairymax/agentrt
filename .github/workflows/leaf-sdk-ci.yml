@@ -192,3 +192,9 @@ jobs:
           [ -f docker-compose.yml ] \
             || { echo "::error::sdk-docker docker-compose.yml missing"; exit 1; }
           echo '[OK] sdk-docker definitions present'
+
+      - name: Orchestration reference path check
+        run: |
+          python3 .github/scripts/quality/gates/orchestration-ref-check.py \
+            --workload-root "$RUNNER_TEMP/leaf/snap/agent-workload" \
+            --baseline .github/scripts/quality/gates/orchestration-ref-baseline.txt
