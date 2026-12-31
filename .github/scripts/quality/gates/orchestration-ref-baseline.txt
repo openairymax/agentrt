@@ -1,12 +1,2 @@
 # 编排引用存量基线：B10-03 修复后必须清空；禁止新增条目。
 # 格式: <相对路径>|<类别>|<引用值>
-sdk/docker/docker-compose.prod.yml|build.dockerfile|docker/Dockerfile.daemon
-sdk/docker/docker-compose.prod.yml|build.dockerfile|docker/Dockerfile.desktop
-sdk/docker/docker-compose.prod.yml|build.dockerfile|docker/Dockerfile.kernel
-sdk/docker/docker-compose.prod.yml|build.dockerfile|products/docker/Dockerfile.openlab
-sdk/docker/docker-compose.staging.yml|build.dockerfile|docker/Dockerfile.daemon
-sdk/docker/docker-compose.staging.yml|build.dockerfile|docker/Dockerfile.kernel
-sdk/docker/docker-compose.staging.yml|build.dockerfile|docker/Dockerfile.openlab
-sdk/docker/docker-compose.staging.yml|build.dockerfile|products/docker/Dockerfile.desktop
-sdk/docker/docker-compose.yml|build.dockerfile|products/docker/Dockerfile.daemon
-sdk/docker/docker-compose.yml|build.dockerfile|products/docker/Dockerfile.kernel
