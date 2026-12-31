@@ -39,7 +39,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
+PROJECT_ROOT="${AIRY_PROJECT_ROOT:-$(cd "$SCRIPT_DIR/../../../../.." && pwd)}"
 AGENTRT="$PROJECT_ROOT/agent-workload/agentrt"
 SSOT_HEADER="$AGENTRT/commons/include/airy_defaults.h"
 BASELINE="$SCRIPT_DIR/port-coord-baseline.txt"
@@ -155,6 +155,10 @@ GOV_CFG="$(find "$AGENTRT" -type f \
 # 部署面 / 探针面（台账 §五 表内、落在 agentrt 之外的受辖落点）
 EXT_PATHS=(
     "$PROJECT_ROOT/agent-workload/products/docker"
+    "$PROJECT_ROOT/agent-workload/sdk/desktop/src"
+    "$PROJECT_ROOT/agent-workload/sdk/docker"
+    "$PROJECT_ROOT/agent-workload/ecosystem/manager"
+    "$PROJECT_ROOT/tools/deploy"
     "$PROJECT_ROOT/agent-workload/ecosystem/markets/client"
     "$PROJECT_ROOT/tools/scripts/ci/release/e2e-clean-room.sh"
     "$PROJECT_ROOT/tools/scripts/ci/pipeline/test/test-integration.sh"
@@ -251,6 +255,50 @@ while IFS= read -r f; do
 done <<< "$GOV_CFG"
 if [ "$C_HITS" -eq 0 ]; then
     log_ok "C. 部署/配置面落带字面量均落在登记表内"
+fi
+
+###############################################################################
+# F. 客户端/生态/部署/文档示例：端口字面量必须走 SSoT 或消除
+###############################################################################
+section "F. Client/ecosystem/docs endpoint port literals"
+
+F_HITS=0
+CLIENT_ROOTS=(
+    "$PROJECT_ROOT/agent-workload/sdk/desktop/src"
+    "$PROJECT_ROOT/agent-workload/sdk/docker"
+    "$PROJECT_ROOT/agent-workload/ecosystem/manager"
+    "$PROJECT_ROOT/tools/deploy"
+    "$PROJECT_ROOT/docs/docs-workload"
+)
+for root in "${CLIENT_ROOTS[@]}"; do
+    [ -d "$root" ] || { log_warn "受辖客户端根缺失（跳过）：${root#$PROJECT_ROOT/}"; continue; }
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        rel="${f#$PROJECT_ROOT/}"
+        hits="$(grep -nE             '([Pp][Oo][Rr][Tt]|[Ll]ocalhost:127\.0\.0\.1|localhost|127\.0\.0\.1|GATEWAY_PORT|gateway_url|endpoint)[^A-Za-z0-9_]{0,16}(8080|8081|9090|18789|20[2-9][0-9]|2100)|:[0-9]{4}([^0-9]|$)' \
+            "$f" 2>/dev/null || true)"
+        [ -n "$hits" ] || continue
+        while IFS= read -r hit; do
+            ln="${hit%%:*}"
+            body="${hit#*:}"
+            case "$body" in *AIRY_PORT_*|*AIRY_EP_*) continue ;; esac
+            nums="$(printf '%s' "$body" | grep -oE '(8080|8081|9090|18789|20[2-9][0-9]|2100)' || true)"
+            for n in $nums; do
+                log_err "F. ${rel}:${ln} 硬编码端口字面量 ${n} — 客户端必须复用 SSoT/配置"
+                F_HITS=$((F_HITS + 1))
+                note_violation
+            done < <(printf '%s\n' "$nums")
+        done <<< "$hits"
+    done < <(find "$root" -type f \
+        \( -name '*.rs' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' \
+           -o -name '*.py' -o -name '*.go' -o -name '*.yaml' -o -name '*.yml' \
+           -o -name '*.json' -o -name '*.md' -o -name '*.conf' \) \
+        -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/tests/*' \
+        -not -path '*/__tests__/*' -not -path '*/dist/*' -not -path '*/target/*' \
+        -not -path '*/build/*' 2>/dev/null || true)
+done
+if [ "$F_HITS" -eq 0 ]; then
+    log_ok "F. 客户端/生态/部署/文档示例无未登记的端口字面量"
 fi
 
 ###############################################################################
