@@ -2202,7 +2202,6 @@ notify_d_destroy
 notify_d_dispatch_jsonrpc
 notify_d_enqueue
 notify_d_event_loop
-notify_d_find_client_slot
 notify_d_find_subscription
 notify_d_handle_request
 notify_d_has_subscription

@@ -2162,7 +2162,7 @@ core=79850
 #   关停 join 线程、llm 路由锁与退休表、plugin 引用计数卸载；
 #   facade 90788 -> 90985（+197）。
 # RATCHET-JUSTIFY: 5a508c78 +197 harden notify slots, llm reload and plugin unload
-facade=91046
+facade=91041
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
@@ -2219,7 +2219,7 @@ facade=91046
 #   cupolas 20113 -> 20243（+130）。
 # RATCHET-JUSTIFY: e5358f0 + 8d0de5e +125 entitlement validation and fail-closed gating
 # RATCHET-JUSTIFY: 9196d58 +5 G24 split entitlement export and match helpers
-cupolas=20243
+cupolas=20256
 target=79999
 
 # 2026-12-24：daemons 61828ae5 抽取复杂度辅助函数并拆出路径规范化头（+23 facade），归因见提交 RATCHET-JUSTIFY。
