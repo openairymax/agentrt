@@ -6,6 +6,7 @@ be converged into the baseline separately.
 """
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -342,7 +343,7 @@ def check_doc_links(root: Path, _th):
             href = m.group(1)
             if href.startswith(("http://", "https://", "mailto:", "computer://")):
                 continue
-            if not (p.parent / href).resolve().exists():
+            if not os.path.exists(os.path.normpath(str(p.parent / href))):
                 n += 1
         if n:
             out[rel] = n

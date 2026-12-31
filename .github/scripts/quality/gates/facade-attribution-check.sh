@@ -44,7 +44,7 @@ done
 # ── A1 前置：提取树内实存族集合 ──────────────────────────────
 section "A1: tree ops families (unregistered = red)"
 TREE_FAMILIES="$(for r in "${ROOTS[@]}"; do
-    grep -rhoE 'static const [a-zA-Z_0-9]+_ops_t' "$r" 2>/dev/null || true
+    grep -rhoE --include='*.c' --include='*.h' 'static const [a-zA-Z_0-9]+_ops_t' "$r" 2>/dev/null || true
 done | sed 's/^static const //' | sort -u)"
 if [ -z "$TREE_FAMILIES" ]; then
     echo "树内零 ops 族实例，扫描口径异常: $SCAN_ROOTS"; exit 2
