@@ -254,9 +254,9 @@ inputs:
     # 运行时动态读取端点；新增 invoke 注册表比对测试。
     # dd33b5bc：desktop/TUI 密钥掩码与 CLI 对齐，桌面端落盘与导出剥离
     # 密钥材料；gate fixture 与伞仓 sdk gitlink 同步。
-    # 9edccaab：导出脱敏整对象剔除敏感键值对，桌面端按 a2a 契约补齐
-    # agent 生命周期参数；gate fixture 与伞仓 sdk gitlink 同步。
-    default: '9edccaab2d3fcac265366a2c2106e0d39650ef82'
+    # 8d6a818b：桌面端导出脱敏与 a2a 生命周期契约对齐，TS SDK 超时中止，
+    # Python SDK SSE 增量 UTF-8 解码；gate fixture 与伞仓 sdk gitlink 同步。
+    default: '8d6a818bc415e73875642340a2b3b8c0c98d6dac'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
