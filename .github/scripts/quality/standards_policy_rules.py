@@ -53,6 +53,7 @@ _SECRET_PAT = re.compile(
 )
 _ERR_PAT = re.compile(r"\bAIRY_ERR_[A-Z0-9_]+\b")
 _LINK_PAT = re.compile(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)")
+_LEGACY_LOG_PAT = re.compile(r"\bLOG_(ERROR|WARN|INFO|DEBUG|TRACE|CRITICAL|FATAL)\b")
 
 
 def _rel(root: Path, path: Path) -> str:
@@ -350,6 +351,21 @@ def check_doc_links(root: Path, _th):
     return out
 
 
+def check_legacy_log(root: Path, _th):
+    """B11-11：memoryrovol 日志宏已收敛到 AIRY_LOG_*，禁止旧 LOG_* 回流。"""
+    out = {}
+    base = root / "agent-workload/products/memoryrovol"
+    if not base.is_dir():
+        return out
+    for p in sorted(base.rglob("*")):
+        if not p.is_file() or p.suffix not in C_EXTS or "tests" in p.parts:
+            continue
+        n = len(_LEGACY_LOG_PAT.findall(_text(p)))
+        if n:
+            out[_rel(root, p)] = n
+    return out
+
+
 RULES = {
     "spdx": check_spdx,
     "license-meta": check_license_meta,
@@ -368,4 +384,5 @@ RULES = {
     "include-hygiene": check_include_hygiene,
     "secrets": check_secrets,
     "doc-links": check_doc_links,
+    "legacy-log": check_legacy_log,
 }

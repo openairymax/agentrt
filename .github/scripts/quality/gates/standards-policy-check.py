@@ -96,6 +96,9 @@ def selftest() -> int:
             )
         },
         "license-meta": {},
+        "legacy-log": {
+            "agent-workload/products/memoryrovol/src/a.c": 'LOG_ERROR("x");\n'
+        },
     }
     th = {"STD_FN_MAX_LINES": "80", "STD_FN_MAX_LOCALS": "10",
           "STD_FN_NAME_MAX": "30", "STD_FN_ACTION_MAX": "15"}
