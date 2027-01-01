@@ -261,7 +261,8 @@ inputs:
     # c6d34c49：console 网关客户端统一委托 agentrt-rs 并补真实端口测试。
     # 1be16e9a：tui 终态解析要求 data 段并补取消/失败单测。
     # 5ba4643e：tui 捕获 CLI stderr 诊断入日志面板。
-    default: '5ba4643e32b43028c33eb09a18db9f06a31122aa'
+    # 869edf7f：tui 回放快照 recent，cli 快照 recent 改为类型信封。
+    default: '869edf7fd1b4e85f03efd2ec2e49ac5cf8e02547'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
