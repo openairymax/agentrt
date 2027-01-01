@@ -1783,7 +1783,10 @@
 # RATCHET-JUSTIFY: fb82d4c9 +149 B8-02 JSON-RPC batch dispatch and notifications
 # 2027-01-01 批处理响应收敛与 B8-03 超限上传守卫：复用根节点释放并合并
 #   空批/超限校验，core 80682 -> 80677（-5）。
-core=80677
+# 2027-01-01 B8-03 超限回包改在最终回调发出（gateway 4625ca74）：排空与
+#   一次性回包分支 +2，core 80677 -> 80679（+2）。
+# RATCHET-JUSTIFY: 4625ca74 +2 B8-03 emit single 413 on final callback
+core=80679
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
