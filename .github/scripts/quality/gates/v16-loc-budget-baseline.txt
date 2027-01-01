@@ -1778,7 +1778,10 @@
 # RATCHET-JUSTIFY: e90febec +36 B10-14 resolve root config from AIRY_HOME layout
 # 2027-01-01 B10-14 扫描修复（atoms 5f150091）：路径解析改用字面量并去掉
 #   调用点冗余错误码判断，core 80535 -> 80533（-2）。
-core=80533
+# 2027-01-01 B8-02 JSON-RPC 2.0 批处理（gateway fb82d4c9）：新增批分发、
+#   通知抑制、空批/超限拒绝与批量配置/统计，core 80533 -> 80682（+149）。
+# RATCHET-JUSTIFY: fb82d4c9 +149 B8-02 JSON-RPC batch dispatch and notifications
+core=80682
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
