@@ -1768,7 +1768,10 @@
 #   cognition_types.h 与 syscall_gen.h，十二份共享契约头双端逐字节一致；
 #   core 80356 -> 80450（+94）。
 # RATCHET-JUSTIFY: b683738f +94 补齐 [SC] 共享契约头镜像 cognition_types/syscall_gen
-core=80450
+# 2027-01-01 B11-04 门禁收紧（commons cbfb2199）：拆分 async_link 降低入队
+#   复杂度、符号缩短、节点拷贝走 __builtin_memcpy；core 80450 -> 80454（+4）。
+# RATCHET-JUSTIFY: cbfb2199 +4 B11-04 split async enqueue to satisfy complexity gate
+core=80454
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
@@ -2207,7 +2210,9 @@ core=80450
 #   解析与 provider/response 序列化同规则处理 null content + tool_calls，
 #   并补 std 工具轮往返单测；facade 91633 -> 91648（+15）。
 # RATCHET-JUSTIFY: 7c2a75e2 +15 B3-17 tool-call null content contract
-facade=91648
+# 2027-01-01 B3-17 压缩（daemons 5951183f）：同行为压缩回原行数，facade
+#   91648 -> 91633（-15），净增为 0。
+facade=91633
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
