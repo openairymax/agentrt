@@ -40,7 +40,7 @@ runs:
         # 任一模板缺失即静默漏件（发布预检只能事后拦截）。模板均在仓库内，
         # 缺失 = 上游/检出故障，直接 fail-closed，杜绝半成品包出腿。
         for _cfg in \
-          agent-workload/ecosystem/manager/configs/agentrt.yaml \
+          agent-workload/agentrt/configs/agentrt.yaml \
           agent-workload/ecosystem/manager/model/model.yaml \
           _tools/scripts/ops/templates/secrets.env.example \
           _tools/scripts/ops/templates/permission_rules.yaml \

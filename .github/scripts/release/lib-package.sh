@@ -98,7 +98,7 @@ pkg_stage_python() {
 pkg_stage_config() {
     local out="$1" root="$2"
     mkdir -p "$out/config"
-    cp -f "$root/agent-workload/ecosystem/manager/configs/agentrt.yaml" "$out/config/" 2>/dev/null || true
+    cp -f "$root/agent-workload/agentrt/configs/agentrt.yaml" "$out/config/" 2>/dev/null || true
     cp -f "$root/agent-workload/ecosystem/manager/model/model.yaml" "$out/config/" 2>/dev/null || true
     cp -f "$root/tools/scripts/ops/templates/secrets.env.example" "$out/config/" 2>/dev/null || true
     cp -f "$root/tools/scripts/ops/templates/permission_rules.yaml" "$out/config/" 2>/dev/null || true
