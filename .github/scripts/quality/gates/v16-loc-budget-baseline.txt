@@ -2180,7 +2180,11 @@ core=79985
 #   增加 YAML 嵌套键路径、环境占位符展开与 fail-fast 测试，
 #   facade 91309 -> 91464（+155）。
 # RATCHET-JUSTIFY: cbbaa7a2 +155 parse gateway YAML config via option table
-facade=91464
+# 2027-01-01 B7-05 台账追加写（daemons 43b37665）：状态记录通过 supersedes
+#   链接原条目、读侧派生有效状态并返回 entry_type/status，
+#   facade 91464 -> 91481（+17）。
+# RATCHET-JUSTIFY: 43b37665 +17 B7-05 append-only ledger status records
+facade=91481
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
