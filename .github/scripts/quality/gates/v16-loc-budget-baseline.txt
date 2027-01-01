@@ -2203,7 +2203,11 @@ core=80450
 # 2027-01-01 B7-07 复杂度拆分（daemons 71c93ff5）：svc_cache_text 拆出 5 个
 #   helper，facade 91570 -> 91605（+35）。
 # RATCHET-JUSTIFY: 71c93ff5 +35 B7-07 split cache fingerprint helper
-facade=91633
+# 2027-01-01 B3-17 工具轮 content null 契约（daemons 7c2a75e2）：llm_d 请求
+#   解析与 provider/response 序列化同规则处理 null content + tool_calls，
+#   并补 std 工具轮往返单测；facade 91633 -> 91648（+15）。
+# RATCHET-JUSTIFY: 7c2a75e2 +15 B3-17 tool-call null content contract
+facade=91648
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
