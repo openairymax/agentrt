@@ -1789,7 +1789,9 @@
 # 2027-01-01 B8-04 限流按请求计数、429 限流头与 -32000：新增决策元数据与
 #   拒绝回包（gateway dd825afa），core 80679 -> 80761（+82）。
 # RATCHET-JUSTIFY: dd825afa +82 B8-04 per-request rate limit headers
-core=80761
+# 2027-01-01 限流窗口等待抽为 wait_seconds 并收敛初始化（gateway 33bbc013），
+#   core 80761 -> 80757（-4），文件 499 行满足 G24。
+core=80757
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
