@@ -2234,7 +2234,10 @@ core=80761
 # RATCHET-JUSTIFY: 7c2a75e2 +16 B3-17 tool-call null content contract and msg_parts complexity split
 # 2027-01-01 B9-13 统一 apikey 密钥写入路径：cognition 删除重复的
 #   secrets.env 读写实现，复用 cli_secret 原子写入，facade 91649 -> 91600（-49）。
-facade=91600
+# 2027-01-01 B8-14 CLI 退出码表与用法生成：新增 cli_exit.h 单表派生枚举与
+#   文案，连接/协议失败分流（agentrt 0c5519f2），facade 91600 -> 91650（+50）。
+# RATCHET-JUSTIFY: 0c5519f2 +50 CLI exit code table and generated usage
+facade=91650
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
