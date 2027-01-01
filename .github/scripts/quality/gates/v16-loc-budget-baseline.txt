@@ -1762,7 +1762,8 @@
 # RATCHET-JUSTIFY: 0cef569a +8 emit cacheable policy in llm adapter JSON
 # 2027-01-01 B11-04 日志异步环形队列（commons 3334e261）：core 80080 -> 80340（+260）。
 # RATCHET-JUSTIFY: 3334e261 +260 B11-04 bounded async logging ring
-core=80340
+# RATCHET-JUSTIFY: 793d55f1 +14 补齐 AUDIT/CRITICAL 公开宏与异步用例
+core=80354
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
