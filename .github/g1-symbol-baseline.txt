@@ -112,6 +112,7 @@ airy_mem_alloc_ex
 airy_mem_check_leaks
 airy_mem_cleanup
 airy_mem_free
+airy_mem_hint
 airy_mem_init
 airy_mem_pool_alloc
 airy_mem_pool_create
