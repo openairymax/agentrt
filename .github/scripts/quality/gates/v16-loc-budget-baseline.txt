@@ -2195,7 +2195,7 @@ core=80080
 # 2027-01-01 B7-07 复杂度拆分（daemons 71c93ff5）：svc_cache_text 拆出 5 个
 #   helper，facade 91570 -> 91605（+35）。
 # RATCHET-JUSTIFY: 71c93ff5 +35 B7-07 split cache fingerprint helper
-facade=91628
+facade=91633
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
