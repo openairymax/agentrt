@@ -268,23 +268,7 @@ static void cli_print_usage(void)
              "实测 sha256，缺件退出非 0）\n", cli_c(CLR_CYAN), cli_c(CLR_RESET));
     cli_outf("交互模式：直接运行 airy_cli 进入全屏 TUI；--legacy-tui 使用行式前端。"
              "输入 /help 查看命令。\n");
-    {
-        static const int codes[] = {
-#define CLI_EXIT_CODE(name, value, text) value,
-            CLI_EXIT_TABLE(CLI_EXIT_CODE)
-#undef CLI_EXIT_CODE
-        };
-        size_t off = 0;
-        char doc[160];
-
-        off += (size_t)snprintf(doc, sizeof(doc), "退出码：");
-        for (size_t i = 0; i < sizeof(codes) / sizeof(codes[0]); i++)
-            off += (size_t)snprintf(doc + off, sizeof(doc) - off, "%s%d %s",
-                                    i ? "；" : "", codes[i],
-                                    cli_exit_doc((unsigned)codes[i]));
-        (void)snprintf(doc + off, sizeof(doc) - off, "；126 TUI 不可用。\n");
-        cli_outf("%s", doc);
-    }
+    cli_outf("%s\n", cli_exit_usage());
 }
 
 /* 开关型与自证型选项表（0.1.21 R18：左右分治，解析主循环只做查表）。
