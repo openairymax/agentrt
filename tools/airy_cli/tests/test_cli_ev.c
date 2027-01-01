@@ -164,6 +164,18 @@ static void t_resume(void)
     cli_ev_fini();
 }
 
+static void t_idle_snap(void)
+{
+    printf("  t_idle_snap...\n");
+    cli_ev_io_set(sink_wr, NULL);
+    CHECK_EQ(cli_ev_init(), 0, "init idle");
+    sink_reset();
+    cli_ev_snap(0);
+    CHECK(strstr(g_sink, "\"state\":\"idle\"") != NULL, "idle startup snapshot");
+    CHECK(strstr(g_sink, "\"state\":\"running\"") == NULL, "idle startup not running");
+    cli_ev_fini();
+}
+
 static void t_trunc(void)
 {
     size_t n = (size_t)CLI_EV_MAX + 8;
@@ -593,6 +605,7 @@ int main(void)
     t_bridge();
     t_finish();
     t_resume();
+    t_idle_snap();
     t_trunc();
     t_chunked();
     t_sse_line();

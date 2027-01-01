@@ -264,7 +264,6 @@ int cli_ev_run(const char *prompt)
     int rc = 0;
 
     cli_ev_init();
-    cli_ev_begin();
     if (!buf || !opts) {
         (void)cli_ev_note("out of memory for input buffer");
         (void)cli_ev_finish("oom");
@@ -274,6 +273,7 @@ int cli_ev_run(const char *prompt)
         return 1;
     }
     if (prompt && *prompt) {
+        cli_ev_begin();
         rc = ev_turn(prompt, NULL);
         more = !tty;
     } else {
