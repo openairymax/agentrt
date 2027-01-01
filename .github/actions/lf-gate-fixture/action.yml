@@ -259,7 +259,8 @@ inputs:
     # dc2c0476：TS/Python 协议客户端示例改为真实路由 tool.execute_tool，
     # route-inventory 补齐 SDK 文档示例校验；gate fixture 与伞仓 sdk 同步。
     # c6d34c49：console 网关客户端统一委托 agentrt-rs 并补真实端口测试。
-    default: 'c6d34c49c92d2e59e7c626faa89486a0de8a2798'
+    # 1be16e9a：tui 终态解析要求 data 段并补取消/失败单测。
+    default: '1be16e9a9c25b54b725ce04823fdd8836114ec51'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
