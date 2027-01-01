@@ -1772,7 +1772,11 @@
 #   复杂度、符号缩短、节点拷贝走 __builtin_memcpy；core 80450 -> 80454（+4）。
 # RATCHET-JUSTIFY: cbfb2199 +4 B11-04 split async enqueue to satisfy complexity gate
 # RATCHET-JUSTIFY: d58fb453 +45 B10-14 require all CFG_SCHEMA keys at startup
-core=80499
+# 2027-01-01 B10-14 默认配置路径收敛（atoms e90febec）：安装/容器布局把根配置
+#   放在 $AIRY_HOME/config/agentrt.yaml，新增 airy_cfg_path() 统一解析并补单测；
+#   core 80499 -> 80535（+36）。
+# RATCHET-JUSTIFY: e90febec +36 B10-14 resolve root config from AIRY_HOME layout
+core=80535
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
