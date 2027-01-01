@@ -231,11 +231,15 @@ airy_sys_agent_invoke
 airy_sys_agent_list
 airy_sys_agent_spawn
 airy_sys_agent_terminate
+airy_sys_call
+airy_sys_clt_notify
 airy_sys_free
 airy_sys_memory_delete
 airy_sys_memory_get
 airy_sys_memory_search
 airy_sys_memory_write
+airy_sys_rovol_ctl
+airy_sys_sched_ctl
 airy_sys_session_close
 airy_sys_session_create
 airy_sys_session_get
