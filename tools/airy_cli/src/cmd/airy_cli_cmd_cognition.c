@@ -38,13 +38,6 @@ static int cli_secrets_path(char *buf, size_t cap)
     return 0;
 }
 
-static void ak_free(char **lines, size_t n)
-{
-    for (size_t i = 0; i < n; i++)
-        AIRY_FREE(lines[i]);
-    AIRY_FREE(lines);
-}
-
 static int ak_list(const char *path)
 {
     FILE *f = fopen(path, "r");
@@ -128,94 +121,17 @@ static int ak_args(const char *rest, const char **key, int *idx)
     return 0;
 }
 
-static int ak_load(const char *path, char ***out, size_t *count)
-{
-    FILE *f = fopen(path, "r");
-    if (!f) {
-        *out = NULL;
-        *count = 0;
-        return 0;
-    }
-
-    char **lines = NULL;
-    size_t n = 0;
-    char buf[1024];
-    while (fgets(buf, sizeof(buf), f)) {
-        char **nl = (char **)AIRY_REALLOC(lines, (n + 1) * sizeof(char *));
-        if (!nl) {
-            ak_free(lines, n);
-            fclose(f);
-            return -1;
-        }
-        lines = nl;
-        lines[n++] = AIRY_STRDUP(buf);
-    }
-    fclose(f);
-    *out = lines;
-    *count = n;
-    return 0;
-}
-
-static int ak_rewrite(FILE *wf, char **lines, size_t n, const char *var, const char *key)
-{
-    int replaced = 0;
-    size_t vlen = strlen(var);
-    for (size_t i = 0; i < n; i++) {
-        const char *p = lines[i];
-        while (*p == ' ' || *p == '\t')
-            p++;
-        if (strncmp(p, var, vlen) == 0 && p[vlen] == '=') {
-            fprintf(wf, "%s=%s\n", var, key);
-            replaced = 1;
-        } else {
-            fputs(lines[i], wf);
-        }
-    }
-    return replaced;
-}
-
 static int ak_store(const char *path, const char *var, const char *key)
 {
-    char **lines = NULL;
-    size_t n = 0;
-    if (ak_load(path, &lines, &n) != 0) {
-        cli_print_line("Sub Agent:apikey", "OOM");
-        return 0;
-    }
+    int replaced = 0;
 
-    char tmp[AIRY_PATH_MAX];
-    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-    FILE *wf = cli_tmp_open(tmp);
-    if (!wf) {
-        ak_free(lines, n);
-        cli_print_line("Sub Agent:apikey", "无法写入 secrets.env");
+    if (airy_cli_secret_store(path, var, key, &replaced) != 0) {
+        cli_print_line("Sub Agent:apikey", "写入 secrets.env 失败");
         return 0;
     }
-
-    int replaced = ak_rewrite(wf, lines, n, var, key);
-    if (!replaced)
-        fprintf(wf, "%s=%s\n", var, key);
-    if (fclose(wf) != 0) {
-        ak_free(lines, n);
-        remove(tmp);
-        cli_print_line("Sub Agent:apikey", "写入失败");
-        return 0;
-    }
-#if defined(_WIN32)
-    _chmod(tmp, _S_IREAD | _S_IWRITE);
-#else
-    chmod(tmp, 0600);
-#endif
-    if (airy_file_rename(tmp, path) != 0) {
-        remove(tmp);
-        ak_free(lines, n);
-        cli_print_line("Sub Agent:apikey", "写回失败");
-        return 0;
-    }
-    ak_free(lines, n);
-
     char ok[128];
-    snprintf(ok, sizeof(ok), "%s 已%s（%s，权限 600）", var, replaced ? "更新" : "添加", path);
+    snprintf(ok, sizeof(ok), "%s 已%s（%s，权限 600）", var,
+             replaced ? "更新" : "添加", path);
     cli_print_status("Sub Agent:apikey", ok);
     return 0;
 }
