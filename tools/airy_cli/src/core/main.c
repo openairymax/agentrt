@@ -400,7 +400,7 @@ int main(int argc, char *argv[])
      * 脚本里必须可判定成功），2 才是用法错误。 */
     int parse_rc = cli_parse_args(argc, argv, &loop.prompt);
     if (parse_rc != 0)
-        return parse_rc == 1 ? 0 : 1;
+        return parse_rc == 1 ? CLI_EXIT_OK : CLI_EXIT_USAGE;
     if (g_cli_events_mode) {
         cli_out_route_err(1);
         return cli_ev_run(loop.prompt);

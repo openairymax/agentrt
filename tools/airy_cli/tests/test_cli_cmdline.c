@@ -15,6 +15,7 @@
  */
 
 #include "cli_internal.h"
+#include "cli_exit.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -139,6 +140,10 @@ static int test_usage_table(void)
         CHECK(CLI_COMMANDS[i].usage[0] == '/');
         CHECK(CLI_COMMANDS[i].fn != NULL);
     }
+    CHECK(CLI_EXIT_OK == 0 && CLI_EXIT_RUN == 1 && CLI_EXIT_USAGE == 2);
+    CHECK(CLI_EXIT_CONN == 3 && CLI_EXIT_PROTO == 4);
+    CHECK(strcmp(cli_exit_doc(CLI_EXIT_USAGE), "用法错误") == 0);
+    CHECK(strcmp(cli_exit_doc(CLI_EXIT_CONN), "无法连接网关") == 0);
     printf("    PASSED\n");
     return 0;
 }

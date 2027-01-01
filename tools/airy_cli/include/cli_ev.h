@@ -28,6 +28,8 @@
 #ifndef AIRY_CLI_EV_H
 #define AIRY_CLI_EV_H
 
+#include "cli_exit.h"
+
 #include <stddef.h>
 #include <stdint.h>
 

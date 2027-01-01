@@ -159,13 +159,15 @@ static int ev_frame_step(const char *buf, uint64_t now, uint64_t *grace,
     return 0;
 }
 
-static cli_sse_t *ev_open(const char *goal, const char *opts, char **buf_out)
+static cli_sse_t *ev_open(const char *goal, const char *opts, char **buf_out,
+                          int *exit_rc)
 {
     char *body = ev_body(goal, opts);
     char *buf = (char *)AIRY_MALLOC(CLI_SSE_EVMAX);
     cli_sse_t *s;
 
     *buf_out = NULL;
+    *exit_rc = CLI_EXIT_RUN;
     if (!body || !buf) {
         AIRY_FREE(body);
         AIRY_FREE(buf);
@@ -179,6 +181,7 @@ static cli_sse_t *ev_open(const char *goal, const char *opts, char **buf_out)
         AIRY_FREE(buf);
         (void)cli_ev_note("gateway run-stream unavailable");
         (void)cli_ev_finish("gateway_unreachable");
+        *exit_rc = CLI_EXIT_CONN;
         return NULL;
     }
     if (cli_sse_http(s) != 200) {
@@ -186,6 +189,7 @@ static cli_sse_t *ev_open(const char *goal, const char *opts, char **buf_out)
         AIRY_FREE(buf);
         (void)cli_ev_note("run-stream rejected by gateway");
         (void)cli_ev_finish("stream_rejected");
+        *exit_rc = CLI_EXIT_PROTO;
         return NULL;
     }
     *buf_out = buf;
@@ -195,18 +199,19 @@ static cli_sse_t *ev_open(const char *goal, const char *opts, char **buf_out)
 static int ev_stream(const char *goal, const char *opts)
 {
     char *buf = NULL;
-    cli_sse_t *s = ev_open(goal, opts, &buf);
+    int open_rc = CLI_EXIT_RUN;
+    cli_sse_t *s = ev_open(goal, opts, &buf, &open_rc);
     uint64_t last;
     unsigned long long rx;
     uint64_t grace = 0;
     int term = 0;
-    int trc = 1;
+    int trc = CLI_EXIT_RUN;
     int cx = 0;
     int gate = 0;
     char g_state[24] = {0};
 
     if (!s)
-        return 1;
+        return open_rc;
     last = cli_now_ms();
     rx = cli_sse_rx(s);
     for (;;) {
@@ -247,7 +252,7 @@ static int ev_stream(const char *goal, const char *opts)
     if (gate)
         return ev_gate_end(g_state);
     (void)cli_ev_finish("stream_lost");
-    return 1;
+    return CLI_EXIT_RUN;
 }
 
 static int ev_turn(const char *goal, const char *opts)
