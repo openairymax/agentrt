@@ -1781,7 +1781,9 @@
 # 2027-01-01 B8-02 JSON-RPC 2.0 批处理（gateway fb82d4c9）：新增批分发、
 #   通知抑制、空批/超限拒绝与批量配置/统计，core 80533 -> 80682（+149）。
 # RATCHET-JUSTIFY: fb82d4c9 +149 B8-02 JSON-RPC batch dispatch and notifications
-core=80682
+# 2027-01-01 批处理响应收敛与 B8-03 超限上传守卫：复用根节点释放并合并
+#   空批/超限校验，core 80682 -> 80677（-5）。
+core=80677
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
