@@ -313,9 +313,11 @@ jobs:
             | sed -E 's/\x1b\[[0-9;]*m//g' | tail -n 200
           exit $rc
 
-      - name: Daemon manifest consistency
+      - name: Contract manifest consistency
         run: |
           python3 .github/scripts/quality/gates/daemon-manifest-check.py \
+            --root "$RUNNER_TEMP/airymaxhub"
+          python3 .github/scripts/quality/gates/sc-header-check.py \
             --root "$RUNNER_TEMP/airymaxhub"
 
       # 降级集合棘轮：编排器只汇总一个警告计数，看不见名字，也拦不住
