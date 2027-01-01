@@ -94,14 +94,17 @@ static int ev_gate(const char *buf, char *state, size_t cap)
 /* 门禁收口：保留服务端实际门禁状态，避免 needs_criteria 被误报为 needs_intent。 */
 static int ev_gate_end(const char *state)
 {
-    char pl[80];
+    char pl[256];
     const char *st = (state && strcmp(state, "needs_criteria") == 0)
                          ? "needs_criteria" : "needs_intent";
     int n;
 
     if (cli_ev_terminal())
         return 1;
-    n = snprintf(pl, sizeof(pl), "{\"type\":\"run_end\",\"status\":\"%s\"}", st);
+    n = snprintf(pl, sizeof(pl),
+                 "{\"type\":\"run_end\",\"data\":{\"status\":\"%s\",\"reason\":\"%s\","
+                 "\"usage\":{\"prompt\":0,\"completion\":0,\"total\":0,\"source\":\"estimated\"}}}",
+                 st, st);
     if (n > 0 && (size_t)n < sizeof(pl))
         (void)cli_ev_emit("run_end", pl, (size_t)n);
     return 1;
@@ -109,7 +112,9 @@ static int ev_gate_end(const char *state)
 
 static int ev_cancel(void)
 {
-    static const char pl[] = "{\"type\":\"run_end\",\"status\":\"cancelled\"}";
+    static const char pl[] =
+        "{\"type\":\"run_end\",\"data\":{\"status\":\"cancelled\",\"reason\":\"cancelled\","
+        "\"usage\":{\"prompt\":0,\"completion\":0,\"total\":0,\"source\":\"estimated\"}}}";
 
     if (!cli_ev_terminal())
         (void)cli_ev_emit("run_end", pl, sizeof(pl) - 1);

@@ -70,7 +70,9 @@ int cli_ev_finish(const char *code)
     if (n > 0 && (size_t)n < sizeof(pl))
         (void)cli_ev_emit("error", pl, (size_t)n);
     n = snprintf(pl, sizeof(pl),
-                 "{\"type\":\"run_end\",\"status\":\"failed\",\"code\":\"%s\"}", esc);
+                 "{\"type\":\"run_end\",\"data\":{\"status\":\"failed\",\"reason\":\"%s\","
+                 "\"usage\":{\"prompt\":0,\"completion\":0,\"total\":0,\"source\":\"estimated\"}}}",
+                 esc);
     if (n <= 0 || (size_t)n >= sizeof(pl))
         return -1;
     return cli_ev_emit("run_end", pl, (size_t)n) == 0 ? 1 : -1;

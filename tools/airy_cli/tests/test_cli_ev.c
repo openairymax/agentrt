@@ -128,6 +128,8 @@ static void t_finish(void)
     CHECK_EQ(cli_ev_terminal(), 1, "terminal after finish");
     CHECK(strstr(g_sink, "\"type\":\"error\"") != NULL, "error frame first");
     CHECK(strstr(g_sink, "\"status\":\"failed\"") != NULL, "failed run_end");
+    CHECK(strstr(g_sink, "\"reason\":\"stream_lost\"") != NULL, "failed reason");
+    CHECK(strstr(g_sink, "\"usage\":{") != NULL, "failed usage");
     CHECK_EQ(cli_ev_finish("again"), 0, "exactly one terminal per turn");
     cli_ev_fini();
 }
