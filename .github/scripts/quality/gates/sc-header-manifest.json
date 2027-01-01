@@ -1,14 +1,50 @@
-{
-  "error.h": "679c78f9301fbc223957ce336b2ea931aac83bd9ebb8c9d974e9fb40df9316e0",
-  "log_types.h": "4ab750d94e94d6bd78bc1e552dc3a4ec206de2fbb67b9d67d2f0be459c19353b",
-  "ipc.h": "238db4ac3b16e7557e6a12ae8912eb08a05f2e9cbbd08396dbe5dc1b9a5deea0",
-  "sched.h": "70dd8f721a5e9f32d1490d3e93a4bf1c6b189e8e2e930b6cc3e4909f5412823b",
-  "memory_types.h": "c686e03d12fc8fd9817a456d4af430fbfc90dac1226c1916472a844cea3e5f50",
-  "security_types.h": "fe90f9e6921d6f023d30886f8d7dd98a986a3a272062a99fa672e7ecb7e5fba9",
-  "cognition_types.h": "6696e44f66e3214cf736ed9f68235b179031da185fd00da0008cefdc4ef82fc9",
-  "syscalls.h": "1e20fc5146ed4b44b84c9991453190ca11306e59d0ee73dda4cd59a214d067a4",
-  "uapi_compat.h": "8bce79a8f3652a04d70123575431ad4245d71e43faaca8550cd2f0e5f14c36da",
-  "lsm_types.h": "6a4f88cb014e3e6e6a4bbb38eeb94d2795d80daa5b20571bfc2707ae55b5b629",
-  "syscall_gen.h": "7080681b55d46c6949bd79b1dafd41d7dc8a35ddff8e46b96555cb67c7eafe73",
-  "bpf_struct_ops.h": "22ad4d9cc36ce5cf8c41b2ae8f0d74bb8d5ce669bae98be2cb97061d18d2d6cb"
-}
+[
+  {
+    "name": "error.h",
+    "digest": "679c78f9301fbc223957ce336b2ea931aac83bd9ebb8c9d974e9fb40df9316e0"
+  },
+  {
+    "name": "log_types.h",
+    "digest": "4ab750d94e94d6bd78bc1e552dc3a4ec206de2fbb67b9d67d2f0be459c19353b"
+  },
+  {
+    "name": "ipc.h",
+    "digest": "238db4ac3b16e7557e6a12ae8912eb08a05f2e9cbbd08396dbe5dc1b9a5deea0"
+  },
+  {
+    "name": "sched.h",
+    "digest": "70dd8f721a5e9f32d1490d3e93a4bf1c6b189e8e2e930b6cc3e4909f5412823b"
+  },
+  {
+    "name": "memory_types.h",
+    "digest": "c686e03d12fc8fd9817a456d4af430fbfc90dac1226c1916472a844cea3e5f50"
+  },
+  {
+    "name": "security_types.h",
+    "digest": "fe90f9e6921d6f023d30886f8d7dd98a986a3a272062a99fa672e7ecb7e5fba9"
+  },
+  {
+    "name": "cognition_types.h",
+    "digest": "6696e44f66e3214cf736ed9f68235b179031da185fd00da0008cefdc4ef82fc9"
+  },
+  {
+    "name": "syscalls.h",
+    "digest": "1e20fc5146ed4b44b84c9991453190ca11306e59d0ee73dda4cd59a214d067a4"
+  },
+  {
+    "name": "uapi_compat.h",
+    "digest": "8bce79a8f3652a04d70123575431ad4245d71e43faaca8550cd2f0e5f14c36da"
+  },
+  {
+    "name": "lsm_types.h",
+    "digest": "6a4f88cb014e3e6e6a4bbb38eeb94d2795d80daa5b20571bfc2707ae55b5b629"
+  },
+  {
+    "name": "syscall_gen.h",
+    "digest": "7080681b55d46c6949bd79b1dafd41d7dc8a35ddff8e46b96555cb67c7eafe73"
+  },
+  {
+    "name": "bpf_struct_ops.h",
+    "digest": "22ad4d9cc36ce5cf8c41b2ae8f0d74bb8d5ce669bae98be2cb97061d18d2d6cb"
+  }
+]

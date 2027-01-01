@@ -70,7 +70,9 @@ def check_headers(root, manifest):
         return False
     kernel = root / KERNEL_REL
     ok = True
-    for name, expected in sorted(manifest.items()):
+    for entry in sorted(manifest, key=lambda item: item["name"]):
+        name = entry["name"]
+        expected = entry["digest"]
         path = mirror / name
         if not path.is_file():
             print(f"sc-header: missing {name} in agentrt mirror", file=sys.stderr)
