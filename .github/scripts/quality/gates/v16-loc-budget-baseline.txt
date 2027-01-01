@@ -2173,7 +2173,10 @@ core=79985
 #   facade 90788 -> 90985（+197）。
 # RATCHET-JUSTIFY: 5a508c78 +197 harden notify slots, llm reload and plugin unload
 # RATCHET-JUSTIFY: 4064a5b2f +93 B3 seed/goal/mode/resume fixes (tests excluded)
-facade=91134
+# 2027-01-01 B2-10 网关参数单一表（daemons 9a8697e3）：gw_cfg_table.h 与表驱动
+#   CLI/config 解析，facade 91134 -> 91309（+175）。
+# RATCHET-JUSTIFY: 9a8697e3 +175 unify gateway CLI and YAML option table
+facade=91309
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
