@@ -315,21 +315,29 @@ static int ev_recent_fill(const ev_frame_t *recent[8])
     return nr;
 }
 
-/* 拼 {"state":..,"last_seq":..,"recent":[frame,...]；返回已写长度。 */
+/* 拼 {"state":..,"last_seq":..,"recent":[{"type":..,"payload":..},...]；
+ * 返回已写长度。 */
 static int ev_snap_head(char *buf, size_t cap, const ev_frame_t *const *recent,
                         int nr, unsigned last_seq)
 {
     int n = snprintf(buf, cap, "{\"state\":\"%s\",\"last_seq\":%u,\"recent\":[",
                      g_ev.state, last_seq);
     for (int i = nr - 1; i >= 0 && n > 0 && (size_t)n + 2 < cap; i--) {
+        char head[96];
+        const char *pl = recent[i]->pl ? recent[i]->pl : "{}";
         size_t fl = recent[i]->pl ? recent[i]->plen : 2;
+        int hl = snprintf(head, sizeof(head),
+                          "{\"type\":\"%s\",\"payload\":", recent[i]->type);
 
-        if ((size_t)n + fl + 2 >= cap)
+        if (hl <= 0 || (size_t)hl >= sizeof(head) || (size_t)n + (size_t)hl + fl + 2 >= cap)
             break;
         if (n > 0 && buf[n - 1] != '[')
             buf[n++] = ',';
-        AIRY_MEMCPY(buf + n, recent[i]->pl ? recent[i]->pl : "{}", fl);
+        AIRY_MEMCPY(buf + n, head, (size_t)hl);
+        n += hl;
+        AIRY_MEMCPY(buf + n, pl, fl);
         n += (int)fl;
+        buf[n++] = '}';
     }
     return n;
 }

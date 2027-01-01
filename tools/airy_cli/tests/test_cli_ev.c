@@ -159,6 +159,8 @@ static void t_resume(void)
     first = strstr(g_sink, "\n");
     CHECK(first != NULL, "snapshot followed by resumed frames");
     CHECK(strstr(g_sink, "\"type\":\"snapshot\"") != NULL, "snapshot frame emitted");
+    CHECK(strstr(g_sink, "\"recent\":[{\"type\":\"task_state\",\"payload\":") != NULL,
+          "snapshot recent carries typed envelopes");
     snprintf(want, sizeof(want), "\"seq\":%u", base + 3);
     CHECK(strstr(g_sink, want) != NULL, "frame after last_seq is resent");
     snprintf(want, sizeof(want), "\"seq\":%u", base + 1);
