@@ -244,9 +244,25 @@ static void test_dry_run(void)
     CHECK(has(g_secret, "sk-dry") == 0, "dry-run writes nothing");
 }
 
+static void test_mask_rule(void)
+{
+    char out[64];
+
+    cli_secret_mask("", out, sizeof(out));
+    CHECK(out[0] == '\0', "empty stays empty");
+    cli_secret_mask("abcd1234", out, sizeof(out));
+    CHECK(strcmp(out, "***") == 0, "short secret fully masked");
+    cli_secret_mask("sk-live-secret-token", out, sizeof(out));
+    CHECK(strcmp(out, "sk-****oken") == 0, "sk prefix and last four kept");
+    CHECK(strstr(out, "live") == NULL, "middle never exposed");
+    cli_secret_mask("plain-secret-value", out, sizeof(out));
+    CHECK(strcmp(out, "****alue") == 0, "non-sk prefix omitted");
+}
+
 int main(void)
 {
     setup();
+    test_mask_rule();
     test_store_atomic();
     test_list_no_write();
     test_unknown_row();

@@ -81,6 +81,10 @@ int cli_model_reg(int argc, char *argv[]);
  * 与 /apikey set 同源；replaced 非空时回传是否覆盖既有键。 */
 int airy_cli_secret_store(const char *path, const char *var, const char *key, int *replaced);
 
+/* 三端统一密钥掩码（cli_key.c）：空值返回空串，≤8 字节返回 `***`，
+ * 其余保留 `sk-` 前缀与末 4 位（`sk-****abcd`）。 */
+void cli_secret_mask(const char *val, char *out, size_t cap);
+
 /* Render one sub-agent line: header "Sub <ns> Agent" is built at runtime
  * because the namespace is dynamic. is_err picks the -p-visible channel. */
 void cli_sub_print(int is_err, const char *ns, const char *text);

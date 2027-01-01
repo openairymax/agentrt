@@ -103,6 +103,7 @@ add_executable(airy_cli
     src/model/cli_model_reg.c
     # 0.1.21 D-2：密钥装配引导（写 secrets.env 后经 llm.probe 立即验证）
     src/cmd/cli_key.c
+    src/cmd/cli_secret.c
     # 0.1.21 B-3：加速器能力快照（doctor 的 GPU 段与降级原因来源）
     src/cmd/cli_gpu.c
     # 0.1.21 §33.2 #5：熔断读数（/daemon(s) 附加行与 doctor 熔断段同源）
@@ -527,6 +528,7 @@ if(BUILD_TESTS)
     if(NOT WIN32)
         add_executable(test_cli_key tests/test_cli_key.c
                        tests/cli_test_globals.c src/cmd/cli_key.c
+                       src/cmd/cli_secret.c
                        src/core/cli_cfg.c)
         target_include_directories(test_cli_key PRIVATE ${CLI_INC_DIRS})
         target_compile_definitions(test_cli_key PRIVATE AIRY_COMPLIANCE_IMPL)

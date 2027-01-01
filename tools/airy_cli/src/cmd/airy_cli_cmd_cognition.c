@@ -38,14 +38,6 @@ static int cli_secrets_path(char *buf, size_t cap)
     return 0;
 }
 
-static void cli_secret_masked(const char *val, char *out, size_t cap)
-{
-    size_t len = val ? strlen(val) : 0;
-    if (len == 0) { snprintf(out, cap, "(empty)"); return; }
-    if (len <= 8) { snprintf(out, cap, "****"); return; }
-    snprintf(out, cap, "%.*s…%s", 4, val, val + len - 4);
-}
-
 static void ak_free(char **lines, size_t n)
 {
     for (size_t i = 0; i < n; i++)
@@ -77,7 +69,9 @@ static int ak_list(const char *path)
         if (strncmp(line, "MODEL_", 6) != 0 || strstr(line, "_API_KEY") == NULL)
             continue;
         char masked[64];
-        cli_secret_masked(val, masked, sizeof(masked));
+        cli_secret_mask(val, masked, sizeof(masked));
+        if (masked[0] == '\0')
+            snprintf(masked, sizeof(masked), "(empty)");
         cli_outf("  %s = %s\n", line, masked);
         found = 1;
     }
