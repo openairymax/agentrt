@@ -250,7 +250,9 @@ inputs:
     # 同步到该修正。
     # c5dd0ba6：desktop 消费统一 tokens 三键对象（含零值保留）并补充单测。
     # 3542e541：desktop 注册 AppState 管理态，修复前端 invoke 未初始化。
-    default: 'c0b9c5e75cbc7270fa00c39e7809394405ac287a'
+    # c7ebc2d2：desktop 市场检索改走网关 JSON-RPC 并统一设置键 gatewayUrl，
+    # 运行时动态读取端点；新增 invoke 注册表比对测试。
+    default: 'c7ebc2d2ed4ae9f142988cff9b5b2e82fe663a74'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
