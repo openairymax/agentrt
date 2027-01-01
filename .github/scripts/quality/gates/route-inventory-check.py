@@ -4,6 +4,8 @@
 """路由台账：gateway 注册路由与受标文档 / SDK 端点常量求差。"""
 
 import argparse
+import ast
+import json
 import pathlib
 import re
 import sys
@@ -16,14 +18,33 @@ STRDUP_RE = re.compile(r'AIRY_STRDUP\("([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)"\)')
 PATH_RE = re.compile(r'(?<![A-Za-z0-9_:=])/(?:api/)?v1/[A-Za-z0-9_/{}-]+|/(?:jsonrpc|openclaw|mcp|a2a)\b')
 MAP_RE = re.compile(r"'([a-z][a-z0-9_]*\.[a-z0-9_.]+)':\s*(?:'([^']+)'|null)")
 SDK_PATH_RE = re.compile(r'["\'](/api/v1/[A-Za-z0-9_/{}-]+)["\']')
+DOC_CALL_RE = re.compile(
+    r"(?:sendRequest|send_request|rpc|invoke)\s*\(\s*['\"]"
+    r"([a-z][a-z0-9_]*\.[a-z0-9_.]+)['\"]")
+DOC_ARG_RE = re.compile(
+    r"[Rr]PC method[^\"'\n]*['\"]([a-z][a-z0-9_]*\.[a-z0-9_.]+)['\"]")
 DOC_FILES = (
     "30-interfaces/70-toolkit/01-protocol-guide.md",
     "140-application-development/01-sdk/README.md",
 )
 
 
+def manifest_methods(agentrt):
+    p = agentrt / "gateway" / ".manifest"
+    if not p.is_file():
+        return set()
+    data = json.loads(p.read_text(encoding="utf-8"))
+    methods = set()
+    for ns in data.get("namespaces", []):
+        prefix = ns.get("prefix") or ns.get("ns")
+        for cap in ns.get("caps", []):
+            if prefix and cap.get("name"):
+                methods.add(f"{prefix}.{cap['name']}")
+    return methods
+
+
 def registered(agentrt):
-    http, rpc = set(), set()
+    http, rpc = set(), manifest_methods(agentrt)
     gw = agentrt / "gateway" / "src"
     for p in gw.rglob("*"):
         if not p.is_file() or p.suffix not in (".c", ".h"):
@@ -87,10 +108,51 @@ def sdk_endpoints(workload):
     return paths, methods
 
 
+def _doc_refs(text, refs, rel):
+    for line in text.splitlines():
+        for rx in (DOC_CALL_RE, DOC_ARG_RE):
+            for m in rx.finditer(line):
+                refs.setdefault(m.group(1), rel)
+
+
+def sdk_doc_methods(workload):
+    refs = {}
+    sdk = workload / "sdk"
+    ts_dir = sdk / "sdk-typescript" / "src"
+    if ts_dir.is_dir():
+        for p in sorted(ts_dir.rglob("*.ts")):
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            comments = "\n".join(
+                m.group(0) for m in re.finditer(r"/\*.*?\*/|//[^\n]*", text, re.S))
+            _doc_refs(comments, refs, p.relative_to(workload).as_posix())
+    py_dir = sdk / "sdk-python" / "agentrt"
+    if py_dir.is_dir():
+        for p in sorted(py_dir.rglob("*.py")):
+            try:
+                tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
+            except SyntaxError:
+                continue
+            docs = []
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Module, ast.ClassDef,
+                                     ast.AsyncFunctionDef, ast.FunctionDef)):
+                    d = ast.get_docstring(node)
+                    if d:
+                        docs.append(d)
+            _doc_refs("\n".join(docs), refs, p.relative_to(workload).as_posix())
+    if sdk.is_dir():
+        for p in sorted(sdk.rglob("*.md")):
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            for block in re.findall(r"```[^\n]*\n(.*?)```", text, re.S):
+                _doc_refs(block, refs, p.relative_to(workload).as_posix())
+    return refs
+
+
 def check(agentrt, workload, docs_root):
     http, rpc = registered(agentrt)
     dp = doc_paths(docs_root)
     sp, sm = sdk_endpoints(workload)
+    dm = sdk_doc_methods(workload)
     bad = []
     for ref, src in sorted(dp.items()):
         if ref not in http and ref not in rpc:
@@ -101,6 +163,9 @@ def check(agentrt, workload, docs_root):
     for ref, src in sorted(sm.items()):
         if ref not in rpc and ref not in http:
             bad.append((src, "sdk-method", ref))
+    for ref, src in sorted(dm.items()):
+        if ref not in rpc and ref not in http:
+            bad.append((src, "sdk-doc-method", ref))
     return bad
 
 
@@ -114,6 +179,8 @@ def selftest():
             'static const r[] = {{"POST", "/", h, 0, 1},'
             '{"GET", "/v1/models", g, 0, 1}};\n'
             'if (strcmp(method, "airy_sys_task_submit") == 0) {}\n')
+        (root / "agentrt" / "gateway" / ".manifest").write_text(
+            '{"namespaces":[{"ns":"tool","caps":[{"name":"execute_tool"}]}]}')
         docs = root / "docs" / "30-interfaces" / "70-toolkit"
         docs.mkdir(parents=True)
         (docs / "01-protocol-guide.md").write_text(
@@ -123,10 +190,12 @@ def selftest():
         (sdk / "syscall.ts").write_text(
             "const M = {\n  'skill.execute': 'tool.execute_tool',\n"
             "  'task.submit': 'airy_sys_task_submit',\n};\n")
+        (sdk / "protocol.ts").write_text(
+            "/**\n * await client.sendRequest('skill.execute', {});\n */\n"
+            "export const ok = 'tool.execute_tool';\n")
         bad = check(root / "agentrt", root / "workload", root / "docs")
         refs = {b[2] for b in bad}
-        assert refs == {"/v1/messages", "skill.execute", "task.submit",
-                        "tool.execute_tool"}, bad
+        assert refs == {"/v1/messages", "skill.execute", "task.submit"}, bad
     print("route-inventory-check selftest PASS")
 
 
