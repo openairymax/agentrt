@@ -252,7 +252,9 @@ inputs:
     # 3542e541：desktop 注册 AppState 管理态，修复前端 invoke 未初始化。
     # c7ebc2d2：desktop 市场检索改走网关 JSON-RPC 并统一设置键 gatewayUrl，
     # 运行时动态读取端点；新增 invoke 注册表比对测试。
-    default: 'c7ebc2d2ed4ae9f142988cff9b5b2e82fe663a74'
+    # dd33b5bc：desktop/TUI 密钥掩码与 CLI 对齐，桌面端落盘与导出剥离
+    # 密钥材料；gate fixture 与伞仓 sdk gitlink 同步。
+    default: 'dd33b5bc7d125e49a22076e28e9894e3d175f293'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
