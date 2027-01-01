@@ -250,7 +250,7 @@ inputs:
     # 同步到该修正。
     # c5dd0ba6：desktop 消费统一 tokens 三键对象（含零值保留）并补充单测。
     # 3542e541：desktop 注册 AppState 管理态，修复前端 invoke 未初始化。
-    default: '9fdc98507a4ddb2dca24bbdc9880d1dc08c47943'
+    default: 'c0b9c5e75cbc7270fa00c39e7809394405ac287a'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
