@@ -168,7 +168,8 @@ static void t_resume(void)
         const char *p = g_sink;
         int cnt = 0;
 
-        while ((p = strstr(p, "\"type\":\"task_state\"")) != NULL) {
+        snprintf(want, sizeof(want), "\"seq\":%u", base + 1);
+        while ((p = strstr(p, want)) != NULL) {
             cnt++;
             p++;
         }
