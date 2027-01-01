@@ -1771,7 +1771,8 @@
 # 2027-01-01 B11-04 门禁收紧（commons cbfb2199）：拆分 async_link 降低入队
 #   复杂度、符号缩短、节点拷贝走 __builtin_memcpy；core 80450 -> 80454（+4）。
 # RATCHET-JUSTIFY: cbfb2199 +4 B11-04 split async enqueue to satisfy complexity gate
-core=80454
+# RATCHET-JUSTIFY: d58fb453 +45 B10-14 require all CFG_SCHEMA keys at startup
+core=80499
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
