@@ -159,12 +159,22 @@ static void t_resume(void)
     first = strstr(g_sink, "\n");
     CHECK(first != NULL, "snapshot followed by resumed frames");
     CHECK(strstr(g_sink, "\"type\":\"snapshot\"") != NULL, "snapshot frame emitted");
-    CHECK(strstr(g_sink, "\"recent\":[{\"type\":\"task_state\",\"payload\":") != NULL,
-          "snapshot recent carries typed envelopes");
+    snprintf(want, sizeof(want),
+             "\"recent\":[{\"seq\":%u,\"type\":\"task_state\",\"payload\":", base + 1);
+    CHECK(strstr(g_sink, want) != NULL, "snapshot recent carries typed envelopes");
     snprintf(want, sizeof(want), "\"seq\":%u", base + 3);
     CHECK(strstr(g_sink, want) != NULL, "frame after last_seq is resent");
-    snprintf(want, sizeof(want), "\"seq\":%u", base + 1);
-    CHECK(strstr(g_sink, want) == NULL, "frame before last_seq is not resent");
+    {
+        const char *p = g_sink;
+        int cnt = 0;
+
+        while ((p = strstr(p, "\"type\":\"task_state\"")) != NULL) {
+            cnt++;
+            p++;
+        }
+        CHECK(cnt == 1, "frame before last_seq only appears in recent");
+    }
+    CHECK_EQ(cli_ev_seq(), base + 3, "snapshot does not consume event seq");
     cli_ev_fini();
 }
 

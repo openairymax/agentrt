@@ -327,7 +327,8 @@ static int ev_snap_head(char *buf, size_t cap, const ev_frame_t *const *recent,
         const char *pl = recent[i]->pl ? recent[i]->pl : "{}";
         size_t fl = recent[i]->pl ? recent[i]->plen : 2;
         int hl = snprintf(head, sizeof(head),
-                          "{\"type\":\"%s\",\"payload\":", recent[i]->type);
+                          "{\"seq\":%u,\"type\":\"%s\",\"payload\":",
+                          recent[i]->seq, recent[i]->type);
 
         if (hl <= 0 || (size_t)hl >= sizeof(head) || (size_t)n + (size_t)hl + fl + 2 >= cap)
             break;
@@ -371,6 +372,30 @@ static void ev_replay(unsigned last_seq, unsigned upto)
     }
 }
 
+/* 快照帧直写：用 upto+1 作帧号但不消费全局 seq、不入环形缓冲，使随后的
+ * 补发帧与后续实时帧仍沿原序号连续推进。 */
+static int ev_snap_raw(const char *pl, size_t plen, unsigned seq)
+{
+    uint64_t ts = cli_now_ms();
+    int tr = 0;
+    size_t need = cli_ev_build(NULL, 0, seq, ts, "snapshot", pl, plen, 0, &tr);
+    char *buf;
+    int rc;
+
+    if (g_ev.closed || need == 0)
+        return -1;
+    buf = (char *)AIRY_MALLOC(need + 1);
+    if (!buf)
+        return -1;
+    cli_ev_build(buf, need + 1, seq, ts, "snapshot", pl, plen, 0, &tr);
+    rc = g_ev.wr ? g_ev.wr(buf, need, g_ev.ud)
+                 : ev_write(buf, need, CLI_EV_DROP_MS);
+    AIRY_FREE(buf);
+    if (rc < 0)
+        g_ev.closed = 1;
+    return rc < 0 ? -1 : 0;
+}
+
 /* 快照帧：当前状态 + 最近 8 帧 payload（时序升序），随后补发 seq>last_seq
  * 的缓冲帧（原 seq/ts，保证续传不重不漏）。 */
 void cli_ev_snap(unsigned last_seq)
@@ -390,7 +415,7 @@ void cli_ev_snap(unsigned last_seq)
         buf[n++] = ']';
         buf[n++] = '}';
         buf[n] = '\0';
-        (void)cli_ev_emit("snapshot", buf, (size_t)n);
+        (void)ev_snap_raw(buf, (size_t)n, upto + 1);
     }
     ev_replay(last_seq, upto);
     AIRY_FREE(buf);
