@@ -26,7 +26,7 @@ except ImportError:
 
 
 # ============================================================================
-# Schema 定义 — agentrt.yaml v0.1.4
+# Schema 定义 — agentrt.yaml v0.1.21（根配置 SSoT）
 # ============================================================================
 
 # 必填字段定义: (key, type, validator_fn, description)
@@ -94,6 +94,17 @@ def _is_port(v: Any) -> Tuple[bool, str]:
         return False, "must be a valid port (1-65535)"
     return True, ""
 
+def _is_env_port(v: Any) -> Tuple[bool, str]:
+    """端口支持整数或 ${VAR:-default} 环境占位符（默认值必须落在 1..65535）。"""
+    if isinstance(v, int):
+        return _is_port(v)
+    if not isinstance(v, str):
+        return False, f"expected integer or env placeholder, got {type(v).__name__}"
+    m = re.fullmatch(r"\$\{[A-Za-z_][A-Za-z0-9_]*:-(\d+)\}", v.strip())
+    if not m:
+        return False, "invalid env placeholder form (expected ${VAR:-port})"
+    return _is_port(int(m.group(1)))
+
 
 # Schema 结构: 顶层 section → { required: bool, fields: [(key, validator, message)] }
 SCHEMA: Dict[str, dict] = {
@@ -115,11 +126,11 @@ SCHEMA: Dict[str, dict] = {
     "llm": {
         "required": True,
         "fields": [
-            ("default_provider", _is_nonempty_string, "llm.default_provider"),
-            ("routing.strategy", _is_nonempty_string, "llm.routing.strategy"),
-            ("routing.cost_budget_daily_usd", _is_float_positive, "llm.routing.cost_budget_daily_usd"),
-            ("cache.enabled", _is_bool, "llm.cache.enabled"),
-            ("cache.ttl_seconds", _is_int_positive, "llm.cache.ttl_seconds"),
+            ("runtime.routing.strategy", _is_nonempty_string, "llm.runtime.routing.strategy"),
+            ("runtime.routing.fallback_chain", _is_list_of_strings, "llm.runtime.routing.fallback_chain"),
+            ("runtime.routing.cost_budget_daily_usd", _is_float_positive, "llm.runtime.routing.cost_budget_daily_usd"),
+            ("runtime.cache.enabled", _is_bool, "llm.runtime.cache.enabled"),
+            ("runtime.cache.ttl_seconds", _is_int_positive, "llm.runtime.cache.ttl_seconds"),
         ],
     },
     "memory": {
@@ -150,7 +161,7 @@ SCHEMA: Dict[str, dict] = {
         "required": True,
         "fields": [
             ("enabled", _is_bool, "gateway.enabled"),
-            ("http.port", _is_port, "gateway.http.port"),
+            ("http.port", _is_env_port, "gateway.http.port"),
         ],
     },
     "hooks": {
@@ -169,7 +180,7 @@ SCHEMA: Dict[str, dict] = {
         "required": True,
         "fields": [
             ("metrics.enabled", _is_bool, "observability.metrics.enabled"),
-            ("metrics.port", _is_port, "observability.metrics.port"),
+            ("metrics.port", _is_env_port, "observability.metrics.port"),
             ("logging.level", _is_string, "observability.logging.level"),
             ("health.endpoint", _is_nonempty_string, "observability.health.endpoint"),
         ],
@@ -304,26 +315,25 @@ def validate_semantic(data: dict) -> Tuple[List[ValidationError], List[Validatio
         warnings.append(ValidationWarning("kernel", "version",
             f"kernel.version ({kernel_version}) != top-level version ({top_version})"))
 
-    # llm.routing.strategy
-    strategy = _nested_get(data, "llm.routing.strategy")
+    # llm.runtime.routing.strategy
+    strategy = _nested_get(data, "llm.runtime.routing.strategy")
     if strategy and strategy not in VALID_ROUTING_STRATEGIES:
-        errors.append(ValidationError("llm", "routing.strategy",
+        errors.append(ValidationError("llm", "runtime.routing.strategy",
             f"'{strategy}' is not valid; expected one of {sorted(VALID_ROUTING_STRATEGIES)}"))
 
-    # llm.default_provider must exist in providers
-    default_provider = _nested_get(data, "llm.default_provider")
+    # llm.providers 是可选兼容段；模型清单 SSoT 在 model.yaml，存在时才做引用校验。
     providers_data = _nested_get(data, "llm.providers")
+    default_provider = _nested_get(data, "llm.default_provider")
     if default_provider and isinstance(providers_data, dict):
         if default_provider not in providers_data:
             errors.append(ValidationError("llm", "default_provider",
                 f"'{default_provider}' not found in llm.providers"))
 
-    # llm.fallback_chain providers must exist in providers
-    fallback_chain = _nested_get(data, "llm.routing.fallback_chain")
+    fallback_chain = _nested_get(data, "llm.runtime.routing.fallback_chain")
     if fallback_chain and isinstance(fallback_chain, list) and isinstance(providers_data, dict):
         for fb in fallback_chain:
             if fb not in providers_data:
-                errors.append(ValidationError("llm", "routing.fallback_chain",
+                errors.append(ValidationError("llm", "runtime.routing.fallback_chain",
                     f"provider '{fb}' in fallback_chain not found in llm.providers"))
 
     # memory.mode

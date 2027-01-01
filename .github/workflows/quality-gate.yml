@@ -320,6 +320,11 @@ jobs:
           python3 .github/scripts/quality/gates/sc-header-check.py \
             --root "$RUNNER_TEMP/airymaxhub"
 
+      - name: Root config schema validation
+        run: |
+          python3 .github/scripts/quality/gates/config_validator.py \
+            --config "$RUNNER_TEMP/airymaxhub/agent-workload/agentrt/configs/agentrt.yaml" --strict
+
       # 降级集合棘轮：编排器只汇总一个警告计数，看不见名字，也拦不住
       # 「2 变 3」——依赖缺失、环境漂移都能让某门悄悄退出判据面而 run 仍绿。
       # 本步把「允许降级」变成显式白名单：未登记即判红；已登记但本轮未降级
