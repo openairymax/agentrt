@@ -419,9 +419,6 @@ airy_msg_id_from_string
 airy_msg_id_generate
 airy_msg_id_to_string
 airy_msrep_shutdown
-airy_mtx_created_add
-airy_mtx_created_has
-airy_mtx_created_remove
 airy_mtx_destroy
 airy_mtx_ensure_initialized
 airy_mtx_init_ex
@@ -1183,7 +1180,6 @@ ensure_mutex_initialized
 ensure_registry_init
 ensure_scheduler_fully_initialized
 ensure_skill_lock
-ensure_stats_init
 entry_find_by_id
 entry_find_exact
 env_override_off
@@ -1369,13 +1365,11 @@ gw_counted_handler
 gw_hall_cand_cmp
 gw_hall_dir_walk
 gw_hall_store_event
-gw_hall_walk_collect
 gw_hall_watch_free
 gw_hall_watch_init
 gw_hall_watch_next
 gw_hall_watch_reader
 gw_hall_watch_visit
-gw_hall_watch_walk
 gw_handler_adapt
 gw_llm_api_create
 gw_llm_api_destroy
