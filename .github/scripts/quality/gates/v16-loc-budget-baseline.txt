@@ -1760,7 +1760,9 @@
 #   按默认策略序列化 cacheable 布尔字段，补齐 daemon 解析端到端开关；
 #   core 79985 -> 79993（+8）。
 # RATCHET-JUSTIFY: 0cef569a +8 emit cacheable policy in llm adapter JSON
-core=80080
+# 2027-01-01 B11-04 日志异步环形队列（commons 3334e261）：core 80080 -> 80340（+260）。
+# RATCHET-JUSTIFY: 3334e261 +260 B11-04 bounded async logging ring
+core=80340
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
