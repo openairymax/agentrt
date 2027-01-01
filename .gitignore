@@ -64,6 +64,8 @@ __pycache__/
 !cmake/**
 !scripts/
 !scripts/**
+!configs/
+!configs/**
 # ---------------------------------------------------------------------------
 # packaging/: B12（0.1.18）npm 薄壳通道包（@openairymax/agentrt，N-1~N-5）。
 # 发布链 publish-npm job 经 checkout 消费，必须入库；包内零安装逻辑，
