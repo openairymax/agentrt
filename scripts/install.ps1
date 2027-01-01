@@ -572,7 +572,7 @@ function Init-Secrets {
         Write-OK "secrets.env 已存在，跳过"
     }
     $srcEco = Join-Path (Get-SrcApp) "ecosystem"
-    $srcYaml = Join-Path $srcEco "manager\configs\agentrt.yaml"
+    $srcYaml = Join-Path (Get-SrcApp) "agentrt\configs\agentrt.yaml"
     if (Test-Path $srcYaml) { Copy-Item $srcYaml (Join-Path $AIRY_HOME "config") -Force -ErrorAction SilentlyContinue }
     $srcModel = Join-Path $srcEco "manager\model\model.yaml"
     if (Test-Path $srcModel) { Copy-Item $srcModel (Join-Path $AIRY_HOME "config") -Force -ErrorAction SilentlyContinue }

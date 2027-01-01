@@ -1300,7 +1300,7 @@ init_secrets() {
         cp "${src}" "${dst}" && chmod "${mode}" "${dst}" \
             && log_ok "已部署 ${dst}" || log_warn "部署 ${dst} 失败"
     }
-    deploy_cfg_once "${AIRY_SRC_APP}/ecosystem/manager/configs/agentrt.yaml" \
+    deploy_cfg_once "${AIRY_SRC_APP}/agentrt/configs/agentrt.yaml" \
         "${AIRY_HOME}/config/agentrt.yaml" 644
     deploy_cfg_once "${AIRY_SRC_APP}/ecosystem/manager/model/model.yaml" \
         "${AIRY_HOME}/config/model.yaml" 644
