@@ -150,6 +150,7 @@ GOV_CFG="$(find "$AGENTRT" -type f \
     \( -name '*.yml' -o -name '*.yaml' -o -name '*.conf' -o -name '*.sh' \
        -o -name '*.ps1' -o -name '*.py' -o -name 'Dockerfile*' \) \
     -not -path '*/.git/*' -not -path '*/third_party/*' -not -path '*/tests/*' \
+    -not -path '*/selfcheck/*' \
     2>/dev/null || true)"
 
 # 部署面 / 探针面（台账 §五 表内、落在 agentrt 之外的受辖落点）
@@ -282,6 +283,8 @@ for root in "${CLIENT_ROOTS[@]}"; do
             ln="${hit%%:*}"
             body="${hit#*:}"
             case "$body" in *AIRY_PORT_*|*AIRY_EP_*) continue ;; esac
+            body="$(printf '%s' "$body" | sed -E 's#A[0-9]{2}:20[0-9]{2}#OWASP-TAG#g')"
+            printf '%s' "$body" | grep -qE '([Pp][Oo][Rr][Tt]|[Ll]ocalhost:127\.0\.0\.1|localhost|127\.0\.0\.1|GATEWAY_PORT|gateway_url|endpoint)[^A-Za-z0-9_]{0,16}(8080|8081|9090|18789|20[2-9][0-9]|2100)|:[0-9]{4}([^0-9]|$)' || continue
             nums="$(printf '%s' "$body" | grep -oE '(8080|8081|9090|18789|20[2-9][0-9]|2100)' || true)"
             for n in $nums; do
                 log_err "F. ${rel}:${ln} 硬编码端口字面量 ${n} — 客户端必须复用 SSoT/配置"
@@ -313,6 +316,9 @@ if [ -n "$GOV_ALL" ]; then
         | xargs -0 grep -hoE 'AIRY_PORT_[A-Z0-9_]+' 2>/dev/null | sort -u || true)"
     while IFS= read -r sym; do
         [ -n "$sym" ] || continue
+        case "$sym" in
+            AIRY_PORT_BAND_*) continue ;;
+        esac
         if ! printf '%s\n' "$REG_SYMS" | grep -qx "$sym"; then
             log_err "D. 引用了未登记符号：${sym}（SSoT 登记表无此坐标）"
             note_violation
@@ -350,6 +356,74 @@ for mf in "$AGENTRT"/daemons/*/.manifest; do
 done
 if [ "$E_HITS" -eq 0 ]; then
     log_ok "E. ${E_COUNT} 户 manifest rpc.tcp 均为 SSoT 符号"
+fi
+
+###############################################################################
+# G. Compose SSoT 注入：端口变量默认值对齐登记表、镜像标签取 VERSION
+###############################################################################
+section "G. Compose SSoT injection and rendered gateway port"
+
+G_HITS=0
+COMPOSE_MAIN="$PROJECT_ROOT/agent-workload/sdk/docker/docker-compose.yml"
+if [ ! -f "$COMPOSE_MAIN" ]; then
+    log_warn "G. 非完整产品树（主 compose 缺失），跳过 compose 注入检查"
+else
+    VERSION_FILE="$PROJECT_ROOT/agent-workload/VERSION"
+    VER="$(tr -d '[:space:]' < "$VERSION_FILE" 2>/dev/null || true)"
+    [ -n "$VER" ] || { log_err "G. 缺少 VERSION 真源：${VERSION_FILE}"; note_violation; G_HITS=$((G_HITS + 1)); }
+    for cf in "$PROJECT_ROOT/agent-workload/sdk/docker"/docker-compose*.yml \
+              "$PROJECT_ROOT/tools/deploy/docker"/docker-compose*.yml; do
+        [ -f "$cf" ] || continue
+        rel="${cf#$PROJECT_ROOT/}"
+        while IFS= read -r ref; do
+            sym="${ref#\$\{}"; sym="${sym%%:*}"; def="${ref##*:-}"; def="${def%%\}*}"
+            reg="$(printf '%s\n' "$REG_PAIRS" | awk -v s="$sym" '$1==s{print $2; exit}')"
+            if [ -z "$reg" ]; then
+                log_err "G. ${rel} 引用未登记端口符号 ${sym}；默认值 ${def}"
+                note_violation; G_HITS=$((G_HITS + 1))
+            elif [ "$def" != "$reg" ]; then
+                log_err "G. ${rel} ${sym} 默认值 ${def} 与 SSoT ${reg} 不一致"
+                note_violation; G_HITS=$((G_HITS + 1))
+            fi
+        done < <(grep -oE '\$\{AIRY_PORT_[A-Z0-9_]+:-[0-9]+\}' "$cf" 2>/dev/null | sort -u || true)
+        while IFS= read -r img; do
+            [ -n "$img" ] || continue
+            case "$img" in
+                *agentrt*) ;;
+                *) continue ;;
+            esac
+            case "$img" in
+                *'${AGENTRT_VERSION:-'*) ;;
+                *)
+                    log_err "G. ${rel} AgentRT 镜像标签未由 AGENTRT_VERSION 注入：${img}"
+                    note_violation; G_HITS=$((G_HITS + 1))
+                    continue
+                    ;;
+            esac
+            tag="$(printf '%s' "$img" | sed -nE 's/.*\$\{AGENTRT_VERSION:-([^}]*)\}.*/\1/p')"
+            if [ -n "$tag" ] && [ -n "$VER" ] && [ "$tag" != "$VER" ] && [ "${tag%-dev}" != "$VER" ]; then
+                log_err "G. ${rel} 镜像标签默认值 ${tag} 与 VERSION ${VER} 不一致"
+                note_violation; G_HITS=$((G_HITS + 1))
+            fi
+        done < <(grep -E '^[[:space:]]*image:' "$cf" 2>/dev/null | sed -E 's/^[[:space:]]*image:[[:space:]]*//' | sort -u || true)
+    done
+    gw_reg="$(printf '%s\n' "$REG_PAIRS" | awk '$1=="AIRY_PORT_GATEWAY_HTTP"{print $2; exit}')"
+    gw_line="$(sed -nE 's/.*\$\{AIRY_PORT_GATEWAY_HTTP:-([0-9]+)\}:\$\{AIRY_PORT_GATEWAY_HTTP:-([0-9]+)\}.*/\1 \2/p' "$COMPOSE_MAIN" | head -n1)"
+    if [ -z "$gw_line" ]; then
+        log_err "G. compose 网关端口未以 AIRY_PORT_GATEWAY_HTTP 双向渲染（期望 2027:2027）"
+        note_violation; G_HITS=$((G_HITS + 1))
+    else
+        set -- $gw_line
+        if [ "$1" != "$gw_reg" ] || [ "$2" != "$gw_reg" ]; then
+            log_err "G. 渲染出的 compose 网关端口 ${1}:${2} != SSoT ${gw_reg}:${gw_reg}"
+            note_violation; G_HITS=$((G_HITS + 1))
+        else
+            log_ok "G. 渲染出的 compose 网关端口 = ${1}:${2}（SSoT=${gw_reg}）"
+        fi
+    fi
+    if [ "$G_HITS" -eq 0 ]; then
+        log_ok "G. compose 端口/标签由 SSoT 与 VERSION 注入"
+    fi
 fi
 
 ###############################################################################

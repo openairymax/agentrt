@@ -6,7 +6,7 @@
 #   纲领「机制与策略极致分离」要求机制核零策略载荷：厂商名、产品名一律不得
 #   写死在机制核生产码中，而应由生态层以 ops / .manifest 注入（G18 策略数据
 #   化）。历史缺口：协议注册表、网关路由器、LLM 适配层把厂商名直接编进目录
-#   与符号（如 PROTO_OPENAI / AIRY_PORT_OPENCLAW / provider_build_openai_
+#   与符号（如 PROTO_OPENAI / 旧 OPENCLAW 端口符号 / provider_build_openai_
 #   request），使新增一家厂商必改机制核——机制与策略耦合，即 R-7 复发的载
 #   体。本门禁以静态断言把该缺口封死：名表之外的策略载荷不得进入机制核。
 #
