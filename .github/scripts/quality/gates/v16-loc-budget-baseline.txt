@@ -2237,7 +2237,10 @@ core=80761
 # 2027-01-01 B8-14 CLI 退出码表与用法生成：新增 cli_exit.h 单表派生枚举与
 #   文案，连接/协议失败分流（agentrt 0c5519f2），facade 91600 -> 91650（+50）。
 # RATCHET-JUSTIFY: 0c5519f2 +50 CLI exit code table and generated usage
-facade=91650
+# 2027-01-01 B8-12 CLI 快照 recent 改为 {type,payload} 信封（agentrt 6fe0116e），
+#   facade 91650 -> 91657（+7）。
+# RATCHET-JUSTIFY: 6fe0116e +7 CLI snapshot recent envelopes
+facade=91657
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
