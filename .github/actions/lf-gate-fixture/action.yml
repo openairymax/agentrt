@@ -1282,7 +1282,7 @@ inputs:
     # 92538c18：请求形态判定先校验长度，拒绝 1~3 字节请求体越界读。
     # dd3af2ad：授权签名 base64 填充校验，避免负长度转无符号。
     # 963294d23f9ff14fac4889706c9cf13a72b5f077：memoryrovol 原子写与请求形态判定。
-    default: 'acef0544b123a8a7d01cfc337d30d7cd2f9a8774'
+    default: 'f4172d6b79df04105042da3a51d594f3eea7b3c0'
   agent_workload_sha:
     description: >-
       agent-workload 伞仓锁定 commit：仅用于从伞仓根 VERSION 物化版本真源
