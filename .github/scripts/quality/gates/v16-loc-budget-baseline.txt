@@ -1756,7 +1756,11 @@
 # 2027-01-01 B2-09 严格配置校验（atoms 458b2bdc）：agentrt.yaml 未知键与类型错
 #   拒绝并报 file:line:key，严格模式初始化失败；core 79901 -> 79985（+84）。
 # RATCHET-JUSTIFY: 458b2bdc +84 reject unknown keys and bad types in agentrt config
-core=79985
+# 2027-01-01 B7-08 适配层缓存策略字段（atoms 0cef569a）：非流式完整请求
+#   按默认策略序列化 cacheable 布尔字段，补齐 daemon 解析端到端开关；
+#   core 79985 -> 79993（+8）。
+# RATCHET-JUSTIFY: 0cef569a +8 emit cacheable policy in llm adapter JSON
+core=79993
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
