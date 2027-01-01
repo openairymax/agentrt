@@ -2176,7 +2176,11 @@ core=79985
 # 2027-01-01 B2-10 网关参数单一表（daemons 9a8697e3）：gw_cfg_table.h 与表驱动
 #   CLI/config 解析，facade 91134 -> 91309（+175）。
 # RATCHET-JUSTIFY: 9a8697e3 +175 unify gateway CLI and YAML option table
-facade=91309
+# 2027-01-01 B10-04 网关 YAML 表驱动解析（daemons cbbaa7a2）：svc_config.c
+#   增加 YAML 嵌套键路径、环境占位符展开与 fail-fast 测试，
+#   facade 91309 -> 91464（+155）。
+# RATCHET-JUSTIFY: cbbaa7a2 +155 parse gateway YAML config via option table
+facade=91464
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
