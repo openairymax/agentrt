@@ -2265,7 +2265,11 @@ core=81195
 #   的网关凭据签发/校验（gw_tok_fresh 抽出时间窗复用、rpc_gw_make_cap /
 #   rpc_gw_cap_ok 精确匹配能力位），facade 92197 -> 92252（+55）。
 # RATCHET-JUSTIFY: 2933c6f5 +55 facade B5-06 capability-scoped gateway credentials
-facade=92252
+# 2027-01-02 B5-07 凭据主体段：daemons 241ae6c6 在 daemon_rpc_auth 增加
+#   rpc_gw_make_who / rpc_gw_who（主体段校验与提取）并兼容能力位边界解析，
+#   facade 92252 -> 92326（+74）。
+# RATCHET-JUSTIFY: 241ae6c6 +74 facade B5-07 subject-scoped gateway credentials
+facade=92326
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
@@ -2328,7 +2332,11 @@ facade=92252
 #   策略链；公开审计入口 cup_audit_log/cup_audit_stats。cupolas 20256 ->
 #   20345（+89）。
 # RATCHET-JUSTIFY: 838d3db +89 cupolas B5-06 caller credential subject and audit
-cupolas=20345
+# 2027-01-02 B5-07 vault 主体隔离（products 5317b61）：service_vault 增显式
+#   subject 授权、写覆盖权限检查、枚举过滤、统一拒绝与逐次审计；vault RPC
+#   以网关凭据主体调用并去自报 agent_id。cupolas 20345 -> 20397（+52）。
+# RATCHET-JUSTIFY: 5317b61 +52 cupolas B5-07 vault subject ownership and audit
+cupolas=20397
 target=79999
 
 # 2026-12-24：daemons 61828ae5 抽取复杂度辅助函数并拆出路径规范化头（+23 facade），归因见提交 RATCHET-JUSTIFY。
