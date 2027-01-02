@@ -2257,7 +2257,11 @@ core=81195
 # 2027-01-01 B8-12 快照帧直写不消费事件序号、recent 带原 seq（agentrt 7f761f7f），
 #   facade 91663 -> 91684（+21）。
 # RATCHET-JUSTIFY: 7f761f7f +21 snapshot raw write and recent cursor seq
-facade=92092
+# 2027-01-02 B4-12 tool RPC 调用端点身份：新增 daemon_rpc_auth.c（gateway 凭据
+#   签发/校验）、tool_rpc_auth.c（external 主体判定）与 tool_d RPC 管理面守卫，
+#   facade 92092 -> 92197（+105）。
+# RATCHET-JUSTIFY: 6917c135 +105 facade B4-12 gateway credential and tool_d rpc auth
+facade=92197
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
@@ -2334,3 +2338,4 @@ target=79999
 # RATCHET-JUSTIFY: 0.1.21-b4b5 +360 facade B4/B5 tool lifecycle and approval paths
 # RATCHET-JUSTIFY: 0.1.21-win-atomic +1 facade portable atomic include for MSVC
 # RATCHET-JUSTIFY: 0.1.21-clang-atomic +1 facade atomic compat include for clang
+# RATCHET-JUSTIFY: 6917c135 +105 facade B4-12 gateway credential and tool_d rpc auth
