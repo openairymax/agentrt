@@ -320,7 +320,7 @@ CRED="e2e_cred_${TS}"
 rpc_match cupolas.vault_store "{\"cred_id\":\"$CRED\",\"type\":1,\"data\":\"736b2d74657374\",\"agent_id\":\"agent-e2e\"}" '"stored"' "cupolas.vault_store($CRED)"
 rpc_match cupolas.vault_retrieve "{\"cred_id\":\"$CRED\",\"agent_id\":\"agent-e2e\"}" '"data"' "cupolas.vault_retrieve(属主命中)"
 rpc_err cupolas.vault_retrieve "{\"cred_id\":\"$CRED\",\"agent_id\":\"agent-other\"}" -32603 "cupolas.vault_retrieve(非属主, ACL 拒绝)"
-rpc_match cupolas.vault_list '{"type":0}' '"cred_id"' "cupolas.vault_list"
+rpc_match cupolas.vault_list '{"type":0,"agent_id":"agent-e2e"}' '"cred_id"' "cupolas.vault_list(按主体过滤)"
 rpc_match cupolas.vault_delete "{\"cred_id\":\"$CRED\",\"agent_id\":\"agent-e2e\"}" '"deleted"' "cupolas.vault_delete($CRED, 成对清理)"
 # vault_rotate：凭证组轮换（组 = cred_id 前缀，ROUND_ROBIN 选 updated_at 最旧者）
 R1="e2e_rot_${TS}:k1"
