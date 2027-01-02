@@ -707,7 +707,7 @@ jobs:
           New-Item -ItemType Directory -Path "$pkgDir\config" -Force | Out-Null
           New-Item -ItemType Directory -Path "$pkgDir\modules" -Force | Out-Null
           Copy-Item -Path "${{ env.STAGE_DIR }}\*" -Destination "$pkgDir\" -Recurse -Force
-          foreach ($cfg in @("agent-workload\ecosystem\manager\configs\agentrt.yaml","agent-workload\ecosystem\manager\model\model.yaml","_tools\scripts\ops\templates\secrets.env.example","_tools\scripts\ops\templates\permission_rules.yaml")) {
+          foreach ($cfg in @("agent-workload\agentrt\configs\agentrt.yaml","agent-workload\ecosystem\manager\model\model.yaml","_tools\scripts\ops\templates\secrets.env.example","_tools\scripts\ops\templates\permission_rules.yaml","_tools\scripts\ops\templates\plugin-permissions.conf")) {
             if (Test-Path $cfg) { Copy-Item -Path $cfg -Destination "$pkgDir\config\" -Force }
           }
           if (Test-Path "agent-workload\ecosystem\markets\tools\maths-toolkit") {
