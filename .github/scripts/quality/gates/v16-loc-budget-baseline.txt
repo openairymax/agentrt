@@ -1791,7 +1791,12 @@
 # RATCHET-JUSTIFY: dd825afa +82 B8-04 per-request rate limit headers
 # 2027-01-01 限流窗口等待抽为 wait_seconds 并收敛初始化（gateway 33bbc013），
 #   core 80761 -> 80758（-3），文件 499 行满足 G24。
-core=80763
+# 2027-01-02 B8-05：core 80763 -> 81145（+382，gateway 7c13110 / 53105c3
+# SSE 事件泵）。长连接内容回调阻塞 MHD 工作线程导致 /health 饥饿，新增
+# 独立 SSE 事件泵与挂起/恢复路径属真实能力补实，非结构开销；目标欠账
+# 随 B12-12 与 §7.5 收敛表在 0.1.21 配减。
+# RATCHET-JUSTIFY: 7c13110 +382 SSE 事件泵解除长连接对 MHD 线程池的阻塞
+core=81145
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
