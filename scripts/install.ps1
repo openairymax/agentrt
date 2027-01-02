@@ -32,6 +32,18 @@ function Write-OK    { Write-Host "[ OK ] $args" -ForegroundColor Green }
 function Write-Warn  { Write-Host "[WARN] $args" -ForegroundColor Yellow }
 function Write-Err   { Write-Host "[FAIL] $args" -ForegroundColor Red }
 
+function Get-OsArch {
+    if ($env:PROCESSOR_ARCHITEW6432) { return $env:PROCESSOR_ARCHITEW6432 }
+    $arch = $env:PROCESSOR_ARCHITECTURE
+    if ($arch -eq 'AMD64') {
+        try {
+            $osArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+            if ($osArch -eq 'Arm64') { return 'ARM64' }
+        } catch { }
+    }
+    return $arch
+}
+
 if ($Help) {
     Write-Host "AirymaxRT 安装器 (Windows)"
     Write-Host ""
@@ -299,14 +311,17 @@ function Install-Binary {
             $script:BinaryFatal = $true
             return $false
         }
-        $plat = switch ($env:PROCESSOR_ARCHITECTURE) {
+        $arch = Get-OsArch
+        $plat = switch ($arch) {
             'AMD64' { 'windows-x86-64' }
             'ARM64' { 'windows-arm-64' }
             'x86'   { 'windows-x86-32' }
             default { $null }
         }
         if (-not $plat) {
-            Write-Warn "不支持的处理器架构 $($env:PROCESSOR_ARCHITECTURE)，回退源码构建"; return $false
+            Write-Err "不支持的处理器架构 $arch；请从发布页下载对应制品: https://github.com/openairymax/agentrt/releases"
+            $script:BinaryFatal = $true
+            return $false
         }
         $json = Get-Content $man -Raw | ConvertFrom-Json
         if ($json.state -eq 'reserved') {
@@ -316,13 +331,24 @@ function Install-Binary {
             return $false
         }
         $art = $json.releases.($json.latest).artifacts.$plat
+        $aliases = switch ($plat) {
+            'windows-x86-64' { @('windows-x64', 'win-x86-64', 'win-x64') }
+            'windows-x86-32' { @('windows-x86', 'win-x86', 'win-x86-32') }
+            'windows-arm-64' { @('windows-arm64', 'windows-aarch64', 'win-arm64', 'win-aarch64') }
+            default { @() }
+        }
         if (-not $art) {
-            foreach ($alt in @('windows-x64', 'win-x86-64', 'win-x64')) {
+            foreach ($alt in $aliases) {
                 $art = $json.releases.($json.latest).artifacts.$alt
-                if ($art) { Write-Warn "平台键 $plat 未命中，使用兼容键 $alt"; break }
+                if ($art) { Write-Warn "平台键 $plat 未命中，使用同架构兼容键 $alt"; break }
             }
         }
-        if (-not $art -or -not $art.url) { Write-Warn "manifest 无 $plat 制品，回退源码构建"; return $false }
+        if (-not $art -or -not $art.url) {
+            $relUrl = "https://github.com/openairymax/agentrt/releases/tag/$($json.latest)"
+            Write-Err "manifest 缺少当前平台 $plat 的原生制品（禁止跨架构降级）；发布页: $relUrl"
+            $script:BinaryFatal = $true
+            return $false
+        }
         $Url = $art.url
         $expectSha = [string]$art.sha256
         Write-Info "通道 $AIRY_CHANNEL 最新制品（${plat}）: $($Url.Split('/')[-1])"
@@ -706,7 +732,7 @@ function Save-Profile {
     } elseif ($memTotal -eq 0) {
         Write-Warn "硬件探测失败，按显式画像 $profile 继续（硬件快照置 0）"
     }
-    $arch = switch ($env:PROCESSOR_ARCHITECTURE) {
+    $arch = switch (Get-OsArch) {
         "AMD64" { "x86_64" }
         "ARM64" { "aarch64" }
         "x86"   { "i686" }
