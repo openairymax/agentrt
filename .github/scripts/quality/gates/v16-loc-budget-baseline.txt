@@ -1791,7 +1791,7 @@
 # RATCHET-JUSTIFY: dd825afa +82 B8-04 per-request rate limit headers
 # 2027-01-01 限流窗口等待抽为 wait_seconds 并收敛初始化（gateway 33bbc013），
 #   core 80761 -> 80758（-3），文件 499 行满足 G24。
-core=80758
+core=80763
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
@@ -2250,7 +2250,7 @@ core=80758
 # 2027-01-01 B8-12 快照帧直写不消费事件序号、recent 带原 seq（agentrt 7f761f7f），
 #   facade 91663 -> 91684（+21）。
 # RATCHET-JUSTIFY: 7f761f7f +21 snapshot raw write and recent cursor seq
-facade=91729
+facade=91730
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
@@ -2315,3 +2315,6 @@ target=79999
 # 2027-01-02 B8-01：facade 91684 -> 91729（+45），MCP prompts/list 路由与
 # 提示模板注册表（daemons c4efaf0b）属协议能力补实，非结构开销；
 # 收敛余量随 §7.5 在 0.1.21 配减。
+# 2027-01-02 B8-01 路由台账收口：core 80758 -> 80763（+5，gateway b765c4d
+# 显式登记协议入口），facade 91729 -> 91730（+1，daemons bd4684bb 前一
+# 提交 6e58b096 的 MCP 错误码文件内别名）。
