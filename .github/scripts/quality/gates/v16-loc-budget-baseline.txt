@@ -2311,3 +2311,7 @@ cupolas=20256
 target=79999
 
 # 2026-12-24：daemons 61828ae5 抽取复杂度辅助函数并拆出路径规范化头（+23 facade），归因见提交 RATCHET-JUSTIFY。
+
+# 2027-01-02 B8-01：facade 91684 -> 91729（+45），MCP prompts/list 路由与
+# 提示模板注册表（daemons c4efaf0b）属协议能力补实，非结构开销；
+# 收敛余量随 §7.5 在 0.1.21 配减。
