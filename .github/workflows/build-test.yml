@@ -1053,8 +1053,10 @@ jobs:
           # smoke 包装自 cmake --install，不含 Rust 侧 bin\agentrt-tui.exe；
           # 安装器 r49 起缺 TUI 即 fail-closed，故此处显式 -WithoutTui。
           # TUI 随发行包分发由 release-build 的 Rust 腿单独保证。
+          # 本腿未检出 ecosystem 且不构建插件，包内无 ecosystem\plugins，
+          # 故显式 -SkipPlugins；发行包插件部署由 release-build 打包验证。
           & pwsh -NoProfile -File scripts/install.ps1 -Mode binary `
-            -FromFile $zip -Prefix $prefix -BinDir $binDir -Yes -WithoutTui
+            -FromFile $zip -Prefix $prefix -BinDir $binDir -Yes -WithoutTui -SkipPlugins
           if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited $LASTEXITCODE" }
           foreach ($rel in @("config\install.env", "config\profile.env", "bin\airy_cli.exe")) {
             if (-not (Test-Path (Join-Path $prefix $rel))) {
