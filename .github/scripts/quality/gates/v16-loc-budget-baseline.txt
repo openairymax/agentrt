@@ -2257,7 +2257,7 @@ core=81195
 # 2027-01-01 B8-12 快照帧直写不消费事件序号、recent 带原 seq（agentrt 7f761f7f），
 #   facade 91663 -> 91684（+21）。
 # RATCHET-JUSTIFY: 7f761f7f +21 snapshot raw write and recent cursor seq
-facade=92090
+facade=92091
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
@@ -2332,3 +2332,4 @@ target=79999
 # 随 §7.5 在后续减重批次配减。
 # RATCHET-JUSTIFY: 0.1.21-b4b5 +55 core B4/B5 cancellation and approval lifecycle
 # RATCHET-JUSTIFY: 0.1.21-b4b5 +360 facade B4/B5 tool lifecycle and approval paths
+# RATCHET-JUSTIFY: 0.1.21-win-atomic +1 facade portable atomic include for MSVC
