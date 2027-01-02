@@ -263,7 +263,10 @@ inputs:
     # 5ba4643e：tui 捕获 CLI stderr 诊断入日志面板。
     # 869edf7f：tui 回放快照 recent，cli 快照 recent 改为类型信封。
     # 6f46df45：tui 快照去重与序号连续，cli 快照直写不消费事件序号。
-    default: 'f8253175eb72c21db61479c8d2da114696fb5476'
+    # 2a0cd88a：desktop 记忆/插件 RPC 契约对齐 mem_d/tool_d 真实字段并收紧
+    # 响应校验，CSP 补齐 127.0.0.1 回环网关源；gate fixture 与伞仓 sdk
+    # gitlink 同步。
+    default: '2a0cd88aa08448982a98eae0c48769d8a4552ef2'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
