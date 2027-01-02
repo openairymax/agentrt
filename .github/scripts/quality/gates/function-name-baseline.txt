@@ -78,6 +78,7 @@ a2a_v03_verify_signature
 a2a_v03_verify_token
 acl_actions_mask
 acl_add_rule_ops
+acl_notify_pep_changed
 act_read_home_ok
 act_write_system
 act_write_workspace
@@ -781,6 +782,7 @@ apply_ready_line
 apply_user_config
 approval_check_as
 approval_new_locked
+approval_pending_deny_locked
 approval_timeout_ms
 approval_wait_locked
 are_ops_ensure_default_persist
@@ -934,6 +936,7 @@ call_llm_service
 cancel_proc_thread
 cancel_wait_thread
 capture_kill_group
+case_capture_pipe_eof
 case_reject_empty
 case_reject_shape
 case_reject_too_many
@@ -1365,10 +1368,8 @@ gw_counted_handler
 gw_hall_cand_cmp
 gw_hall_dir_walk
 gw_hall_store_event
-gw_hall_watch_free
 gw_hall_watch_init
 gw_hall_watch_next
-gw_hall_watch_reader
 gw_hall_watch_visit
 gw_handler_adapt
 gw_llm_api_create
@@ -2334,6 +2335,7 @@ plugin_discovery_destroy
 plugin_discovery_free_results
 plugin_discovery_init
 plugin_discovery_scan
+plugin_library_resolve
 plugin_permission_check
 plugin_permission_destroy
 plugin_permission_init
@@ -2553,7 +2555,6 @@ rs_absorb_result
 rs_bigram_jaccard
 rs_blueprint_stale
 rs_build_request
-rs_content_reader
 rs_daemon_method
 rs_env_multi_plan
 rs_l2_symbols_linked

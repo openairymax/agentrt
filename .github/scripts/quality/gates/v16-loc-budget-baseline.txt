@@ -1798,7 +1798,7 @@
 # RATCHET-JUSTIFY: 7c13110 +382 SSE 事件泵解除长连接对 MHD 线程池的阻塞
 # 2027-01-02 B8-05 去重：7c13110 抽取 gw_sse_open 共享入队路径，core
 #   81145 -> 81140（-5），pin 随实测收敛。
-core=81140
+core=81195
 # 2026-12-15 G24 拆件（daemons b69eb882）：facade 87265 -> 87266（+1）。
 # 587 行 network_common.c 拆出收发 IO 与超时设置域 network_io.c（228 行），
 # 主文件降至 374 行；净 +1 为独立翻译单元文件头开销，公共头与 ABI 不变。
@@ -2257,7 +2257,7 @@ core=81140
 # 2027-01-01 B8-12 快照帧直写不消费事件序号、recent 带原 seq（agentrt 7f761f7f），
 #   facade 91663 -> 91684（+21）。
 # RATCHET-JUSTIFY: 7f761f7f +21 snapshot raw write and recent cursor seq
-facade=91730
+facade=92090
 # 2026-12-15 G24 拆件（products 97e7eb2c）：cupolas 20004 -> 20021（+17）。
 # 571 行 svc_canary.c 拆出 O-100 影子对比采样域 svc_canary_shadow.c（110 行）
 # 与内部共享头 svc_canary_internal.h，主文件降至 489 行；净 +17 为拆件文件头、
@@ -2325,3 +2325,10 @@ target=79999
 # 2027-01-02 B8-01 路由台账收口：core 80758 -> 80763（+5，gateway b765c4d
 # 显式登记协议入口），facade 91729 -> 91730（+1，daemons bd4684bb 前一
 # 提交 6e58b096 的 MCP 错误码文件内别名）。
+
+# 2027-01-02 0.1.21 B4/B5 批次：core 81140 -> 81195（+55）、facade 91730 ->
+# 92090（+360）。构成为工具/代理取消终态、审批引用计数、执行池停机、PEP
+# 缓存失效与相关错误路径的真实代码增长；增长即增长，不称减重，收敛欠账
+# 随 §7.5 在后续减重批次配减。
+# RATCHET-JUSTIFY: 0.1.21-b4b5 +55 core B4/B5 cancellation and approval lifecycle
+# RATCHET-JUSTIFY: 0.1.21-b4b5 +360 facade B4/B5 tool lifecycle and approval paths
