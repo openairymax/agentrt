@@ -3,7 +3,7 @@
 #
 # 两段判据：
 #   ① GPU 关闭（能力位未声明）时，0.1.20 的 CPU 自托管用例逐条复跑仍绿；
-#   ② 九平台产物构建不受 GPU 新能力影响——不得引入 CUDA/ROCm 硬依赖；
+#   ② 十平台产物构建不受 GPU 新能力影响——不得引入 CUDA/ROCm 硬依赖；
 #      非本机平台由 release.yml 对应构建腿承担，此处显式 SKIP 并带原因。
 #
 # 用法: b7-cpu-parity.sh [--build-dir DIR]
@@ -49,7 +49,7 @@ else
     fi
 fi
 
-# ── ② 九平台：先证「无 GPU 硬依赖」，再按工具链可得性判定 ────────────────
+# ── ② 十平台：先证「无 GPU 硬依赖」，再按工具链可得性判定 ────────────────
 DEPS=0
 for f in "$ROOT"/agent-workload/agentrt/CMakeLists.txt \
          "$ROOT"/agent-workload/agentrt/commons/CMakeLists.txt \
@@ -60,12 +60,12 @@ for f in "$ROOT"/agent-workload/agentrt/CMakeLists.txt \
     fi
 done
 if [ "$DEPS" -eq 0 ]; then
-    pass "九平台构建：无 CUDA/ROCm 硬依赖（GPU 为可选探测，不改变产物形态）"
+    pass "十平台构建：无 CUDA/ROCm 硬依赖（GPU 为可选探测，不改变产物形态）"
 else
-    fail "九平台构建" "CMake 引入 GPU 硬依赖，会削减无卡平台产物"
+    fail "十平台构建" "CMake 引入 GPU 硬依赖，会削减无卡平台产物"
 fi
 
-NINE="linux-x86-64 linux-x86-32 linux-arm-64 linux-arm-32 linux-riscv-64 macos-arm-64 macos-x86-64 windows-x86-64 windows-x86-32"
+TEN="linux-x86-64 linux-x86-32 linux-arm-64 linux-arm-32 linux-riscv-64 macos-arm-64 macos-x86-64 windows-x86-64 windows-x86-32 windows-arm-64"
 HOST_ARCH="$(uname -m)"; HOST_OS="$(uname -s)"
 case "$HOST_OS/$HOST_ARCH" in
     Linux/x86_64) NATIVE=linux-x86-64 ;;
@@ -77,11 +77,11 @@ case "$HOST_OS/$HOST_ARCH" in
     Darwin/x86_64) NATIVE=macos-x86-64 ;;
     *) NATIVE="" ;;
 esac
-for p in $NINE; do
+for p in $TEN; do
     if [ "$p" = "$NATIVE" ]; then
-        pass "九平台构建 ${p}（本机原生，依赖面已判）"
+        pass "十平台构建 ${p}（本机原生，依赖面已判）"
     else
-        skip "九平台构建 $p" "本机 ${HOST_OS}/${HOST_ARCH} 无该平台构建腿，由 release.yml 对应腿承担"
+        skip "十平台构建 $p" "本机 ${HOST_OS}/${HOST_ARCH} 无该平台构建腿，由 release.yml 对应腿承担"
     fi
 done
 

@@ -11,7 +11,7 @@ needs、误删 success() 判据）要等到真正发版才暴露，代价是整�
   1. 编排器 release.yml 必须按 build → package → publish 串联三个
      workflow_call 阶段文件，且阶段文件都存在并声明 workflow_call；
   2. 每个阶段文件作业数 ≤5（R29），needs 引用存在、依赖图无环；
-  3. 构建段必须且只能产出九平台制品后缀（矩阵腿从 matrix.suffix 取值
+  3. 构建段必须且只能产出十平台制品后缀（矩阵腿从 matrix.suffix 取值
      并逐条核对），发布段不得出现 build-* 作业，反之亦然；
   4. package 段必须有 release 作业（跨段门禁由编排器的 needs 表达），
      全部 publish-* 作业必须落在 publish 段；
@@ -33,7 +33,7 @@ PLATFORMS = {
     "linux-x86-64", "linux-riscv-64", "linux-x86-32",
     "linux-arm-32", "linux-arm-64",
     "macos-arm-64", "macos-x86-64",
-    "windows-x86-64", "windows-x86-32",
+    "windows-x86-64", "windows-x86-32", "windows-arm-64",
 }
 MAX_JOBS = 5
 
