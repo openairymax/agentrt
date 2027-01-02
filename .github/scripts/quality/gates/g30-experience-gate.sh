@@ -288,10 +288,14 @@ check_single_owner() {
     if [ "$tui_refs" -ne 0 ]; then
         fail "sdk/tui owns a parallel command table (${tui_refs} refs)"
     fi
-    if grep -q 'cli_bin' "$TUI_DIR/src/entry.rs"; then
+    local entry_target="$TUI_DIR/src/entry.rs"
+    if [ ! -f "$entry_target" ]; then
+        entry_target="$TUI_DIR/src/entry"
+    fi
+    if grep -rq 'cli_bin' "$entry_target"; then
         log_ok "TUI delegates to CLI process (cli_bin)"
     else
-        fail "entry.rs no cli_bin delegation: TUI bypasses the shared command layer"
+        fail "entry module no cli_bin delegation: TUI bypasses the shared command layer"
     fi
 }
 
