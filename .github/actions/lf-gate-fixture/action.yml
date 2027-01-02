@@ -1303,7 +1303,9 @@ inputs:
     # 69245b07：tool 命名空间转发附加 gateway 签名凭据并收敛远端方法白名单。
     # 838d3db5：B5-06 cupolas 管理面按 gateway 能力位凭据鉴权、主体由凭据
     # 推导并写入审计；gateway-dispatch 为 cupolas 命名空间签发能力位凭据。
-    default: '838d3db5c05a251de74e37f2196c9de8fcd2509f'
+    # 5317b612：B5-07 vault 主体由网关凭据签发绑定，枚举按主体过滤并统一拒绝；
+    # 服务层显式 subject 与逐次访问审计。
+    default: '5317b612f973b3a6f8e6a920849982641bbb3ef6'
   agent_workload_sha:
     description: >-
       agent-workload 伞仓锁定 commit：仅用于从伞仓根 VERSION 物化版本真源
