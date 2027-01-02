@@ -82,11 +82,15 @@ def sdk_endpoints(workload):
     ts_dir = workload / "sdk" / "sdk-typescript" / "src"
     for p in sorted(ts_dir.rglob("*.ts")) if ts_dir.is_dir() else []:
         rel = p.relative_to(workload).as_posix()
+        # syscall.ts 的表是「SDK 逻辑系统调用名 → 网关 JSON-RPC 方法」，
+        # 左侧是本地命名空间（不上线），只有非空右侧才是线协议方法。
+        alias_keys_are_local = p.name == "syscall.ts"
         for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
             if "//" in line:
                 line = line.split("//", 1)[0]
             for m in MAP_RE.finditer(line):
-                methods.setdefault(m.group(1), rel)
+                if not alias_keys_are_local:
+                    methods.setdefault(m.group(1), rel)
                 if m.group(2):
                     methods.setdefault(m.group(2), rel)
             if p.name in ("protocol.ts", "syscall.ts", "config.ts"):
@@ -189,13 +193,15 @@ def selftest():
         sdk.mkdir(parents=True)
         (sdk / "syscall.ts").write_text(
             "const M = {\n  'skill.execute': 'tool.execute_tool',\n"
-            "  'task.submit': 'airy_sys_task_submit',\n};\n")
+            "  'task.submit': 'airy_sys_task_submit',\n"
+            "  'memory.write': 'mem.missing',\n};\n")
         (sdk / "protocol.ts").write_text(
-            "/**\n * await client.sendRequest('skill.execute', {});\n */\n"
+            "/**\n * await client.sendRequest('tool.execute_tool', {});\n"
+            " * await client.sendRequest('ghost.method', {});\n */\n"
             "export const ok = 'tool.execute_tool';\n")
         bad = check(root / "agentrt", root / "workload", root / "docs")
         refs = {b[2] for b in bad}
-        assert refs == {"/v1/messages", "skill.execute", "task.submit"}, bad
+        assert refs == {"/v1/messages", "mem.missing", "ghost.method"}, bad
     print("route-inventory-check selftest PASS")
 
 
