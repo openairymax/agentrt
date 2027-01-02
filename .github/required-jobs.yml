@@ -74,8 +74,10 @@ workflows:
     - ci-green
     - build-linux
     - build-macos
-    - build-windows-x86-64
-    - build-windows-x86-32
+    # 原 build-windows-x86-64 / build-windows-x86-32 合并为 build-windows
+    # 矩阵作业（三腿：x86-64、x86-32、arm-64），判据覆盖原两作业并新增
+    # Windows ARM64；单流水线作业数保持 ≤5。
+    - build-windows
   release-package.yml:
     - sbom
     - release
