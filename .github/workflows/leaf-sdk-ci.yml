@@ -188,6 +188,9 @@ jobs:
           python3 .github/scripts/checks/check-desktop-endpoint.py \
             "$RUNNER_TEMP/leaf/snap/agent-workload"
 
+      - name: Windows ARM64 artifact manifest check
+        run: python3 .github/scripts/checks/check-win-arm64.py --selftest
+
       - name: License and docker definition presence
         # 不强行跑容器测试；至少校验 LICENSE、Dockerfile.* 与 compose 定义存在。
         working-directory: ${{ runner.temp }}/leaf/snap/agent-workload/sdk/docker

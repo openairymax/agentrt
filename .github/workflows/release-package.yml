@@ -119,6 +119,8 @@ jobs:
             || { echo "::error::windows x86-64 zip 未聚合入 dist"; exit 1; }
           ls -la dist/agentrt-*-windows-x86-32.zip* 2>/dev/null \
             || { echo "::error::windows x86-32 zip 未聚合入 dist"; exit 1; }
+          ls -la dist/agentrt-*-windows-arm-64.zip* 2>/dev/null \
+            || { echo "::error::windows arm-64 zip 未聚合入 dist"; exit 1; }
           echo "release dist 最终制品: $(ls dist/agentrt-*.tar.gz 2>/dev/null | wc -l) 个 tar.gz + $(ls dist/*.zip 2>/dev/null | wc -l) 个 zip"
 
       # 三代标记兼容：包内若只含 gen3 标记（如 platform-x86-64），旧代

@@ -531,25 +531,56 @@ jobs:
   # windows-latest（$env:VCPKG_INSTALLATION_ROOT）。zip 包必须与 tar.gz 包
   # 保持完全体一致（config 模板 + permission_rules + maths-toolkit +
   # platform 标记），防止 Windows 包缺失组件。
-  build-windows-x86-64:
-    # Windows 为完整产品腿：tag/dispatch 均入发布矩阵，zip 经 release 聚合
-    # 进入 publish REQUIRED_BIN/SUBTREE 预检（任一 daemon/CLI/TUI/python
-    # 缺失即中止发布）。组按 workflow 隔离：跨 workflow 共用同一组会让
-    # 本矩阵第二条 Windows 腿进组时取消 Build & Test 的等待作业，直接
-    # 打红 tag 上的 ci-green（实证 run 48252731845）。组内由 needs 串行。
+  build-windows:
+    name: build-windows (${{ matrix.platform }})
+    # Windows 三条腿（x64 / x86-32 / arm64）合为一个矩阵作业，维持 R29
+    # 阶段作业数 ≤5；共享 runner 组按 workflow 隔离，max-parallel=1 让
+    # 同 run 的 Windows 腿串行，避免互顶取消其它工作流的等待作业。
     concurrency:
       group: ci-windows-runner-bus-${{ github.workflow }}
       cancel-in-progress: false
     runs-on: windows-latest
-    # 超时护栏：实测单腿 7.9min（2026-12-09 发布 run，vcpkg 缓存命中）；
-    # 冷缓存全量编译依赖面更宽，封顶 90min 防 hang 取代默认 360min。
+    # 超时护栏：单腿实测 7.9min（缓存命中），冷缓存全量依赖更宽，封顶 90min。
     timeout-minutes: 90
-    # gate 语义：构建失败/zip 不完整即本腿失败（不静默缺件）。
     continue-on-error: false
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - platform: windows-x86-64
+            cmake_arch: -A x64
+            triplet: x64-windows
+            rust_target: ""
+            build_dir: ../build-win-x64
+            stage_dir: stage-win-x64
+            vcpkg_cache: vcpkg-cache-win-x64
+            cache_key: vcpkg-cache-Windows-release-x64
+            tui_dir: tui-target-x64
+            marker: platform-x86-64
+          - platform: windows-x86-32
+            cmake_arch: -A Win32
+            triplet: x86-windows
+            rust_target: i686-pc-windows-msvc
+            build_dir: ../build-win-x86
+            stage_dir: stage-win-x86
+            vcpkg_cache: vcpkg-cache-win-x86
+            cache_key: vcpkg-cache-Windows-release-x86
+            tui_dir: tui-target-x86
+            marker: platform-x86-32
+          - platform: windows-arm-64
+            cmake_arch: -A ARM64
+            triplet: arm64-windows
+            rust_target: aarch64-pc-windows-msvc
+            build_dir: ../build-win-arm64
+            stage_dir: stage-win-arm64
+            vcpkg_cache: vcpkg-cache-win-arm64
+            cache_key: vcpkg-cache-Windows-release-arm64
+            tui_dir: tui-target-arm64
+            marker: platform-arm-64
     env:
-      # 构建目录位于源码树外（工作区上级目录）
-      BUILD_DIR: ../build
-      STAGE_DIR: stage
+      BUILD_DIR: ${{ matrix.build_dir }}
+      STAGE_DIR: ${{ matrix.stage_dir }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -563,48 +594,45 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
         run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
 
-      # vcpkg 二进制缓存恢复（键与 build-test 同源：由 vcpkg ABI 输入生成，
-      # 镜像滚动即换键重建；release 前缀隔离消费面，port 清单差异由
-      # vcpkg classic 模式加性缓存吸收）
       - name: Restore vcpkg binary cache
         uses: ./.github/actions/vcpkg-cache
         with:
-          cache-dir: ${{ runner.temp }}/vcpkg-cache
-          key-prefix: vcpkg-cache-Windows-release
-          triplet: x64-windows
+          cache-dir: ${{ runner.temp }}/${{ matrix.vcpkg_cache }}
+          key-prefix: ${{ matrix.cache_key }}
+          triplet: ${{ matrix.triplet }}
 
       - name: Install build dependencies
         shell: pwsh
-        # runner.temp 只能在 step 级 env 解析（job 级 env 无 runner context，
-        # GitHub 判整个 workflow 无效）。
         env:
-          VCPKG_BINARY_SOURCES: "clear;files,${{ runner.temp }}/vcpkg-cache,readwrite"
+          VCPKG_BINARY_SOURCES: "clear;files,${{ runner.temp }}/${{ matrix.vcpkg_cache }},readwrite"
         run: |
-          # vcpkg 包名：curl（非 libcurl）、libmicrohttpd/libwebsockets（带 lib- 前缀）
           $pkgs = @('sqlite3', 'cjson', 'curl', 'openssl', 'zlib',
                     'libmicrohttpd', 'libwebsockets', 'libevent', 'nghttp2')
+          $triplet = "${{ matrix.triplet }}"
           $ok = $false
           for ($i = 1; $i -le 3; $i++) {
-            & vcpkg install @pkgs --triplet x64-windows
+            & vcpkg install @pkgs --triplet $triplet
             if ($LASTEXITCODE -eq 0) { $ok = $true; break }
-            Write-Host "vcpkg x64 install attempt $i failed (exit $LASTEXITCODE); retrying"
+            Write-Host "vcpkg $triplet install attempt $i failed (exit $LASTEXITCODE); retrying"
             Start-Sleep -Seconds 15
           }
-          if (-not $ok) { throw 'vcpkg x64 install failed after 3 attempts' }
-          # 防止下游 rustup 成功掩盖失败或漏装：逐包核对已安装清单
-          $listed = (& vcpkg list --triplet x64-windows) -join "`n"
+          if (-not $ok) { throw "vcpkg $triplet install failed after 3 attempts" }
+          $listed = (& vcpkg list --triplet $triplet) -join "`n"
           $miss = @($pkgs | Where-Object { $listed -notmatch "(?m)^$($_)(\[|:)" })
           if ($miss.Count -gt 0) {
-            throw "vcpkg x64 packages missing after install: $($miss -join ', ')"
+            throw "vcpkg $triplet packages missing after install: $($miss -join ', ')"
           }
-          # Rust 工具链（agentrt-tui 完全体包组件）
           Invoke-WebRequest -Uri https://win.rustup.rs/x86_64 -OutFile "$env:TEMP\rustup-init.exe"
           & "$env:TEMP\rustup-init.exe" -y --profile minimal --default-toolchain stable
+          $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+          $target = "${{ matrix.rust_target }}"
+          if ($target) { rustup target add $target }
 
       - name: Configure
         shell: pwsh
         run: |
-          cmake -S . -B ${{ env.BUILD_DIR }} `
+          cmake -S . -B ${{ env.BUILD_DIR }} ${{ matrix.cmake_arch }} `
+            -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DCMAKE_BUILD_TYPE=Release `
             -DBUILD_TESTS=OFF `
@@ -616,19 +644,14 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          # MSVC 编译失败时把错误以 ::error:: 上报为 annotation（日志下载需
-          # admin，annotation 匿名 API 可读）。警告洪流会淹没真实错误且 GH
-          # annotation 有长度限制：优先筛出 error C*/LNK*/fatal 行，无错误行
-          # 时才回退到日志尾部。合并为单条多行消息。
-          $buildLog = Join-Path $env:RUNNER_TEMP "build.log"
+          $buildLog = Join-Path $env:RUNNER_TEMP "build-${{ matrix.platform }}.log"
           cmake --build ${{ env.BUILD_DIR }} --config Release --parallel 2>&1 | Tee-Object -FilePath $buildLog
           if ($LASTEXITCODE -ne 0) {
             $lines = Get-Content $buildLog
-            # C2220 的前一行即被升级的 warning（含真实告警码），一并纳入
             $errIdx = 0..($lines.Count - 1) | Where-Object { $lines[$_] -match ': error |error C[0-9]+|fatal error|error LNK[0-9]+' }
             $errs = foreach ($i in $errIdx) { $lines[[Math]::Max(0, $i - 1)..$i] }
             $tail = if ($errs) { $errs | Select-Object -Last 60 } else { $lines | Select-Object -Last 60 }
-            $msg = ("MSVC build failed (exit {0})`n{1}" -f $LASTEXITCODE, ($tail -join "`n"))
+            $msg = ("MSVC ${{ matrix.platform }} build failed (exit {0})`n{1}" -f $LASTEXITCODE, ($tail -join "`n"))
             if ($msg.Length -gt 60000) { $msg = $msg.Substring($msg.Length - 60000) }
             $msg = $msg.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
             Write-Output "::error::$msg"
@@ -642,217 +665,40 @@ jobs:
       - name: Build TUI + copy Python runtime
         shell: pwsh
         env:
-          # agentrt-rs/build.rs 依赖 airy_run_stream.h、tui/build.rs 依赖
-          # agent-workload/VERSION：Windows 布局下两者默认相对路径均找不到，
-          # 显式注入物化 sibling 路径。
           AGENTRT_RS_RUN_STREAM_H: ${{ github.workspace }}/commons/include/airy_run_stream.h
           AIRY_RT_VERSION_FILE: ${{ github.workspace }}/agent-workload/VERSION
         run: |
           $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
-          $env:CARGO_TARGET_DIR = "$env:RUNNER_TEMP\tui-target"
+          $env:CARGO_TARGET_DIR = "$env:RUNNER_TEMP\${{ matrix.tui_dir }}"
+          $target = "${{ matrix.rust_target }}"
           Push-Location "agent-workload/sdk/tui"
-          & cargo build --release
-          if ($LASTEXITCODE -ne 0) { throw "[windows] TUI 构建失败（exit $LASTEXITCODE，bin/agentrt-tui.exe 发布完整性必需）" }
+          if ($target) {
+            & cargo build --release --target $target
+          } else {
+            & cargo build --release
+          }
+          if ($LASTEXITCODE -ne 0) { throw "[${{ matrix.platform }}] TUI 构建失败（exit $LASTEXITCODE，bin/agentrt-tui.exe 发布完整性必需）" }
           Pop-Location
-          if (Test-Path "$env:CARGO_TARGET_DIR\release\agentrt-tui.exe") {
-            Copy-Item "$env:CARGO_TARGET_DIR\release\agentrt-tui.exe" "${{ env.STAGE_DIR }}\bin\" -Force
-          } else { throw "[windows] TUI 产物缺失: $env:CARGO_TARGET_DIR\release\agentrt-tui.exe" }
-          New-Item -ItemType Directory -Path "${{ env.STAGE_DIR }}\lib" -Force | Out-Null
-          foreach ($p in @("agent-workload/ecosystem/agents/airymax_agents","agent-workload/ecosystem/agents/airymax_agents_rs","agent-workload/ecosystem/agents/orchestration","agent-workload/ecosystem/skills","agent-workload/sdk/sdk-python/agentrt")) {
-            if (-not (Test-Path $p)) { throw "[windows] python 运行时子树缺失: $p" }
-            Copy-Item -Path $p -Destination "${{ env.STAGE_DIR }}\lib\" -Recurse -Force
+          if ($target) {
+            $tuiExe = Join-Path $env:CARGO_TARGET_DIR "$target\release\agentrt-tui.exe"
+          } else {
+            $tuiExe = Join-Path $env:CARGO_TARGET_DIR "release\agentrt-tui.exe"
           }
-
-      # 自含性判据（0.1.20 W2）：zip 直接取自安装树，安装树缺 vcpkg 运行时
-      # DLL 即等于发行包缺。资产一致性判据只证"字节与清单一致"，不证"字节
-      # 能跑"——v0.1.20 包内 0 个 vcpkg DLL 而流水线全绿，正是缺这道题。
-      - name: Assert package self-containment
-        shell: pwsh
-        run: |
-          & _tools/scripts/ci/release/assert-win-selfcontained.ps1 -BinDir "${{ env.STAGE_DIR }}\bin"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      # zip 包与 tar.gz 完全体一致（install.ps1 二进制模式依赖 config 模板）。
-      - name: Package (zip)
-        shell: pwsh
-        run: |
-          $VERSION = "${{ env.VERSION }}"; $VERSION_NUM = $VERSION.TrimStart('v')
-          $pkgDir = "pkg\agentrt-$VERSION_NUM"
-          New-Item -ItemType Directory -Path "$pkgDir\config" -Force | Out-Null
-          New-Item -ItemType Directory -Path "$pkgDir\modules" -Force | Out-Null
-          Copy-Item -Path "${{ env.STAGE_DIR }}\*" -Destination "$pkgDir\" -Recurse -Force
-          foreach ($cfg in @("agent-workload\ecosystem\manager\configs\agentrt.yaml","agent-workload\ecosystem\manager\model\model.yaml","_tools\scripts\ops\templates\secrets.env.example","_tools\scripts\ops\templates\permission_rules.yaml")) {
-            if (Test-Path $cfg) { Copy-Item -Path $cfg -Destination "$pkgDir\config\" -Force }
-          }
-          if (Test-Path "agent-workload\ecosystem\markets\tools\maths-toolkit") {
-            Copy-Item -Path "agent-workload\ecosystem\markets\tools\maths-toolkit" -Destination "$pkgDir\modules\" -Recurse -Force
-          }
-          if (Test-Path "_tools\scripts\ops\bin\agentrt-bootstrap.sh") {
-            Copy-Item -Path "_tools\scripts\ops\bin\agentrt-bootstrap.sh" -Destination "$pkgDir\bin\" -Force
-          }
-          # 版本 SSoT 随包落地（与 tar.gz 腿同语义）：解包态无 install.env，
-          # 启动器以包根 VERSION 自述版本。缺失即包无法自证版本。
-          Copy-Item -Path "agent-workload\VERSION" -Destination "$pkgDir\VERSION" -Force
-          # 构建身份随包（A-1）：与 lf-package 同语义，安装期并入安装清单。
-          $sha12 = (git rev-parse --short=12 HEAD).Trim()
-          New-Item -ItemType Directory -Path "$pkgDir\share\agentrt" -Force | Out-Null
-          "AIRY_BUILD_ID=run${{ github.run_id }}.${{ github.run_attempt }}-g$sha12" | Out-File -FilePath "$pkgDir\share\agentrt\build.env" -Encoding ascii
-          New-Item -ItemType File -Path "$pkgDir\platform-x86-64" -Force | Out-Null
-          $artifact = "agentrt-$VERSION-windows-x86-64"
-          Compress-Archive -Path "pkg\*" -DestinationPath "$artifact.zip"
-          # 校验和（Windows 无 sha256sum，用 Get-FileHash）
-          (Get-FileHash -Algorithm SHA256 "$artifact.zip").Hash.ToLower() + "  $artifact.zip" | Out-File -FilePath "$artifact.zip.sha256"
-          "artifact_name=$artifact" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ${{ env.artifact_name }}
-          path: ${{ env.artifact_name }}.*
-          if-no-files-found: error
-
-  # Windows x86-32：x64 主机上 vcpkg x86-windows triplet + MSVC -A Win32
-  # 构建。x64 宿主硬件兼容 i386，32 位用户态环境（受限旧机、WOW64 兼容面）
-  # 仍可安装。
-
-
-  # Windows x86-32：x64 主机上 vcpkg x86-windows triplet + MSVC -A Win32
-  # 构建。x64 宿主硬件兼容 i386，32 位用户态环境（受限旧机、WOW64 兼容面）
-  # 仍可安装。
-  build-windows-x86-32:
-    # 与 x64 腿显式 needs 串行：同一 run 内两腿永不共时请求 Windows 组；
-    # 同组并发会互顶取消，故组名同样按 workflow 隔离，避免与其它流水线
-    # 的等待作业互相取消。
-    needs: build-windows-x86-64
-    concurrency:
-      group: ci-windows-runner-bus-${{ github.workflow }}
-      cancel-in-progress: false
-    runs-on: windows-latest
-    # 超时护栏：与 x64 腿同口径（90min，冷 vcpkg 缓存留余量）。
-    timeout-minutes: 90
-    continue-on-error: false
-    env:
-      # 构建目录位于源码树外；与 x64 腿异目录防 generator 互踩
-      BUILD_DIR: ../build-x86
-      STAGE_DIR: stage
-    steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          submodules: false
-          fetch-depth: 1
-
-      - name: Init submodules (agent-workload, tools)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GH_PULL_TOKEN || secrets.GH_TOKEN }}
-        run: bash .github/scripts/dataset/init-submodules.sh agent-workload tools
-
-      # vcpkg 二进制缓存与 x64 腿分离（triplet 不同，产物不互通）
-      - name: Restore vcpkg binary cache
-        uses: ./.github/actions/vcpkg-cache
-        with:
-          cache-dir: ${{ runner.temp }}/vcpkg-cache-x86
-          key-prefix: vcpkg-cache-x86-Windows-release
-          triplet: x86-windows
-
-      - name: Install build dependencies
-        shell: pwsh
-        env:
-          VCPKG_BINARY_SOURCES: "clear;files,${{ runner.temp }}/vcpkg-cache-x86,readwrite"
-        run: |
-          # port 清单与 x64 腿一致（nghttp2：HTTP/2 在 Windows 禁用仍入清单
-          # 保持两腿依赖面同构），仅 triplet 换 x86-windows
-          $pkgs = @('sqlite3', 'cjson', 'curl', 'openssl', 'zlib',
-                    'libmicrohttpd', 'libwebsockets', 'libevent', 'nghttp2')
-          $ok = $false
-          for ($i = 1; $i -le 3; $i++) {
-            & vcpkg install @pkgs --triplet x86-windows
-            if ($LASTEXITCODE -eq 0) { $ok = $true; break }
-            Write-Host "vcpkg x86 install attempt $i failed (exit $LASTEXITCODE); retrying"
-            Start-Sleep -Seconds 15
-          }
-          if (-not $ok) { throw 'vcpkg x86 install failed after 3 attempts' }
-          # 防止下游 rustup 成功掩盖失败或漏装：逐包核对已安装清单
-          $listed = (& vcpkg list --triplet x86-windows) -join "`n"
-          $miss = @($pkgs | Where-Object { $listed -notmatch "(?m)^$($_)(\[|:)" })
-          if ($miss.Count -gt 0) {
-            throw "vcpkg x86 packages missing after install: $($miss -join ', ')"
-          }
-          # Rust 工具链（宿主 x64）+ i686-pc-windows-msvc target（TUI 32 位产物）
-          # i586（tier 2）在 hotfix 发行常缺 std 二进制；i686 为 tier 1 随
-          # 每个发行必发，部署面无差
-          Invoke-WebRequest -Uri https://win.rustup.rs/x86_64 -OutFile "$env:TEMP\rustup-init.exe"
-          & "$env:TEMP\rustup-init.exe" -y --profile minimal --default-toolchain stable
-          $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
-          rustup target add i686-pc-windows-msvc
-
-      - name: Configure
-        shell: pwsh
-        run: |
-          cmake -S . -B ${{ env.BUILD_DIR }} -A Win32 `
-            -DVCPKG_TARGET_TRIPLET=x86-windows `
-            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
-            -DCMAKE_BUILD_TYPE=Release `
-            -DBUILD_TESTS=OFF `
-            -DENABLE_SANITIZERS=OFF `
-            -DAIRY_BUILD_ALL=ON `
-            -DBUILD_DAEMON=ON -DBUILD_CLI=ON `
-            -DCMAKE_INSTALL_PREFIX="${{ env.STAGE_DIR }}"
-
-      - name: Build
-        shell: pwsh
-        run: |
-          # 错误数据集语义与 x64 腿一致（::error:: annotation 匿名可读）
-          $buildLog = Join-Path $env:RUNNER_TEMP "build-x86.log"
-          cmake --build ${{ env.BUILD_DIR }} --config Release --parallel 2>&1 | Tee-Object -FilePath $buildLog
-          if ($LASTEXITCODE -ne 0) {
-            $lines = Get-Content $buildLog
-            $errIdx = 0..($lines.Count - 1) | Where-Object { $lines[$_] -match ': error |error C[0-9]+|fatal error|error LNK[0-9]+' }
-            $errs = foreach ($i in $errIdx) { $lines[[Math]::Max(0, $i - 1)..$i] }
-            $tail = if ($errs) { $errs | Select-Object -Last 60 } else { $lines | Select-Object -Last 60 }
-            $msg = ("MSVC x86 build failed (exit {0})`n{1}" -f $LASTEXITCODE, ($tail -join "`n"))
-            if ($msg.Length -gt 60000) { $msg = $msg.Substring($msg.Length - 60000) }
-            $msg = $msg.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
-            Write-Output "::error::$msg"
-            exit $LASTEXITCODE
-          }
-
-      - name: Install (aggregate bin/)
-        run: |
-          cmake --install ${{ env.BUILD_DIR }} --config Release
-
-      - name: Build TUI (i686) + copy Python runtime
-        shell: pwsh
-        env:
-          AGENTRT_RS_RUN_STREAM_H: ${{ github.workspace }}/commons/include/airy_run_stream.h
-          AIRY_RT_VERSION_FILE: ${{ github.workspace }}/agent-workload/VERSION
-        run: |
-          $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
-          $env:CARGO_TARGET_DIR = "$env:RUNNER_TEMP\tui-target-x86"
-          Push-Location "agent-workload/sdk/tui"
-          & cargo build --release --target i686-pc-windows-msvc
-          if ($LASTEXITCODE -ne 0) { throw "[windows-x86-32] TUI 构建失败（exit $LASTEXITCODE，bin/agentrt-tui.exe 发布完整性必需）" }
-          Pop-Location
-          $tuiExe = "$env:CARGO_TARGET_DIR\i686-pc-windows-msvc\release\agentrt-tui.exe"
           if (Test-Path $tuiExe) {
             Copy-Item $tuiExe "${{ env.STAGE_DIR }}\bin\" -Force
-          } else { throw "[windows-x86-32] TUI 产物缺失: $tuiExe" }
+          } else { throw "[${{ matrix.platform }}] TUI 产物缺失: $tuiExe" }
           New-Item -ItemType Directory -Path "${{ env.STAGE_DIR }}\lib" -Force | Out-Null
           foreach ($p in @("agent-workload/ecosystem/agents/airymax_agents","agent-workload/ecosystem/agents/airymax_agents_rs","agent-workload/ecosystem/agents/orchestration","agent-workload/ecosystem/skills","agent-workload/sdk/sdk-python/agentrt")) {
-            if (-not (Test-Path $p)) { throw "[windows-x86-32] python 运行时子树缺失: $p" }
+            if (-not (Test-Path $p)) { throw "[${{ matrix.platform }}] python 运行时子树缺失: $p" }
             Copy-Item -Path $p -Destination "${{ env.STAGE_DIR }}\lib\" -Recurse -Force
           }
 
-      # 自含性判据：与 x64 腿同款（判据实现单点在 tools 仓，两腿不复制）
       - name: Assert package self-containment
         shell: pwsh
         run: |
           & _tools/scripts/ci/release/assert-win-selfcontained.ps1 -BinDir "${{ env.STAGE_DIR }}\bin"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # zip 包与 x64 腿完全体一致；install.ps1 PROCESSOR_ARCHITECTURE=x86
-      # 分支按此命名消费。
       - name: Package (zip)
         shell: pwsh
         run: |
@@ -870,15 +716,23 @@ jobs:
           if (Test-Path "_tools\scripts\ops\bin\agentrt-bootstrap.sh") {
             Copy-Item -Path "_tools\scripts\ops\bin\agentrt-bootstrap.sh" -Destination "$pkgDir\bin\" -Force
           }
-          # 版本 SSoT 随包落地（与 tar.gz 腿同语义）：解包态无 install.env，
-          # 启动器以包根 VERSION 自述版本。缺失即包无法自证版本。
           Copy-Item -Path "agent-workload\VERSION" -Destination "$pkgDir\VERSION" -Force
-          # 构建身份随包（A-1）：与 lf-package 同语义，安装期并入安装清单。
           $sha12 = (git rev-parse --short=12 HEAD).Trim()
           New-Item -ItemType Directory -Path "$pkgDir\share\agentrt" -Force | Out-Null
           "AIRY_BUILD_ID=run${{ github.run_id }}.${{ github.run_attempt }}-g$sha12" | Out-File -FilePath "$pkgDir\share\agentrt\build.env" -Encoding ascii
-          New-Item -ItemType File -Path "$pkgDir\platform-x86-32" -Force | Out-Null
-          $artifact = "agentrt-$VERSION-windows-x86-32"
+          New-Item -ItemType File -Path "$pkgDir\${{ matrix.marker }}" -Force | Out-Null
+          $suffix = switch ("${{ matrix.platform }}") {
+            "windows-x86-64" { "windows-x86-64" }
+            "windows-x86-32" { "windows-x86-32" }
+            "windows-arm-64" { "windows-arm-64" }
+            default { throw "unknown windows platform: ${{ matrix.platform }}" }
+          }
+          $artifact = "agentrt-$VERSION-$suffix"
+          $pkgDirCheck = $pkgDir
+          if (-not (Test-Path (Join-Path $pkgDirCheck "${{ matrix.marker }}"))) { throw "package marker missing: ${{ matrix.marker }}" }
+          foreach ($req in @("bin\airy_cli.exe", "bin\gateway_d.exe", "bin\agentrt-tui.exe")) {
+            if (-not (Test-Path (Join-Path $pkgDirCheck $req))) { throw "package binary missing: $req" }
+          }
           Compress-Archive -Path "pkg\*" -DestinationPath "$artifact.zip"
           (Get-FileHash -Algorithm SHA256 "$artifact.zip").Hash.ToLower() + "  $artifact.zip" | Out-File -FilePath "$artifact.zip.sha256"
           "artifact_name=$artifact" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -890,11 +744,8 @@ jobs:
           path: ${{ env.artifact_name }}.*
           if-no-files-found: error
 
-      # x86-32 安装腿实跑（B4 残余收口）：release 形态 zip 走 install.ps1
-      # -FromFile，再以安装后的 AIRY_HOME 启动 32 位 airy_cli。x64 腿的
-      # 安装冒烟在 build-test 内，x86-32 无独立构建腿，故在唯一产出该制品
-      # 的发布平面上就地验证「装出来的树」而非「构建出来的树」。
       - name: Install smoke (zip, x86-32)
+        if: matrix.platform == 'windows-x86-32'
         shell: pwsh
         env:
           PROCESSOR_ARCHITECTURE: x86
@@ -906,7 +757,7 @@ jobs:
           & pwsh -NoProfile -File scripts/install.ps1 -Mode binary `
             -FromFile $zip -Prefix $prefix -BinDir $binDir -Yes
           if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited $LASTEXITCODE" }
-          foreach ($rel in @("config\install.env", "config\profile.env", "bin\airy_cli.exe")) {
+          foreach ($rel in @("config\install.env", "config\profile.env", "bin\airy_cli.exe", "platform-x86-32")) {
             if (-not (Test-Path (Join-Path $prefix $rel))) { throw "installed tree missing $rel" }
           }
           $env:AIRY_HOME = $prefix
