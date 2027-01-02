@@ -263,7 +263,7 @@ inputs:
     # 5ba4643e：tui 捕获 CLI stderr 诊断入日志面板。
     # 869edf7f：tui 回放快照 recent，cli 快照 recent 改为类型信封。
     # 6f46df45：tui 快照去重与序号连续，cli 快照直写不消费事件序号。
-    default: '9ad9a5c62f2f6abc33144d8e526cb6a60e35c3e6'
+    default: '93a36b7843945acb64f59ae021e7a86c50ee8d9c'
   tools_sha:
     description: 'tools 仓锁定 commit（判据消费：scripts/ops/templates/permission_rules.yaml + quality/gates 基线）'
     required: false
