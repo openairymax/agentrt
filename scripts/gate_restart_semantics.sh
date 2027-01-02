@@ -46,7 +46,7 @@ rst_selftest() {
     cp "$0" "$r/scripts/gate_restart_semantics.sh"
     cp "$ROOT/latest/airymaxrt" "$r/latest/airymaxrt"
     cp "$ROOT/tools/airy_cli/src/core/main.c" "$r/tools/airy_cli/src/core/main.c"
-    cp "$ROOT/../sdk/tui/src/entry.rs" "$sb/sdk/tui/src/entry.rs"
+    cp -R "$ROOT/../sdk/tui/src/entry" "$sb/sdk/tui/src/entry"
 
     rc=0
     out="$(AIRY_SUPERVISOR_BIN="$sb/bin/absent" \
@@ -233,9 +233,9 @@ skip "H3r 全量安装态启动器实机（需 gateway+13 daemon，由 gate:runt
 
 # ── H4s：CLI/TUI 父死联动静态核对 ──
 CLI_MAIN="$ROOT/tools/airy_cli/src/core/main.c"
-TUI_ENTRY="$(cd -P "$ROOT/../sdk/tui/src" 2>/dev/null && pwd)/entry.rs"
+TUI_ENTRY="$(cd -P "$ROOT/../sdk/tui/src" 2>/dev/null && pwd)/entry"
 if grep -q 'cli_bind_pdeath' "$CLI_MAIN" &&
-   [ -f "$TUI_ENTRY" ] && grep -q 'PR_SET_PDEATHSIG' "$TUI_ENTRY"; then
+   [ -d "$TUI_ENTRY" ] && grep -rq 'PR_SET_PDEATHSIG' "$TUI_ENTRY"; then
     pass "H4s CLI 与 TUI 均绑定 PR_SET_PDEATHSIG 链路"
 else
     skip "H4s 缺 TUI 源码（sdk 未同步）或绑定缺失（绑定缺失应视为 FAIL）"

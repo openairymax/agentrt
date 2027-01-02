@@ -386,7 +386,7 @@ section "E" "9.6/S-01 TUI 命令历史环形裁剪（长对话问题：无界增
 
 # IS-14（P1-6）：旧 C 侧 src/tui 已退役，命令历史唯一的实现迁至 Rust TUI。
 # 判据改为命中 Rust 侧 successor：input_history 上限 50 + 超限丢最老行。
-_HIST_SRC="$TUI_SRC/src/app/input.rs"
+_HIST_SRC="$TUI_SRC/src/app/input/mod.rs"
 if [ -n "$TUI_SRC" ] \
    && grep -Fq 'self.input_history.len() > 50 {' "$_HIST_SRC" 2>/dev/null \
    && grep -Fq 'self.input_history.remove(0);' "$_HIST_SRC" 2>/dev/null; then
@@ -1349,7 +1349,7 @@ section "U" "B1 会话上下文轮次边界（上下文串轮防复发：历史�
 
 _u_missing=""
 _CTX="$TUI_SRC/src/app/context.rs"
-_TASK="$TUI_SRC/src/app/task.rs"
+_TASK="$TUI_SRC/src/app/task/mod.rs"
 _MEM="$TUI_SRC/src/memory.rs"
 _LOOP="$ROOT/daemons/agent_d/src/run/agent_run_loop.c"
 _LOOP_POLICY="$ROOT/daemons/agent_d/src/run/agent_run_loop_policy.c"
@@ -1409,10 +1409,10 @@ fi
 section "V" "B3 控制面/用户面隔离（[MODE:] 协议与内部标识符零泄漏：V3.1~V3.4 机制防回潮）"
 
 _v_missing=""
-_MODE="$TUI_SRC/src/app/mode.rs"
-_POLL="$TUI_SRC/src/app/poll.rs"
+_MODE="$TUI_SRC/src/app/mode/mod.rs"
+_POLL="$TUI_SRC/src/app/poll/pending.rs"
 _DISP="$TUI_SRC/src/app/dispatch.rs"
-_TSK="$TUI_SRC/src/app/task.rs"
+_TSK="$TUI_SRC/src/app/task/mod.rs"
 # 0.1.21 后结构迁移：流式协议段诊断与思考链落定由 task.rs 移入 chat.rs
 # （settle_stream_tail），V2/V2.1 的判据落点随之。task.rs 保留 /think 入口。
 _CHAT="$TUI_SRC/src/app/chat.rs"
@@ -1486,7 +1486,7 @@ else
 fi
 
 _v2_engine="$ROOT/daemons/agent_d/src/run/agent_run_exec_tail.c"
-_v2_task="$TUI_SRC/src/app/task.rs"
+_v2_task="$TUI_SRC/src/app/task/mod.rs"
 _v2_block="$TUI_SRC/src/panels/chat/block.rs"
 _v2_mem="$TUI_SRC/src/memory.rs"
 _v2_mem_tests="$TUI_SRC/src/memory/tests.rs"
@@ -1529,8 +1529,8 @@ fi
 section "W" "B11 TUI 滚动/鼠标/焦点交互（滚动契约 SSoT 与判据 V11.1~V11.3 机制防回潮）"
 
 _w_chat="$TUI_SRC/src/panels/chat/mod.rs"
-_w_ctrl="$TUI_SRC/src/app/control.rs"
-_w_entry="$TUI_SRC/src/entry.rs"
+_w_ctrl="$TUI_SRC/src/app/control/view.rs"
+_w_entry="$TUI_SRC/src/entry/mainloop.rs"
 _w_keys="$TUI_SRC/src/keys"
 _w_pres="$TUI_SRC/src/present"
 _w_tests="$TUI_SRC/src/app/tests"
@@ -1563,7 +1563,7 @@ else
         && grep -q 'if app\.mouse_capture != mouse_on' "$_w_entry" \
         && grep -q 'EnableMouseCapture' "$_w_entry" \
         && grep -q 'mouse_capture: true' "$TUI_SRC"/src/app/*.rs \
-        && grep -q 'DisableMouseCapture' "$TUI_SRC/src/engine/term.rs"; then
+        && grep -q 'DisableMouseCapture' "$TUI_SRC/src/engine/term/mod.rs"; then
         ok "W3 鼠标捕获唯一执行点在位（V11.1：默认捕获，Ctrl+M 差分切换，退出兜底关闭）"
     else
         bad "W3 鼠标捕获执行点散落或默认态回潮"
@@ -1669,18 +1669,18 @@ else
     bad "Y1 流式契约回潮（退化为非流式 complete 或定长截断）"
 fi
 
-if grep -q 'pub(super) fn begin_busy' "$_tui/control.rs" \
-    && grep -q '已受理' "$_tui/control.rs"; then
+if grep -Fq 'fn begin_busy(' "$_tui/control/lifecycle.rs" \
+    && grep -q '已受理' "$_tui/control/lifecycle.rs"; then
     ok "Y2 零反馈消除在位（V2.3：begin_busy 唯一入口，首 busy 帧即「已受理 · N.Ns」）"
 else
     bad "Y2 零反馈回潮（请求发出到首字节之间无可见状态）"
 fi
 
-if grep -q '本地打字机已移除' "$_tui/poll.rs" \
-    && ! grep -q 'typewriter' "$_tui/poll.rs" \
+if grep -q '本地打字机已移除' "$_tui/poll/pending.rs" \
+    && ! grep -q 'typewriter' "$_tui/poll/pending.rs" \
     && ! grep -q 'typewriter' "$_tui/mod.rs" \
-    && ! grep -q 'streaming_reveal' "$_tui/poll.rs" \
-    && grep -q '结果到达即落定' "$_tui/poll.rs"; then
+    && ! grep -q 'streaming_reveal' "$_tui/poll/pending.rs" \
+    && grep -q '结果到达即落定' "$_tui/poll/pending.rs"; then
     ok "Y3 打字机已移除且落定无 reveal 门控（§5A.3 W4 裁定：合帧/真流式取代打字机）"
 else
     bad "Y3 本地打字机 reveal 回潮（上屏动画门控落定或为落定引入附加延迟）"
