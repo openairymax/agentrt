@@ -321,7 +321,7 @@ function Install-Binary {
             default { $null }
         }
         if (-not $plat) {
-            Write-Err "不支持的处理器架构 $arch；请从发布页下载对应制品: https://github.com/openairymax/agentrt/releases"
+            Write-Err "不支持的处理器架构 ${arch}；请从发布页下载对应制品: https://github.com/openairymax/agentrt/releases"
             $script:BinaryFatal = $true
             return $false
         }
