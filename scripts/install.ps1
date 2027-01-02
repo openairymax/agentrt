@@ -15,6 +15,7 @@ param(
     [switch]$WithMaths,
     [switch]$WithoutMaths,
     [switch]$WithoutTui,
+    [switch]$SkipPlugins,
     [switch]$Yes,
     [switch]$Help
 )
@@ -66,6 +67,7 @@ if ($Help) {
     Write-Host "  -DryRun             只打印将执行的动作，不下载/不写盘/不改 PATH"
     Write-Host "  -WithMaths          预装 maths-toolkit 数学后端（与 POSIX --with-maths 同义，默认行为）"
     Write-Host "  -WithoutMaths       跳过 maths-toolkit 预装"
+    Write-Host "  -SkipPlugins        跳过内置技能插件构建与部署（默认随安装部署）"
     Write-Host "  -Uninstall          卸载"
     Write-Host "  -KeepData           卸载时保留用户数据"
     Write-Host "  -Purge              卸载时保留 data/ 并清空其余残留（隐含 -KeepData）"
@@ -429,6 +431,22 @@ function Install-Binary {
     }
     Get-ChildItem (Join-Path $pkgDir.FullName "include") -ErrorAction SilentlyContinue | Copy-Item -Destination (Join-Path $AIRY_HOME "include") -Recurse -Force
     Get-ChildItem (Join-Path $pkgDir.FullName "share") -ErrorAction SilentlyContinue | Copy-Item -Destination (Join-Path $AIRY_HOME "share") -Recurse -Force
+    if (-not $SkipPlugins) {
+        $pkgPlugins = Join-Path $pkgDir.FullName "ecosystem\plugins"
+        $manifests = Get-ChildItem (Join-Path $pkgPlugins "*\manifest.yaml") -ErrorAction SilentlyContinue
+        if ($manifests) {
+            $ecoDst = Join-Path $AIRY_HOME "ecosystem"
+            if (Test-Path $ecoDst) { Remove-Item $ecoDst -Recurse -Force -ErrorAction SilentlyContinue }
+            New-Item -ItemType Directory -Force -Path $ecoDst | Out-Null
+            Copy-Item (Join-Path $pkgDir.FullName "ecosystem\*") $ecoDst -Recurse -Force
+        } else {
+            Write-Err "release 包缺少内置插件（ecosystem\plugins\*\manifest.yaml）；如确需跳过请传 -SkipPlugins"
+            $script:BinaryFatal = $true
+            return $false
+        }
+    } else {
+        Write-Warn "已按 -SkipPlugins 跳过内置插件部署"
+    }
     Get-ChildItem (Join-Path $pkgDir.FullName "config") -ErrorAction SilentlyContinue | Copy-Item -Destination (Join-Path $AIRY_HOME "config") -Force
     if (Test-Path (Join-Path $pkgDir.FullName "keys\agentrt.asc")) {
         New-Item -ItemType Directory -Force -Path (Join-Path $AIRY_HOME "keys") | Out-Null
@@ -555,6 +573,7 @@ function Build-FromSource {
         Write-Info "重装：已清理旧构建目录 $buildDir"
     }
     $cmakeArgs = "-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DENABLE_SANITIZERS=OFF -DCMAKE_INSTALL_PREFIX=$AIRY_HOME"
+    if ($SkipPlugins) { $cmakeArgs += " -DAIRY_BUILD_PLUGINS=OFF" } else { $cmakeArgs += " -DAIRY_BUILD_PLUGINS=ON" }
     if (Test-Path (Join-Path $MODULES_DIR "atoms")) {
         $cmakeArgs += " -DAIRY_ATOMS_PREBUILT_DIR=$(Join-Path $MODULES_DIR 'atoms')"
     }
@@ -578,6 +597,18 @@ function Build-FromSource {
     cmake --install $buildDir --config Release
     $binDir = Join-Path $buildDir "bin\Release"
     if (Test-Path $binDir) { Copy-Item (Join-Path $binDir "*") (Join-Path $AIRY_HOME "bin") -Recurse -Force -ErrorAction SilentlyContinue }
+    if (-not $SkipPlugins) {
+        $plugRoot = Join-Path $AIRY_HOME "ecosystem\plugins"
+        $plugBad = @("text_summarization","code_review","security_audit","data_analysis","web_search") |
+            Where-Object { -not (Test-Path (Join-Path $plugRoot "$_\manifest.yaml")) }
+        if ($plugBad) {
+            Write-Err "内置插件未部署: $($plugBad -join ', ')（检查 ecosystem 源码与 cJSON/vcpkg）"
+            throw "built-in plugins missing"
+        }
+        Write-OK "内置插件部署完成（5 个）"
+    } else {
+        Write-Warn "已按 -SkipPlugins 跳过内置插件构建与部署"
+    }
     Stage-PyRt
     Build-Tui
     Write-OK "源码构建安装完成"
@@ -635,6 +666,35 @@ function Init-Secrets {
     } elseif ($envKey) {
         Write-Warn "已检测到 AIRY_LLM_API_KEY，但 airy_cli.exe 尚未就绪；请运行 airymaxrt setup"
     }
+}
+
+function Seed-Plugin-Policy {
+    if ($SkipPlugins) { return }
+    $pdir = Join-Path $AIRY_HOME "ecosystem\plugins"
+    $conf = Join-Path $AIRY_HOME "config\plugin-permissions.conf"
+    $manifests = Get-ChildItem (Join-Path $pdir "*\manifest.yaml") -ErrorAction SilentlyContinue
+    if (-not $manifests) { return }
+    if (Test-Path $conf) {
+        $active = Get-Content $conf | Where-Object { $_ -match '^\s*[a-z_]+\s*$' }
+        if ($active) { return }
+    }
+    $perms = @()
+    foreach ($m in $manifests) {
+        $inP = $false
+        foreach ($line in Get-Content $m.FullName) {
+            if ($line -match '^permissions:\s*$') { $inP = $true; continue }
+            if ($inP -and $line -match '^\s*-\s*([A-Za-z_]+)') { $perms += $Matches[1]; continue }
+            if ($inP -and $line -match '^\S') { $inP = $false }
+        }
+    }
+    $perms = $perms | Sort-Object -Unique
+    if (-not $perms) { return }
+    $content = ""
+    if (Test-Path $conf) { $content = (Get-Content $conf -Raw) + "`n" }
+    $content += "# 内置插件最小授权（安装器按已部署 manifest 汇总；删除下列行可收紧）`n"
+    $content += ($perms -join "`n") + "`n"
+    [System.IO.File]::WriteAllText($conf, $content, (New-Object System.Text.UTF8Encoding($false)))
+    Write-OK "已按内置插件 manifest 写入最小权限策略（$($perms -join ' ')）"
 }
 
 # S-P1-04：Windows 安装腿固化运行画像（与 POSIX install.sh persist_profile 同判据）。
@@ -765,7 +825,7 @@ function Get-Sha256([string]$Path) {
 function Write-InstallManifest {
     $tagVer = ([string]$AIRY_VERSION) -replace '^v', ''
     $items = @()
-    foreach ($rel in @('bin', 'config', 'keys', 'modules', 'scripts', 'lib', 'include', 'share', 'releases')) {
+    foreach ($rel in @('bin', 'config', 'keys', 'modules', 'scripts', 'lib', 'include', 'share', 'ecosystem', 'releases')) {
         $dir = Join-Path $AIRY_HOME $rel
         if (-not (Test-Path -LiteralPath $dir)) { continue }
         $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue | Sort-Object FullName)
@@ -1238,6 +1298,7 @@ if (-not $installed) {
 }
 
 Init-Secrets
+Seed-Plugin-Policy
 Install-MathsToolkit
 Finalize-Install
 Save-Profile

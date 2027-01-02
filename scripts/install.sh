@@ -140,6 +140,7 @@ UNINSTALL=0; REINSTALL=0; KEEP_DATA=0; YES=0
 DRY_RUN=0; PURGE=0
 WITH_MATHS=1
 WITH_TUI=1
+WITH_PLUGINS=1
 AIRY_PROFILE="${AIRY_PROFILE:-auto}"
 AIRY_CHANNEL="${AIRY_CHANNEL:-stable}"
 AIRY_FROM_FILE="${AIRY_FROM_FILE:-}"
@@ -229,7 +230,7 @@ manifest_write() {
     # 版本。find 以尾斜杠参数穿透目录链接；releases/ 是这些链接背后的
     # 物理存储，整目录由卸载布局段回收，不逐件重复登记。
     {
-        for f in config keys modules scripts bin lib include share; do
+        for f in config keys modules scripts bin lib include share ecosystem; do
             [ -e "${h}/${f}" ] || continue
             find "${h}/${f}/" \( -type f -o -type l \) 2>/dev/null
         done
@@ -366,6 +367,7 @@ AirymaxRT 安装器
   --with-maths       安装数学计算模块（默认开启）
   --without-maths    跳过数学计算模块
   --without-tui      明确跳过交互 TUI（缺 TUI 时安装默认判失败）
+  --skip-plugins     跳过内置技能插件构建与部署（默认随安装部署）
   --yes              跳过交互确认
   -h, --help         显示本帮助
 USAGE_EOF
@@ -389,6 +391,7 @@ while [ $# -gt 0 ]; do
         --with-maths)    WITH_MATHS=1; shift ;;
         --without-maths) WITH_MATHS=0; shift ;;
         --without-tui)   WITH_TUI=0; shift ;;
+        --skip-plugins)  WITH_PLUGINS=0; shift ;;
         --help|-h)   show_usage; exit 0 ;;
         *) log_err "未知参数: $1（--help 查看用法）"; exit 1 ;;
     esac
@@ -969,7 +972,7 @@ install_binary() {
         local _mig _cur_tmp
         _mig="${AIRY_HOME}/releases/migrate-$(date +%Y%m%d%H%M%S)"
         mkdir -p "${AIRY_HOME}/releases" "$_mig" || { log_err "releases/ 目录创建失败"; return 2; }
-        for d in bin lib include share; do
+        for d in bin lib include share ecosystem; do
             [ -d "${AIRY_HOME}/$d" ] && cp -rf "${AIRY_HOME}/$d" "$_mig/" 2>/dev/null || true
         done
         if [ ! -e "$_mig/bin" ] || [ ! -e "$_mig/lib" ]; then
@@ -984,7 +987,7 @@ install_binary() {
             log_err "存量迁移提交失败（current 切换被拒），现有安装未受影响"
             return 2
         fi
-        for d in bin lib include share; do
+        for d in bin lib include share ecosystem; do
             [ -d "${AIRY_HOME}/$d" ] || continue
             if ! mv "${AIRY_HOME}/$d" "${AIRY_HOME}/$d.mig.bak" 2>/dev/null; then
                 log_err "存量迁移失败（$d 重命名被拒），现有安装未受影响"
@@ -1028,6 +1031,22 @@ install_binary() {
     fi
     [ -d "${extracted}/include" ] && cp -rf "${extracted}/include" "${rel_dir}/include" 2>/dev/null || true
     [ -d "${extracted}/share" ] && cp -rf "${extracted}/share" "${rel_dir}/share" 2>/dev/null || true
+    if [ "$WITH_PLUGINS" = "1" ]; then
+        if [ -d "${extracted}/ecosystem/plugins" ] && \
+           ls "${extracted}/ecosystem/plugins"/*/manifest.yaml >/dev/null 2>&1; then
+            cp -rf "${extracted}/ecosystem" "${rel_dir}/ecosystem" 2>/dev/null || true
+            if ! ls "${rel_dir}/ecosystem/plugins"/*/manifest.yaml >/dev/null 2>&1; then
+                log_err "内置插件部署失败（ecosystem/plugins 未就位）"
+                rm -rf "$rel_dir"; return 2
+            fi
+        else
+            log_err "发行包缺少内置插件（ecosystem/plugins/*/manifest.yaml）；"
+            log_err "如确需跳过请显式传 --skip-plugins，否则请使用完整发行包"
+            rm -rf "$rel_dir"; return 2
+        fi
+    else
+        log_warn "已按 --skip-plugins 跳过内置插件部署"
+    fi
     if [ -d "${extracted}/config" ]; then
         mkdir -p "${AIRY_HOME}/config"
         local _cf _cb
@@ -1059,7 +1078,8 @@ install_binary() {
         [ -n "$_bid" ] && printf 'AIRY_BUILD_ID=%s\n' "$_bid"
     } > "${rel_dir}/release.env"
     : > "${rel_dir}/.complete"
-    for d in bin lib include share; do
+    for d in bin lib include share ecosystem; do
+        [ -d "${rel_dir}/$d" ] || continue
         if [ -e "${AIRY_HOME}/$d" ] && [ ! -L "${AIRY_HOME}/$d" ]; then
             # init_home 预建的空目录不是安装件：用 rmdir 原地让位（非空即失败），
             # 非空真实目录仍判布局异常，存量安装由上方迁移分支处置。
@@ -1131,6 +1151,11 @@ prepare_source() {
 build_and_install() {
     local build_dir="${AIRY_HOME}/build"
     local cmake_args="-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DENABLE_SANITIZERS=OFF -DCMAKE_INSTALL_PREFIX=${AIRY_HOME}"
+    if [ "$WITH_PLUGINS" = "1" ]; then
+        cmake_args="${cmake_args} -DAIRY_BUILD_PLUGINS=ON"
+    else
+        cmake_args="${cmake_args} -DAIRY_BUILD_PLUGINS=OFF"
+    fi
 
     if [ -d "${MODULES_DIR}/atoms" ]; then
         cmake_args="${cmake_args} -DAIRY_ATOMS_PREBUILT_DIR=${MODULES_DIR}/atoms"
@@ -1154,6 +1179,18 @@ build_and_install() {
         [ -x "${AIRY_HOME}/bin/${_d2}" ] || { _binok=0; log_err "构建产物缺失 daemon: ${_d2}"; break; }
     done
     [ "$_binok" = "1" ] || { log_err "源码构建安装不完整，请检查磁盘空间与权限后重试"; exit 1; }
+    if [ "$WITH_PLUGINS" = "1" ]; then
+        local _plug _pdir="${AIRY_HOME}/ecosystem/plugins"
+        for _plug in text_summarization code_review security_audit data_analysis web_search; do
+            [ -f "${_pdir}/${_plug}/manifest.yaml" ] || {
+                log_err "内置插件未部署: ${_plug}（检查 ecosystem 源码与 cJSON 开发库）"; exit 1; }
+            ls "${_pdir}/${_plug}" 2>/dev/null | grep -Eq '\.(so|dylib|dll)$' || {
+                log_err "内置插件库缺失: ${_plug}"; exit 1; }
+        done
+        log_ok "内置插件部署完成（5 个）"
+    else
+        log_warn "已按 --skip-plugins 跳过内置插件构建与部署"
+    fi
     log_ok "源码构建安装完成"
 }
 
@@ -1270,6 +1307,35 @@ build_tui() {
     fi
     AIRY_TUI_STATE="present"
     log_ok "agentrt-tui 部署完成"
+}
+
+seed_plugin_policy() {
+    [ "$WITH_PLUGINS" = "1" ] || return 0
+    local pdir="${AIRY_HOME}/ecosystem/plugins"
+    local conf="${AIRY_HOME}/config/plugin-permissions.conf"
+    ls "${pdir}"/*/manifest.yaml >/dev/null 2>&1 || return 0
+    # 已有任何显式授权行则完全尊重用户策略，不再改写（含收紧/清空决定）。
+    if [ -f "$conf" ] && grep -qE '^[[:space:]]*[a-z_]+[[:space:]]*$' "$conf"; then
+        return 0
+    fi
+    local perms
+    perms="$(awk '
+        /^permissions:[[:space:]]*$/ { in_p = 1; next }
+        in_p && /^[[:space:]]*-[[:space:]]*/ {
+            v = $0; sub(/^[[:space:]]*-[[:space:]]*/, "", v); sub(/[[:space:]]*#.*$/, "", v)
+            if (v != "") print v
+            next
+        }
+        in_p && /^[^[:space:]]/ { in_p = 0 }
+    ' "${pdir}"/*/manifest.yaml 2>/dev/null | sort -u)"
+    [ -n "$perms" ] || return 0
+    mkdir -p "${AIRY_HOME}/config"
+    {
+        [ -f "$conf" ] && cat "$conf"
+        printf '\n# 内置插件最小授权（安装器按已部署 manifest 汇总；删除下列行可收紧）\n'
+        printf '%s\n' "$perms"
+    } > "${conf}.tmp" && mv -f "${conf}.tmp" "$conf"
+    log_ok "已按内置插件 manifest 写入最小权限策略（$(printf '%s' "$perms" | tr '\n' ' ')）"
 }
 
 init_secrets() {
@@ -2260,6 +2326,7 @@ main() {
 
     stage 3 5 "部署组件与运行配置"
     init_secrets
+    seed_plugin_policy
     apply_env_api_key
 
     persist_profile

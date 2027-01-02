@@ -128,6 +128,7 @@ option(ENABLE_COVERAGE "Enable code coverage reporting" OFF)
 # 需要检测时显式传 -DENABLE_SANITIZERS=ON。
 option(ENABLE_SANITIZERS "Enable address and undefined behavior sanitizers" OFF)
 option(AIRY_BUILD_ALL "Build all AgentRT components" ON)
+option(AIRY_BUILD_PLUGINS "Build built-in skill plugins when ecosystem tree present" ON)
 # IRON-8 生产就绪：MemoryRovol 为商业记忆增强库（L1-L4 四层记忆卷载），
 # 默认启用而非显式开关。外部源缺失时 atoms/memory/memoryrovol/CMakeLists.txt
 # 跳过链接，不会破坏构建。
@@ -1240,6 +1241,34 @@ if(AIRY_BUILD_ALL)
         airy_linkgate_install_checks()
     else()
         airy_print_warn("airy_depgraph module not found or disabled")
+    endif()
+
+    # 内置技能插件（tool_d 插件域）：源码树/发行装配存在 ecosystem 时随主
+    # 构建产出并安装到 <prefix>/ecosystem/plugins/<name>/，与 tool_d 扫描
+    # 目录一致；缺席（如仅叶子子模块的门禁构建）不阻断。
+    set(AIRY_PLUGIN_SRC_DIR "")
+    if(AIRY_BUILD_PLUGINS)
+        foreach(_proot IN ITEMS
+                "${CMAKE_CURRENT_SOURCE_DIR}/../ecosystem/skills/plugins"
+                "${CMAKE_CURRENT_SOURCE_DIR}/agent-workload/ecosystem/skills/plugins")
+            if(EXISTS "${_proot}/CMakeLists.txt")
+                set(AIRY_PLUGIN_SRC_DIR "${_proot}")
+                break()
+            endif()
+        endforeach()
+    endif()
+    if(AIRY_PLUGIN_SRC_DIR)
+        set(TOOL_D_INCLUDE_DIR
+            "${CMAKE_CURRENT_SOURCE_DIR}/daemons/tool_d/src/plugin")
+        set(AIRY_PLUGINS_REQUIRED ON)
+        if(TARGET cjson AND NOT CJSON_LIBRARY)
+            set(CJSON_LIBRARY cjson)
+        endif()
+        add_subdirectory("${AIRY_PLUGIN_SRC_DIR}"
+            "${CMAKE_BINARY_DIR}/ecosystem-plugins")
+        airy_print_ok("Built-in skill plugins included (${AIRY_PLUGIN_SRC_DIR})")
+    else()
+        airy_print_info("Built-in skill plugins skipped (ecosystem absent or disabled)")
     endif()
 
     # toolkit 包含多种语言 SDK，需要特殊处理
