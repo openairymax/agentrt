@@ -1,27 +1,2 @@
 # 0.1.21 G30 TUI single-file length baseline (<= 500 lines/file)
 # Paths relative to agent-workload/sdk/tui/src/; new over-limit files outside this list FAIL.
-app/command.rs
-app/control.rs
-app/input.rs
-app/mode.rs
-app/mod.rs
-app/poll.rs
-app/task.rs
-app/tests/flow.rs
-client/stream.rs
-client/tests.rs
-engine/compose.rs
-engine/sched.rs
-engine/term.rs
-entry.rs
-keys/idle.rs
-markdown/block.rs
-markdown/math.rs
-markdown/plot/eval.rs
-markdown/plot.rs
-models_cfg.rs
-panels/chat/view.rs
-panels/config.rs
-skills.rs
-wizard/state.rs
-wizard/steps.rs
